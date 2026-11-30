@@ -36,6 +36,7 @@ bem-estar-train = "models.train:main"
 bem-estar-dataset = "data.synthetic_generator:main"
 bem-estar-copilot = "agents.copilot.cli:main"
 bem-estar-rag-evaluate = "evaluation.patient_rag:main"
+bem-estar-mlops = "mlops.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.13,<1"]

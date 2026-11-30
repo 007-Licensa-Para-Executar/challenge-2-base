@@ -3,7 +3,7 @@ import { getEmotionProfile, getSubEmotionProfile } from "../lib/emotionTaxonomy"
 import EmotionSymbol from "./EmotionSymbol";
 import styles from "./diary.module.css";
 
-export default function DiaryEntryCard({ entry }) {
+export default function DiaryEntryCard({ entry, protectedDemo }) {
   const profile = getEmotionProfile(entry.primary_emotion);
   const sub = getSubEmotionProfile(profile.id, entry.sub_emotion_name);
   const feeling = entry.sub_emotion_name || sub?.nome || profile.personagem;
@@ -23,14 +23,20 @@ export default function DiaryEntryCard({ entry }) {
     >
       <header className={styles.entryHeader}>
         <div className={styles.entryFeeling}>
-          <span className={styles.entrySymbol}>
-            <EmotionSymbol emotion={profile.id} subEmotion={feeling} size={25} />
-          </span>
-          <span className={styles.entryFeelingCopy}>
-            <span>Você se sentiu</span>
-            <strong>{feeling}</strong>
-            <small>{profile.personagem}</small>
-          </span>
+          {protectedDemo ? (
+            <strong>{entry.input_type === "audio" ? "Relato por voz" : "Relato escrito"}</strong>
+          ) : (
+            <>
+              <span className={styles.entrySymbol}>
+                <EmotionSymbol emotion={profile.id} subEmotion={feeling} size={25} />
+              </span>
+              <span className={styles.entryFeelingCopy}>
+                <span>Você se sentiu</span>
+                <strong>{feeling}</strong>
+                <small>{profile.personagem}</small>
+              </span>
+            </>
+          )}
         </div>
         <time className={styles.entryTime} dateTime={new Date(entry.created_at).toISOString()}>
           {dataFormatada}
@@ -39,7 +45,7 @@ export default function DiaryEntryCard({ entry }) {
 
       <p className={styles.entryText}>{entry.text}</p>
 
-      {(entry.audio_data || entry.input_type === "audio") && (
+      {!protectedDemo && (entry.audio_data || entry.input_type === "audio") && (
         <div className={styles.audioCard}>
           <div className={styles.audioHeading}>
             <Headphones size={16} aria-hidden="true" />
@@ -52,7 +58,7 @@ export default function DiaryEntryCard({ entry }) {
         </div>
       )}
 
-      {Boolean(entry.is_risk_emotion) && (
+      {!protectedDemo && Boolean(entry.is_risk_emotion) && (
         <div className={styles.supportNote} role="note">
           <ShieldAlert size={17} aria-hidden="true" />
           <span>Um momento delicado também merece acolhimento. Sua equipe de cuidado está aqui para apoiar você.</span>

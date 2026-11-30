@@ -11,6 +11,7 @@ import {
   Sprout,
 } from "lucide-react";
 import VoiceMicButton from "./VoiceMicButton";
+import DiaryEntryCard from "./DiaryEntryCard";
 import PatientSelfProfileEditor from "./PatientSelfProfileEditor";
 import {
   EMOTIONS_DIVERTIDAMENTE,
@@ -42,7 +43,7 @@ function dateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
-function groupDominantEmotions(entries) {
+function groupDominantEmotions(entries, protectedDemo) {
   const days = new Map();
 
   entries.forEach((entry) => {
@@ -51,11 +52,11 @@ function groupDominantEmotions(entries) {
 
     const profile = getEmotionProfile(entry.primary_emotion);
     const sub = getSubEmotionProfile(profile.id, entry.sub_emotion_name);
-    const emotionKey = sub?.id || profile.id;
+    const emotionKey = protectedDemo ? "relato" : sub?.id || profile.id;
     const key = dateKey(date);
     const candidates = days.get(key) || new Map();
     const candidate = candidates.get(emotionKey) || {
-      label: sub?.nome || profile.personagem,
+      label: protectedDemo ? "Dia com registro" : sub?.nome || profile.personagem,
       ...emotionSprite(profile.id, sub?.id),
       color: sub?.corHex || entry.color_hex || profile.corHex,
       softColor: sub?.corSecundariaHex || entry.color_secondary_hex || profile.corSecundariaHex,
@@ -106,18 +107,20 @@ function createCalendarPreview(year, month) {
   }));
 }
 
-export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
+export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, historyUnavailable }) {
   const [paciente, setPaciente] = useState(initialPaciente);
   const [relatos, setRelatos] = useState(initialRelatos || []);
   const [texto, setTexto] = useState("");
   const [transcricao, setTranscricao] = useState("");
   const [monthOffset, setMonthOffset] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [showCalendarPreview, setShowCalendarPreview] = useState(process.env.NODE_ENV !== "production");
+  const [showCalendarPreview, setShowCalendarPreview] = useState(!protectedDemo && process.env.NODE_ENV !== "production");
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [audioAttachment, setAudioAttachment] = useState(null);
   const [audioBusy, setAudioBusy] = useState(false);
+
+  const totalCharacters = texto.length + transcricao.length + (texto && transcricao ? 2 : 0);
 
   async function handleSalvar(event) {
     event.preventDefault();
@@ -140,9 +143,11 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
         body: JSON.stringify({
           text: cleanText,
           inputType: audioAttachment ? "audio" : "text",
-          audioName: audioAttachment?.audioName || null,
-          audioDuration: audioAttachment?.audioDuration || null,
-          audioData: audioAttachment?.audioData || null,
+          ...(!protectedDemo && {
+            audioName: audioAttachment?.audioName || null,
+            audioDuration: audioAttachment?.audioDuration || null,
+            audioData: audioAttachment?.audioData || null,
+          }),
         }),
       });
 
@@ -158,7 +163,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
       setAudioAttachment(null);
       setAviso(data.entry?.classification_warning
         ? { tipo: "aviso", texto: "Relato salvo. " + data.entry.classification_warning }
-        : { tipo: "sucesso", texto: "Relato salvo e classificado automaticamente pela rede neural e pelo Ollama." });
+        : { tipo: "sucesso", texto: "Relato salvo." });
     } catch {
       setAviso({ tipo: "erro", texto: "Não foi possível conectar ao servidor. Tente novamente." });
     } finally {
@@ -173,7 +178,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
   const firstWeekday = new Date(monthYear, monthIndex, 1).getDay();
   const daysInMonth = new Date(monthYear, monthIndex + 1, 0).getDate();
   const calendarCellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
-  const dominantByDay = groupDominantEmotions(relatos);
+  const dominantByDay = groupDominantEmotions(relatos, protectedDemo);
   const previewByDay = showCalendarPreview ? createCalendarPreview(monthYear, monthIndex) : new Map();
   const calendarDays = Array.from({ length: calendarCellCount }, (_, index) => {
     const date = new Date(monthYear, monthIndex, index - firstWeekday + 1);
@@ -229,7 +234,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
             <p className={styles.eyebrow}>SEU ESPAÇO DE CUIDADO</p>
             <h1>Como foi o seu dia?</h1>
             <p className={styles.heroDescription}>
-              Escreva ou dite o que está passando por você. O diário identifica as emoções automaticamente.
+              {protectedDemo ? "Escreva ou dite um relato fictício." : "Escreva ou dite o que está passando por você. O diário identifica as emoções automaticamente."}
             </p>
           </div>
         </section>
@@ -240,7 +245,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
               <span className={styles.stepNumber}>01</span>
               <div>
                 <h2 id="entry-title">Escreva seu relato</h2>
-                <p>A classificação acontece automaticamente ao salvar; não é preciso escolher uma emoção.</p>
+                <p>{protectedDemo ? "Você pode editar a transcrição antes de salvar." : "A classificação acontece automaticamente ao salvar."}</p>
               </div>
             </div>
 
@@ -254,14 +259,14 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                   placeholder="O que aconteceu hoje? Como isso fez você se sentir?"
                   value={texto}
                   onChange={(event) => setTexto(event.target.value)}
-                  maxLength={Math.max(0, 20000 - transcricao.length)}
+                  maxLength={Math.max(0, diaryLimit - transcricao.length - (transcricao ? 2 : 0))}
                 />
               </div>
               <VoiceMicButton
                 onTranscript={setTranscricao}
                 transcript={transcricao}
                 onTranscriptChange={setTranscricao}
-                maxTranscriptLength={Math.max(0, 20000 - texto.length)}
+                maxTranscriptLength={Math.max(0, diaryLimit - texto.length - (texto ? 2 : 0))}
                 onAudioReady={setAudioAttachment}
                 audioAttachment={audioAttachment}
                 onDiscardAudio={() => {
@@ -272,11 +277,11 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
               />
 
               <div className={styles.editorMeta}>
-                <span>{(texto.length + transcricao.length).toLocaleString("pt-BR")} / 20.000 caracteres</span>
+                <span>{totalCharacters.toLocaleString("pt-BR")} / {diaryLimit.toLocaleString("pt-BR")} caracteres</span>
                 {salvando && (
                   <span className={styles.analyzingStatus} role="status">
                     <LoaderCircle size={14} className={styles.spinner} aria-hidden="true" />
-                    Classificando com a rede neural e o Ollama…
+                    Salvando o relato…
                   </span>
                 )}
               </div>
@@ -301,10 +306,10 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                 <button
                   type="submit"
                   className={styles.submitButton}
-                  disabled={salvando || audioBusy || (!texto.trim() && !transcricao.trim()) || (Boolean(audioAttachment) && !transcricao.trim())}
+                  disabled={salvando || audioBusy || totalCharacters > diaryLimit || (!texto.trim() && !transcricao.trim()) || (Boolean(audioAttachment) && !transcricao.trim())}
                 >
                   {salvando ? <LoaderCircle size={17} className={styles.spinner} aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-                  {salvando ? "Classificando…" : "Salvar relato"}
+                  {salvando ? "Salvando…" : "Salvar relato"}
                 </button>
               </div>
             </form>
@@ -331,7 +336,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                       />
                     </button>
                   </h2>
-                  <p>Um símbolo mostra a emoção predominante de cada dia.</p>
+                  <p>{protectedDemo ? "Veja os dias em que você enviou relatos." : "Um símbolo mostra a emoção predominante de cada dia."}</p>
                 </div>
               </div>
               <div className={styles.calendarActions}>
@@ -361,7 +366,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                 </button>
               </div>
 
-              {process.env.NODE_ENV !== "production" && (
+              {!protectedDemo && process.env.NODE_ENV !== "production" && (
                 <div className={styles.calendarPreviewRow}>
                   <button
                     type="button"
@@ -374,7 +379,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                 </div>
               )}
 
-              <div className={styles.calendarGrid} role="group" aria-label={`Calendário de emoções de ${monthLabel}`}>
+              <div className={styles.calendarGrid} role="group" aria-label={`${protectedDemo ? "Calendário de relatos" : "Calendário de emoções"} de ${monthLabel}`}>
                 {weekdays.map((day) => (
                   <span key={day} className={styles.calendarWeekday} aria-hidden="true">{day}</span>
                 ))}
@@ -407,7 +412,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
                         : undefined}
                     >
                       <span className={styles.calendarDayNumber}>{date.getDate()}</span>
-                      {emotion && (
+                      {emotion && !protectedDemo && (
                         <span
                           className={styles.calendarDaySprite}
                           style={{
@@ -423,8 +428,10 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
               </div>
 
               <p className={styles.calendarLegend}>
-                {showCalendarPreview
-                  ? "Prévia visual: dias sem registro exibem exemplos; eles não são salvos no diário."
+                {protectedDemo
+                  ? "Os dias destacados têm relatos salvos."
+                  : showCalendarPreview
+                    ? "Prévia visual: dias sem registro exibem exemplos; eles não são salvos no diário."
                   : relatos.length
                     ? "Os símbolos ajudam a perceber como suas emoções variam ao longo do tempo."
                     : "Os símbolos dos seus relatos aparecerão aqui quando você salvar o primeiro."}
@@ -432,6 +439,25 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
             </div>
           </section>
         </div>
+        <section className={`${styles.card} ${styles.diaryHistory}`} aria-labelledby="history-title">
+          <div className={styles.sectionHeader}>
+            <div>
+              <h2 id="history-title">Seus relatos</h2>
+            </div>
+          </div>
+          {historyUnavailable && (
+            <p role="alert">Histórico indisponível. Atualize a página para tentar novamente.</p>
+          )}
+          {relatos.length ? (
+            <div className={styles.entryList}>
+              {relatos.map((entry) => (
+                <DiaryEntryCard key={entry.id} entry={entry} protectedDemo={protectedDemo} />
+              ))}
+            </div>
+          ) : !historyUnavailable && (
+            <p>Seus relatos aparecem aqui depois de salvos.</p>
+          )}
+        </section>
       </main>
     </div>
   );

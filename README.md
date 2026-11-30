@@ -3,7 +3,9 @@
 O [contrato da demonstração integrada](docs/contrato-integracao-agentes.md) descreve o fluxo executável de diário, roda e chat, com os passos para rodá-lo localmente.
 
 Para demonstrar a API HTTP interna antes da classificação e da consulta, siga o
-[guia do modo protegido](docs/api-local-pseudonimizacao.md).
+[guia do modo protegido](docs/api-local-pseudonimizacao.md). Para rodar o diário, a roda e o Copiloto no mesmo fluxo,
+veja o [guia de integração](docs/contrato-integracao-agentes.md#demonstração-local) e o
+[roteiro de demonstração](docs/roteiro-teste-copiloto.txt).
 
 ## Demonstração de pesquisa: rede + RAG no shell
 

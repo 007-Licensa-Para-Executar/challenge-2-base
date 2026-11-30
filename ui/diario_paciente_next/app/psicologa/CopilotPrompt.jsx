@@ -20,6 +20,17 @@ const RESPONSE_MODES = [
   { id: "ollama", label: "Síntese com Qwen", description: "Usa o Ollama local para resumir e citar." },
 ];
 
+const DEMO_SHORTCUTS = {
+  patient_ana: [
+    { label: "O que Ana relatou sobre os avós?", prompt: "/diarios avós" },
+    { label: "O que Ana escreveu sobre trabalho?", prompt: "/diarios trabalho" },
+  ],
+  patient_bruno: [
+    { label: "O que Bruno relatou sobre os avós?", prompt: "/diarios avós" },
+    { label: "O que Bruno escreveu sobre Python?", prompt: "/diarios Python" },
+  ],
+};
+
 export default function CopilotPrompt({
   ref, patient, days, onDaysChange, showPeriod, mode, onModeChange,
   resultsTarget, onOpenHistory, onReprocessed,
@@ -225,6 +236,13 @@ export default function CopilotPrompt({
         )}
       </div>
   );
+  const shortcuts = [
+    ...(days === "all" && Object.hasOwn(DEMO_SHORTCUTS, patient?.id)
+      ? DEMO_SHORTCUTS[patient.id] : []),
+    { label: "Quais são os assuntos principais?", prompt: "/resumo" },
+    { label: "Ver contagem por tema", prompt: "/temas" },
+  ];
+
   return (
     <section className={styles.copilotDock} aria-label="Copiloto">
       {resultsTarget ? createPortal(
@@ -236,8 +254,10 @@ export default function CopilotPrompt({
             </div>
           </div>
           <div className={styles.ragQuickChips}>
-            {["/diarios sobrecarga no trabalho", "/diarios sono", "/temas"].map((example) => (
-              <button key={example} type="button" onClick={() => submit(example)}>{example}</button>
+            {shortcuts.map(({ label, prompt }) => (
+              <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
+                {label}
+              </button>
             ))}
           </div>
           {responses}

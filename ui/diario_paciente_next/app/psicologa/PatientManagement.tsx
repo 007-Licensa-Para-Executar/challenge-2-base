@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
 import ExternalSupervisors from "./ExternalSupervisors";
+import LiteratureSearch from "./LiteratureSearch";
 import ReportUpload from "./ReportUpload";
 import CopilotPrompt from "./CopilotPrompt";
 import PsychologistWorkspace from "./PsychologistWorkspace";
@@ -29,6 +30,7 @@ const sections = [
   { id: "explorar", label: "Explorar Roda" },
   { id: "timeline", label: "Linha do Tempo & Relatórios" },
   { id: "rag", label: "Copiloto RAG" },
+  { id: "literatura", label: "Literatura científica" },
 ] as const;
 type SectionId = (typeof sections)[number]["id"];
 const sectionIds = new Set<string>(sections.map((section) => section.id));
@@ -350,46 +352,47 @@ export default function PatientManagement({ initialSection }: { initialSection?:
               <h1>Painel profissional</h1>
               <p>Acompanhe pacientes, temas e relatórios em um só lugar.</p>
             </div>
-            <div className={styles.professionalBadge}>
-              <button
-                className={styles.professionalProfileButton}
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`Editar perfil de ${psychologistProfile.name}`}
-                onClick={() => setIsProfileEditorOpen(true)}
-              >
-                {psychologistProfile.photoUrl ? (
-                  <img className={styles.professionalAvatar} src={psychologistProfile.photoUrl} alt="" />
-                ) : (
-                  <span className={styles.professionalAvatar} aria-hidden="true">
-                    {getPsychologistInitials(psychologistProfile.name)}
+            <div className={styles.pageHeaderActions}>
+              {selectedPatient ? (
+                <ExternalSupervisors
+                  key={selectedPatient.id}
+                  patientId={selectedPatient.id}
+                  patientName={selectedPatient.fullName}
+                />
+              ) : null}
+              <div className={styles.professionalBadge}>
+                <button
+                  className={styles.professionalProfileButton}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`Editar perfil de ${psychologistProfile.name}`}
+                  onClick={() => setIsProfileEditorOpen(true)}
+                >
+                  {psychologistProfile.photoUrl ? (
+                    <img className={styles.professionalAvatar} src={psychologistProfile.photoUrl} alt="" />
+                  ) : (
+                    <span className={styles.professionalAvatar} aria-hidden="true">
+                      {getPsychologistInitials(psychologistProfile.name)}
+                    </span>
+                  )}
+                  <span>
+                    <strong>{psychologistProfile.name}</strong>
+                    <small>{psychologistProfile.profession || "Profissional"}</small>
                   </span>
-                )}
-                <span>
-                  <strong>{psychologistProfile.name}</strong>
-                  <small>{psychologistProfile.profession || "Profissional"}</small>
-                </span>
-              </button>
+                </button>
+              </div>
             </div>
           </div>
           <nav className={styles.sectionNav} aria-label="Seções do painel profissional">
             {sections.map((section) => (
-              <Fragment key={section.id}>
-                <Link
-                  className={activeSection === section.id ? styles.sectionNavLinkActive : styles.sectionNavLink}
-                  href={section.id === "gestao" ? "/psicologa" : `/psicologa?secao=${section.id}`}
-                  aria-current={activeSection === section.id ? "page" : undefined}
-                >
-                  {section.label}
-                </Link>
-                {section.id === "explorar" && selectedPatient ? (
-                  <ExternalSupervisors
-                    key={selectedPatient.id}
-                    patientId={selectedPatient.id}
-                    patientName={selectedPatient.fullName}
-                  />
-                ) : null}
-              </Fragment>
+              <Link
+                key={section.id}
+                className={activeSection === section.id ? styles.sectionNavLinkActive : styles.sectionNavLink}
+                href={section.id === "gestao" ? "/psicologa" : `/psicologa?secao=${section.id}`}
+                aria-current={activeSection === section.id ? "page" : undefined}
+              >
+                {section.label}
+              </Link>
             ))}
             <Link className={styles.sectionNavExternal} href="/diario">
               Diário do Paciente ↗
@@ -404,7 +407,9 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           onSave={setPsychologistProfile}
         />
 
-        {activeSection === "gestao" && selectedPatient?.isDemo ? (
+        {activeSection === "literatura" ? (
+          <LiteratureSearch />
+        ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
           <section className={`${styles.card} ${styles.noPatient}`}>
             <h2>Caso fictício de demonstração</h2>
             <p>

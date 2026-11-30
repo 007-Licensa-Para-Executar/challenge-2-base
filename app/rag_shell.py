@@ -133,7 +133,7 @@ class RagMenu:
     def integrated_chat(self):
         patient = self.choose("Paciente fictício", ["patient_ana", "patient_bruno"])
         days = self.choose("Período em dias", ["all", "7", "14", "30"], "all")
-        question = self.ask("Chat (/diarios, /temas, /literatura, /reprocessar): ")
+        question = self.ask("Chat (/diarios, /temas, /resumo, /literatura, /reprocessar): ")
         payload = {"patient": patient, "days": days, "question": question}
         result = self.process("agents.copilot.integration_cli", ["chat"], text=json.dumps(payload))
         try:

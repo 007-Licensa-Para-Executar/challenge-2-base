@@ -635,6 +635,11 @@
   flex-basis: 7px;
 }
 
+.diaryHistory {
+  margin-top: 20px;
+  padding: 22px;
+}
+
 .entryList {
   display: grid;
   min-height: 0;

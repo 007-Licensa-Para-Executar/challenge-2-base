@@ -5,7 +5,7 @@ O [contrato da demonstração integrada](contrato-integracao-agentes.md) descrev
 ## 1. Identificação e Propósito do Agente
 * **Arquivos no Código:** `agents/extractor/service.py`, `agents/extractor/prompt.py`, `agents/extractor/contracts.py`
 * **Contrato de Saída (documento):** `Agent1Output`, publicado no barramento como `Documento` do tipo `registro_estruturado`
-* **Objetivo Primário:** Receber um registro do paciente (texto de até 2.400 caracteres) com o macrotema sugerido pelo MLP e produzir um **Registro Estruturado**: subtemas específicos, evidências literais com posição no texto, modelo ABC quando houver base, sentimento principal, polaridade e indício textual de risco.
+* **Objetivo Primário:** Receber um registro do paciente (texto de até 2.400 caracteres) com o tema e os percentuais (`%`) produzidos pela Rede Neural MLP com SBERT (entre os 6 temas: `autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`) e produzir um **Registro Estruturado**: subtemas específicos, evidências literais com posição no texto, modelo ABC quando houver base, sentimento principal, polaridade e indício textual de risco.
 * **Não faz:** não conversa com o paciente, não interpreta funções de comportamento, não diagnostica, não lê documentos produzidos pelo Agente 2.
 * **Comunicação (caixa preta):** a entrada é o registro e o macrotema. A saída é um documento publicado no barramento. Nenhum outro agente é chamado diretamente, e o Agente 2 só usa registros com status `valido`. O texto original é gravado pelo orquestrador na camada restrita, com o mesmo `entry_id`, e o Agente 2 pode lê-lo para a análise.
 * **Por que este componente existe?** Para garantir **100% de explicabilidade**. O psicólogo nunca verá uma categoria solta na tela: ao clicar em um subtema, ele acessa o trecho literal que o paciente escreveu, e um registro com citação não localizada é descartado inteiro.
@@ -16,8 +16,8 @@ O [contrato da demonstração integrada](contrato-integracao-agentes.md) descrev
 
 ```mermaid
 flowchart LR
-    A["Registro do paciente (texto ou áudio transcrito)"] --> B["Rede Neural MLP"]
-    B -->|"Macrotema sugerido e confiança"| C["Agente 1 (LLM local via Ollama)"]
+    A["Registro do paciente (texto ou áudio transcrito)"] --> B["Rede Neural MLP (SBERT)"]
+    B -->|"Tema: 'vinculos' + % dos 6 Temas"| C["Agente 1 (LLM local via Ollama)"]
     A --> C
     C --> D["Validação do esquema e localização das citações"]
     D -->|"válido"| E[("Barramento: documento registro_estruturado, status valido")]
@@ -40,16 +40,12 @@ from pydantic import BaseModel, ConfigDict, Field
 # Macrotemas: a lista abaixo é a atual. A taxonomia final (6 macrotemas) ainda
 # será definida pela equipe e exige revisão deste enum e do treino do MLP.
 class MacroTema(str, Enum):
-    TRABALHO = "trabalho"
-    FAMILIA = "familia"
-    RELACIONAMENTOS = "relacionamentos"
-    ESTUDOS = "estudos"
-    SAUDE_SONO = "saude_sono"
-    FINANCAS = "financas"
-    LUTO = "luto"
-    AUTOESTIMA = "autoestima"
+    AUTOPERCEPCAO = "autopercepcao"
+    VINCULOS = "vinculos"
+    DESEMPENHO = "desempenho"
+    FISICO = "fisico"
+    RUPTURAS = "rupturas"
     OUTROS = "outros"
-    NAO_IDENTIFICADO = "nao_identificado"
 
 class Sentimento(str, Enum):
     ALEGRIA = "alegria"
@@ -249,54 +245,15 @@ class Agent1Service:
 
 ---
 
-## 6. Como Testar (`tests/test_agent1.py`)
+## 6. Como testar
 
-```python
-import json
-import pytest
-from agents.extractor.service import Agent1Service, CitacaoNaoLocalizada
+Execute os testes do serviço do Agente 1 e do fluxo integrado:
 
-TEXTO = "Ontem meu irmão pegou meu carro sem pedir de novo e ainda riu de mim. Fiquei com uma raiva insuportável."
-
-RESPOSTA_OK = {
-    "subtemas": [{
-        "nome": "Irmão",
-        "descricao": "Conflito por uso indevido do carro e deboche",
-        "evidencias": [{
-            "quote_text": "meu irmão pegou meu carro sem pedir de novo e ainda riu de mim",
-            "start_char": 0,
-            "end_char": 10,
-        }],
-    }],
-    "sentimento_predominante": "raiva",
-    "score_polaridade": -0.82,
-    "indicio_textual_risco": "nao_identificado",
-}
-
-class FakeLLM:
-    def __init__(self, resposta: dict):
-        self.resposta = resposta
-
-    def chat(self, system, user, schema, seed=42):
-        return json.dumps(self.resposta)
-
-def test_registro_valido_localiza_citacao_pelo_codigo():
-    out = Agent1Service(FakeLLM(RESPOSTA_OK)).process("PAC-123", TEXTO, "familia", 0.92)
-    ev = out.subtemas[0].evidencias[0]
-    assert out.macro_tema_validado.value == "familia"
-    assert ev.start_char == 6
-    assert TEXTO[ev.start_char:ev.end_char] == ev.quote_text
-
-def test_citacao_inventada_recusa_o_registro_inteiro():
-    resposta = json.loads(json.dumps(RESPOSTA_OK))
-    resposta["subtemas"][0]["evidencias"][0]["quote_text"] = "isso nunca foi escrito"
-    with pytest.raises(CitacaoNaoLocalizada):
-        Agent1Service(FakeLLM(resposta)).process("PAC-123", TEXTO, "familia", 0.92)
-
-def test_registro_acima_do_limite_e_recusado():
-    with pytest.raises(ValueError):
-        Agent1Service(FakeLLM(RESPOSTA_OK)).process("PAC-123", "a" * 2401, "familia", 0.9)
+```text
+uv run --no-sync pytest tests/test_agent1.py tests/test_agents_integration.py
 ```
+
+Os testes usam respostas controladas para conferir a validação de citações e os offsets. No fluxo integrado, os offsets se referem **ao texto tratado**. A rede usa seis temas para novos registros. A leitura da roda e do Copiloto aceita também análises legadas e preserva a proveniência. Consulte o [contrato de integração](contrato-integracao-agentes.md).
 
 ---
 

@@ -24,7 +24,7 @@ from privacy.contracts import DEFAULT_URL, DEMO_DIR
 from .cli import _extract_subtopics, _matching_record
 from .contracts import DiaryRecord, Query
 from .ingestion import classify_record
-from .integration import DISPLAY_THEMES, IntegratedStore, topic_evidence
+from .integration import IntegratedStore, display_theme, topic_evidence, wheel_output
 from .literature import search_literature
 from .model import OllamaGenerator
 from .privacy_flow import map_patient, protect_diary, protect_query
@@ -169,7 +169,7 @@ def _query(patient_id, payload):
 
 
 def _classify(record):
-    artifacts = Path("dist/rag-demo")
+    artifacts = Path(__file__).resolve().parents[2] / "dist/rag-demo"
     return classify_record(
         record, model_path=artifacts / "best_theme_mlp.pt",
         vectorizer_path=artifacts / "theme_embedder.joblib",
@@ -192,6 +192,12 @@ def _analysis(record, store, modality):
     return None
 
 
+def _input_type(record, saved):
+    if record.input_type is not None:
+        return record.input_type
+    return "audio" if saved and saved.output.modalidade == "audio" else "text"
+
+
 def _dashboard(store, query, alias, valence="all"):
     all_records = store.analyses(Query(patient_id=query.patient_id, question="listar"))
     current, previous = [], []
@@ -208,8 +214,8 @@ def _dashboard(store, query, alias, valence="all"):
         elif saved and query.start_at - (query.end_at - query.start_at) <= (
             record.recorded_at
         ) < query.start_at:
-            previous.append(saved.output.model_dump(mode="json"))
-    outputs = [saved.output.model_dump(mode="json") for _, saved in current if saved]
+            previous.append(wheel_output(record, saved))
+    outputs = [wheel_output(record, saved) for record, saved in current if saved]
     days = (query.end_at - query.start_at).days if query.start_at else None
     data = _build_wheel({
         "patient_id": query.patient_id, "current_outputs": outputs, "previous_outputs": previous,
@@ -217,30 +223,12 @@ def _dashboard(store, query, alias, valence="all"):
         "previous_label": f"{days} dias anteriores" if days else "Sem período anterior",
     })
     wheel = data["wheel"]
-    grouped = {}
-    for macro in wheel["macrotemas"]:
-        source = macro["macro_tema"]
-        key = DISPLAY_THEMES.get(source, "outros")
-        previous = grouped.get(key)
-        if previous is None:
-            grouped[key] = {**macro, "macro_tema": key, "subtemas": list(macro["subtemas"])}
-        else:
-            by_name = {topic["nome"]: topic for topic in previous["subtemas"]}
-            for topic in macro["subtemas"]:
-                if existing := by_name.get(topic["nome"]):
-                    existing["mencoes"] += topic["mencoes"]
-                    existing["evidencias"].extend(topic["evidencias"])
-                else:
-                    previous["subtemas"].append(topic)
-            previous["mencoes"] += macro["mencoes"]
-    wheel["macrotemas"] = list(grouped.values())
-    wheel["total_subtemas_ativos"] = sum(len(m["subtemas"]) for m in grouped.values())
     entries = [
         {"id": record.record_id, "patient_id": alias, "text": record.analysis_text,
          "created_at": int(record.recorded_at.timestamp() * 1000),
-         "theme_macro": DISPLAY_THEMES.get(record.classification.primary_theme, "outros"),
+         "theme_macro": display_theme(record.classification.primary_theme),
          "representation_id": record.representation_id,
-         "input_type": "audio" if saved and saved.output.modalidade == "audio" else "text",
+         "input_type": _input_type(record, saved),
          "polarity_score": saved.output.score_polaridade if saved else None,
          "theme_confidence": record.classification.candidate_score,
          "is_risk_emotion": bool(saved and saved.output.indicio_textual_risco == "presente"),
@@ -293,6 +281,13 @@ def _utility(tool, patient_id, directory):
     return None
 
 
+def _theme_counts(records):
+    return dict(Counter(
+        display_theme(record.classification.primary_theme)
+        for record, _ in records if record.classification.status == "ok"
+    ))
+
+
 def _summary_evidence(eligible, analyzed_records, limit):
     allowed = {record.record_id for record in eligible}
     topics = {}
@@ -319,7 +314,36 @@ def _summary_evidence(eligible, analyzed_records, limit):
     return selected
 
 
+def _literature_response(question, directory):
+    question = _search_question(question, "literatura")
+    if not question:
+        return {"status": "clarification", "answer": "Informe o assunto da literatura."}
+    result = search_literature(question, db_path=directory / "literature.sqlite3")
+    return {
+        "status": result.status,
+        "answer": result.answer_extractive,
+        "sources": [item.model_dump(mode="json") for item in result.sources],
+        "limitations": list(result.limitations),
+        "error_code": result.error_code,
+    }
+
+
 def dispatch(command, payload, *, directory=DEMO_DIR):
+    if command == "literature":
+        question = payload["question"]
+        if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
+            raise ValueError("Pergunta fora do limite")
+        try:
+            client = PrivacyClient(directory / "analysis.token", DEFAULT_URL)
+            treated = client.redact_topic(question.strip())
+        except PrivacyError as error:
+            return {
+                "status": "error",
+                "answer": "A proteção da consulta está indisponível.",
+                "error_code": str(error),
+                "sources": [],
+            }
+        return _literature_response(treated, directory)
     if command == "tools":
         return {"tools": [
             {"command": f"/{name}", "description": description}
@@ -336,6 +360,16 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         raise ValueError("Filtro inválido")
     if command == "dashboard":
         return _dashboard(store, query, alias, valence)
+    if command == "diary-list":
+        return {"entries": [
+            {
+                "id": record.record_id,
+                "text": record.analysis_text,
+                "created_at": int(record.recorded_at.timestamp() * 1000),
+                "input_type": record.input_type or "text",
+            }
+            for record in reversed(store.list_records(query))
+        ]}
     if command == "analyze-pending":
         failures = {}
         completed = 0
@@ -344,8 +378,8 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
                 continue
             if record.classification.status != "ok":
                 record = _classify(record)
-                store.save_classification(record)
-            if error := _analysis(record, store, "texto"):
+            modality = "audio" if record.input_type == "audio" else "texto"
+            if error := _analysis(record, store, modality):
                 failures[record.record_id] = error
             else:
                 completed += 1
@@ -368,6 +402,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         record = protect_diary(DiaryRecord(
             patient_id=patient_id, record_id=payload["record_id"],
             recorded_at=payload["recorded_at"], original_text=text,
+            input_type="audio" if payload.get("audio") else "text",
         ), client, directory)
         previous = _matching_record(store, record)
         if previous is not None:
@@ -403,14 +438,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
     if response := _utility(tool, patient_id, directory):
         return response
     if tool == "literatura":
-        question = _search_question(treated.question.removeprefix("/literatura").strip(), tool)
-        if not question:
-            return {"status": "clarification", "answer": "Informe o assunto da literatura."}
-        result = search_literature(question, db_path=directory / "literature.sqlite3")
-        return {
-            "status": result.status, "answer": result.answer_extractive or "Sem fonte suficiente.",
-            "sources": [item.model_dump(mode="json") for item in result.sources],
-        }
+        return _literature_response(treated.question.removeprefix("/literatura").strip(), directory)
     records = store.analyses(query)
     if tool == "reprocessar":
         target = re.fullmatch(
@@ -427,18 +455,17 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         if payload.get("confirmed") is not True or explicit_tool != "reprocessar":
             return {"status": "confirmation", "record_id": record.record_id,
                     "answer": f"Reprocessar o diário {record.record_id}?"}
-        if record.classification.status != "ok":
-            record = _classify(record)
-            store.save_classification(record)
-        error = _analysis(record, store, saved.output.modalidade if saved else "texto")
+        record = record.model_copy(update={"input_type": _input_type(record, saved)})
+        record = _classify(record)
+        modality = "audio" if record.input_type == "audio" else "texto"
+        error = _analysis(record, store, modality)
         return {"status": "error" if error else "ok",
                 "answer": "Falha ao reprocessar." if error else "Nova análise gravada."}
     if tool == "temas":
-        counts = Counter(DISPLAY_THEMES.get(r.classification.primary_theme, "outros")
-                         for r, _ in records if r.classification.status == "ok")
+        counts = _theme_counts(records)
         pending = sum(saved is None for _, saved in records)
-        return {"status": "ok", "theme_counts": dict(counts), "eligible_records": len(records),
-                "answer": f"Temas: {dict(counts)}. Diários sem análise de subtemas: {pending}."}
+        return {"status": "ok", "theme_counts": counts, "eligible_records": len(records),
+                "answer": f"Temas: {counts}. Diários sem análise de subtemas: {pending}."}
     if topic := payload.get("topic"):
         evidence = [
             ev for record, saved in records
@@ -474,13 +501,16 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         )
         response = result.model_dump(mode="json")
         analyzed = sum(saved is not None for _, saved in records)
+        response["theme_counts"] = _theme_counts(records)
         response["analyzed_records"] = analyzed
         response["answer"] += f"\nCobertura: {analyzed} de {len(records)} diários têm análise de subtemas."
         return response
     result = CopilotService(store, Retriever(), generator).answer(
         treated.model_copy(update={"question": question}), generation_mode=mode,
     )
-    return result.model_dump(mode="json")
+    response = result.model_dump(mode="json")
+    response["theme_counts"] = _theme_counts(records)
+    return response
 
 
 def main():

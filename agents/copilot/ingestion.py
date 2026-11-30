@@ -57,9 +57,10 @@ def classify_record(
             candidate_theme=result.candidate_theme,
             candidate_score=result.confidence,
             abstention_reason=result.abstention_reason,
+            score_semantics=getattr(result, "score_semantics", "uncalibrated_softmax"),
             model_version=model_version,
         )
-    except FileNotFoundError:
+    except (FileNotFoundError, ImportError):
         classification = ThemePrediction(
             status="error", error_code="classification_model_unavailable"
         )

@@ -59,9 +59,11 @@ O recall do benchmark é a cobertura das passagens anotadas, não do corpus. O f
 
 ## Protótipo no painel
 
-O chat integrado chama a biblioteca por `POST /api/psicologa/rag` com o comando `/literatura`. Ela só existe no modo de desenvolvimento. Em produção, e quando `REQUIRE_PSICOLOGA_AUTH=true`, a resposta é 403. O painel da psicóloga não tem sessão própria. O cookie `diario_sessao` autentica o paciente e não autoriza esta consulta. Não há autenticação improvisada.
+Abra **Literatura científica** em `/psicologa?secao=literatura` e escreva uma pergunta temática. A tela usa `POST /api/psicologa/literatura` com `{"question":"..."}`. O chat continua usando `POST /api/psicologa/rag` com `/literatura`. Os dois caminhos usam a mesma coleção BM25 e os mesmos filtros de licença e suficiência. A resposta traz título, autores, DOI ou URL, licença e trecho literal.
 
-O navegador envia a pergunta ao chat. O módulo `agents.copilot.integration_cli` usa a base de literatura no caminho fixo `data/privacy/literature.sqlite3`.
+A tela está disponível na demonstração integrada (`DIARY_INTEGRATION_DEMO=1`) via loopback. O servidor rejeita pedidos em produção, de outra origem ou com `REQUIRE_PSICOLOGA_AUTH=true`. O cookie do paciente pertence ao diário. Para a tela dedicada, o módulo chama `POST /v1/redact-topic` na API local de privacidade, usando a credencial analítica. A operação substitui identificadores detectados e dispensa cadastro de paciente, banco de diários e cofre.
+
+A coleção integrada fica em `data/privacy/literature.sqlite3`. Prepare o corpus de demonstração com o [guia da integração](contrato-integracao-agentes.md) ou monte a coleção de artigos autorizados conforme abaixo.
 
 O ambiente local usa o lockfile do projeto, sem o extra de embeddings:
 
@@ -69,7 +71,7 @@ O ambiente local usa o lockfile do projeto, sem o extra de embeddings:
 uv sync --locked --python 3.12
 ```
 
-A base experimental fica em `data/literature_local.sqlite3`, fora do Git. Para reconstruí-la, confira o PDF e o texto de PT-001 e PT-002 com o manifesto e grave só esses dois, pela mesma porta de licença da biblioteca:
+A base integrada fica em `data/privacy/literature.sqlite3`, fora do Git. Para reconstruí-la, confira o PDF e o texto de PT-001 e PT-002 com o manifesto e grave só esses dois, pela mesma porta de licença da biblioteca:
 
 ```bash
 PYTHONPATH=. .venv/bin/python - <<'PY'
@@ -80,7 +82,7 @@ from agents.copilot.literature import (
     LITERATURE_MANIFEST, LiteratureStore, build_document, read_document,
 )
 root = Path(".").resolve()
-target = root / "data" / "literature_local.sqlite3"
+target = root / "data" / "privacy" / "literature.sqlite3"
 manifest = json.loads(LITERATURE_MANIFEST.read_text(encoding="utf-8"))
 store = LiteratureStore(target)
 body = 0
@@ -108,8 +110,8 @@ print(target)
 PY
 ```
 
-PT-003 e PT-004 permanecem fora. O manifesto não é alterado. Aponte `LITERATURE_DB_PATH` para `data/literature_local.sqlite3` e suba o Next em `127.0.0.1`, a partir de `ui/diario_paciente_next`. O pacote pede Node.js 22.13 ou mais novo. Nesta máquina, `nvm install 22` trouxe o 22.23.5 a partir de nodejs.org e o padrão do nvm continuou em 20.19.2. O `node:sqlite` abre sem flag e emite aviso de recurso experimental.
+PT-003 e PT-004 permanecem fora. Suba a API de privacidade e o Next.js conforme o [guia da integração](contrato-integracao-agentes.md).
 
 ## Agente 2
 
-A integração ainda não existe. O Agente 2 não deve enviar o relato do paciente. A camada de integração, quando for autorizada, traduz o tema para uma pergunta genérica, escolhe o `db_path` persistente e lê `sources` somente se `evidence_sufficient` for verdadeiro.
+O comando `/literatura` passa a pergunta tratada para a busca temática. O serviço consulta a coleção de literatura e usa as fontes que passaram pela verificação de suficiência. As citações de diários, a janela do caso e o histórico do chat ficam restritos às consultas do caso.

@@ -200,6 +200,7 @@ def main(argv: list[str] | None = None) -> int:
             excluded = {"original_text"} if privacy else {
                 "treated_text", "representation_id", "detector_version",
             }
+            excluded.add("input_type")
             result = record.model_dump(mode="json", exclude=excluded)
             if args.subtopics:
                 subtopics = _extract_subtopics(record, args)

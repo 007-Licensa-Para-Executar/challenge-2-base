@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -7,7 +8,7 @@ import pytest
 from agents.copilot import integration_cli as cli
 from agents.copilot.contracts import DiaryRecord, Query, ThemePrediction
 from agents.copilot.integration import IntegratedStore, StoredAnalysis, validate_analysis
-from agents.extractor.contracts import Agent1Output
+from agents.extractor.contracts import Agent1Output, MacroTema
 
 
 def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypatch):
@@ -43,7 +44,8 @@ def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypat
     monkeypatch.setattr(cli, "PrivacyClient", lambda *_: object())
     monkeypatch.setattr(cli, "protect_query", lambda query, *_: query)
     dash = cli.dispatch("dashboard", {"patient": "patient_ana"}, directory=tmp_path)
-    assert dash["wheel"]["macrotemas"][0]["macro_tema"] == "vinculos"
+    vinculos = next(theme for theme in dash["wheel"]["macrotemas"] if theme["macro_tema"] == "vinculos")
+    assert vinculos["subtemas"][0]["nome"] == "Avós"
     assert len(dash["entries"]) == 1
     json.dumps(dash, ensure_ascii=False)
     payload = {
@@ -70,6 +72,7 @@ def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypat
     assert summary["status"] == "ok"
     assert [item["quote"] for item in summary["evidence"]] == [literal]
     assert "1 de 1" in summary["answer"]
+    assert summary["theme_counts"] == {"vinculos": 1}
     other_summary = cli.dispatch("chat", {
         "patient": "patient_bruno", "question": "Quais são as principais queixas de Ana?",
     }, directory=tmp_path)
@@ -84,20 +87,51 @@ def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypat
     assert natural_result["evidence"][0]["record_id"] == "ref1"
     outside = {**command, "question": "Consulte os diários do Bruno."}
     assert cli.dispatch("chat", outside, directory=tmp_path)["status"] == "clarification"
-    replacement = output.model_copy(update={"entry_id": uuid4()})
+    replacement = output.model_copy(update={
+        "entry_id": uuid4(), "macro_tema_validado": MacroTema.VINCULOS,
+    })
+    prediction = ThemePrediction(
+        status="ok", primary_theme="vinculos", candidate_score=0.8, model_version="six-themes",
+    )
+    monkeypatch.setattr(
+        cli, "_classify", lambda old: old.model_copy(update={"classification": prediction}),
+    )
+
+    def extraction_failure(*_args, **_kwargs):
+        raise ValueError("Saída inválida")
+
+    monkeypatch.setattr(cli, "_extract_subtopics", extraction_failure)
+    assert cli.dispatch(
+        "chat", {**command, "confirmed": True}, directory=tmp_path,
+    )["status"] == "error"
+    old_record, old_analysis = store.analyses(Query(patient_id=patient_id, question="listar"))[0]
+    assert old_record.classification.primary_theme == "familia"
+    assert old_analysis.output == newer
+
+    with pytest.raises(sqlite3.IntegrityError):
+        store.publish(
+            old_record.model_copy(update={"classification": prediction}),
+            replacement.model_copy(update={"entry_id": newer.entry_id}),
+        )
+    assert store.analyses(Query(patient_id=patient_id, question="listar"))[0] == (
+        old_record, old_analysis,
+    )
 
     def extract(treated_record, _args, modalidade):
         assert treated_record.original_text is None
         assert treated_record.analysis_text == treated
         assert modalidade == "texto"
+        assert treated_record.classification == prediction
         return replacement
 
     monkeypatch.setattr(cli, "_extract_subtopics", extract)
     assert cli.dispatch(
         "chat", {**command, "confirmed": True}, directory=tmp_path,
     )["status"] == "ok"
-    assert store.analyses(Query(patient_id=patient_id, question="listar"))[0][1].output == replacement
-    assert store.analyses(Query(patient_id=patient_id, question="listar"))[0][1].version == "1.0.0"
+    updated_record, updated_analysis = store.analyses(Query(patient_id=patient_id, question="listar"))[0]
+    assert updated_record.classification == updated_analysis.classification == prediction
+    assert updated_analysis.output == replacement
+    assert updated_analysis.version == "1.0.0"
     earlier = record.model_copy(update={
         "record_id": "ref0", "recorded_at": record.recorded_at - timedelta(days=8),
     })
@@ -107,6 +141,13 @@ def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypat
     assert current["totalEntriesAllPeriods"] == 2
     assert [entry["id"] for entry in current["entries"]] == ["ref1"]
     assert "Avós" in current["longitudinal"]["subtemas_persistentes"]
+    counts = cli.dispatch("chat", {
+        "patient": "patient_ana", "question": "/temas",
+    }, directory=tmp_path)
+    assert counts["theme_counts"] == {"vinculos": 2}
+    all_periods = cli.dispatch("dashboard", {"patient": "patient_ana"}, directory=tmp_path)
+    vinculos = next(t for t in all_periods["wheel"]["macrotemas"] if t["macro_tema"] == "vinculos")
+    assert vinculos["subtemas"][0]["mencoes"] == 2
     filtered = cli.dispatch(
         "dashboard", {"patient": "patient_ana", "valence": "negative"}, directory=tmp_path,
     )
@@ -169,3 +210,39 @@ def test_common_natural_commands_are_resolved_without_a_model(text, tool, monkey
 
     monkeypatch.setattr(cli, "Client", unexpected_model_call)
     assert cli._route(text) == tool
+
+
+def test_patient_history_preserves_pending_audio_without_exposing_analysis(tmp_path, monkeypatch):
+    patient_id = str(uuid4())
+    treated = "Cuidei dos meus avós, contato [EMAIL]."
+    timestamp = datetime.now(UTC)
+    monkeypatch.setattr(cli, "map_patient", lambda *_: patient_id)
+    monkeypatch.setattr(cli, "PrivacyClient", lambda *_: object())
+
+    def protect(record, _client, _directory):
+        return DiaryRecord(
+            patient_id=patient_id, record_id=record.record_id, recorded_at=record.recorded_at,
+            input_type=record.input_type, treated_text=treated, representation_id="representation",
+            detector_version="test", schema_version="2.0.0",
+        )
+
+    def classify(record):
+        assert record.analysis_text == treated
+        assert record.original_text is None
+        return record.model_copy(update={
+            "classification": ThemePrediction(status="error", error_code="model_unavailable"),
+        })
+
+    monkeypatch.setattr(cli, "protect_diary", protect)
+    monkeypatch.setattr(cli, "_classify", classify)
+    result = cli.dispatch("ingest", {
+        "patient": "patient_ana", "record_id": "voice", "recorded_at": timestamp,
+        "text": "Cuidei dos meus avós, contato pessoa@example.com.", "audio": True,
+    }, directory=tmp_path)
+    assert result["analysis_error"] == "model_unavailable"
+    assert cli.dispatch("diary-list", {"patient": "patient_ana"}, directory=tmp_path) == {
+        "entries": [{
+            "id": "voice", "text": treated,
+            "created_at": int(timestamp.timestamp() * 1000), "input_type": "audio",
+        }],
+    }

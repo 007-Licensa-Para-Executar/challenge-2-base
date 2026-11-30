@@ -12,22 +12,15 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from agents.extractor.contracts import Agent1Output
+from agents.extractor.contracts import Agent1Output, MacroTema
+from data.taxonomy import SAFEGUARD_CLASS, remap_legacy_label
 
-from .contracts import DiaryRecord, Evidence, Query
-from .storage import ProtectedDiaryStore
+from .contracts import DiaryRecord, Evidence, Query, ThemePrediction
+from .storage import ProtectedDiaryStore, _timestamp
 
-DISPLAY_THEMES = {
-    "autoestima": "autopercepcao",
-    "familia": "vinculos",
-    "relacionamentos": "vinculos",
-    "trabalho": "desempenho",
-    "estudos": "desempenho",
-    "financas": "desempenho",
-    "saude_sono": "fisico",
-    "luto": "rupturas",
-    "outros_indeterminado": "outros",
-}
+
+def display_theme(theme: str | None) -> str:
+    return SAFEGUARD_CLASS if theme is None else remap_legacy_label(theme)
 
 
 class StoredAnalysis(BaseModel):
@@ -37,6 +30,15 @@ class StoredAnalysis(BaseModel):
     record_id: str
     representation_id: str
     output: Agent1Output
+    classification: ThemePrediction | None = None
+
+
+def wheel_output(record: DiaryRecord, analysis: StoredAnalysis) -> dict:
+    output = analysis.output.model_copy(update={
+        "macro_tema_validado": MacroTema(display_theme(record.classification.primary_theme)),
+        "created_at": record.recorded_at,
+    })
+    return output.model_dump(mode="json")
 
 
 def validate_analysis(record: DiaryRecord, analysis: StoredAnalysis) -> None:
@@ -46,6 +48,7 @@ def validate_analysis(record: DiaryRecord, analysis: StoredAnalysis) -> None:
         or record.representation_id != analysis.representation_id
         or record.patient_id != analysis.output.patient_id
         or record.classification.primary_theme != analysis.output.macro_tema_validado
+        or (analysis.classification is not None and record.classification != analysis.classification)
     ):
         raise ValueError("Vínculo da análise inválido")
     for topic in analysis.output.subtemas:
@@ -106,7 +109,7 @@ class IntegratedStore(ProtectedDiaryStore):
                 original = payload["originalName"]
                 display = payload["displayName"].strip()
                 if not display or not any(
-                    DISPLAY_THEMES.get(record.classification.primary_theme, "outros") == theme
+                    display_theme(record.classification.primary_theme) == theme
                     and analysis and any(item.nome == original for item in analysis.output.subtemas)
                     for record, analysis in self.analyses(Query(patient_id=patient_id, question="listar"))
                 ):
@@ -128,10 +131,24 @@ class IntegratedStore(ProtectedDiaryStore):
 
     def publish(self, record: DiaryRecord, output: Agent1Output) -> StoredAnalysis:
         analysis = StoredAnalysis(
-            record_id=record.record_id, representation_id=record.representation_id, output=output,
+            record_id=record.record_id, representation_id=record.representation_id,
+            output=output, classification=record.classification,
         )
         validate_analysis(record, analysis)
         with closing(sqlite3.connect(self.db_path)) as db, db:
+            changed = db.execute(
+                "UPDATE protected_diary_records SET record_json = json_set(record_json, "
+                "'$.classification', json(?), '$.input_type', "
+                "coalesce(?, json_extract(record_json, '$.input_type'))) "
+                "WHERE patient_id = ? AND record_id = ? AND recorded_at = ? "
+                "AND json_extract(record_json, '$.representation_id') = ? "
+                "AND json_extract(record_json, '$.treated_text') = ?",
+                (record.classification.model_dump_json(), record.input_type,
+                 record.patient_id, record.record_id, _timestamp(record.recorded_at),
+                 record.representation_id, record.analysis_text),
+            ).rowcount
+            if changed != 1:
+                raise ValueError("Representação indisponível durante o reprocessamento")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS diary_analyses ("
                 "patient_id TEXT NOT NULL, record_id TEXT NOT NULL, entry_id TEXT NOT NULL, "
@@ -144,23 +161,14 @@ class IntegratedStore(ProtectedDiaryStore):
             )
         return analysis
 
-    def save_classification(self, record: DiaryRecord) -> None:
-        with closing(sqlite3.connect(self.db_path)) as db, db:
-            changed = db.execute(
-                "UPDATE protected_diary_records SET record_json = ? "
-                "WHERE patient_id = ? AND record_id = ? "
-                "AND json_extract(record_json, '$.representation_id') = ?",
-                (record.model_dump_json(exclude={"original_text"}), record.patient_id,
-                 record.record_id, record.representation_id),
-            ).rowcount
-            if changed != 1:
-                raise ValueError("Representação indisponível durante o reprocessamento")
-
     def analyses(self, query: Query) -> list[tuple[DiaryRecord, StoredAnalysis | None]]:
-        records = self.list_records(query)
-        if not records:
+        if not self.db_path.exists():
             return []
         with closing(sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            db.execute("BEGIN")
+            records = self._list_records(db, query)
+            if not records:
+                return []
             exists = db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='diary_analyses'"
             ).fetchone()

@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import joblib
 import pytest
@@ -35,6 +36,29 @@ def isolated_model(tmp_path, monkeypatch):
     pythonpath = os.environ.get("PYTHONPATH")
     monkeypatch.setenv("PYTHONPATH", str(ROOT) + (os.pathsep + pythonpath if pythonpath else ""))
 
+
+
+def test_abstained_theme_stays_indeterminate_in_dashboard():
+    dist = SimpleNamespace(
+        primary_theme="outros_indeterminado",
+        confidence=0.31,
+        candidate_theme="trabalho",
+        probabilities={"outros_indeterminado": 0.08, "trabalho": 0.31},
+        ranking=[{"tema": "trabalho", "percentual": 31.0}],
+    )
+
+    assert cli._resolve_macro_theme(dist) == ("outros_indeterminado", 0.31)
+
+
+@pytest.mark.parametrize("theme,text,expected", [
+    ("desempenho", "Estou com medo da prova na faculdade.", "Ansiedade com provas e notas"),
+    ("vinculos", "Tive uma briga com meu pai.", "Conflito e tensão familiar"),
+    ("fisico", "Passei a madrugada com insônia.", "Insônia e privação de sono"),
+])
+def test_six_theme_labels_keep_existing_structural_rules(theme, text, expected):
+    result = cli._detect_subtopics_structural(theme, cli._split_clauses_with_spans(text))
+    assert result[0].nome == expected
+    assert result[0].evidencias[0].quote_text == text
 
 
 def test_analyze_batch_extracts_neural_themes_and_agent1_subtopics():

@@ -15,6 +15,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
+from data.taxonomy import CLASS_LABELS_PT, CLASSES, remap_legacy_label
+
 from .contracts import Agent1Output, EvidenceSpan
 
 
@@ -161,14 +163,15 @@ class SubtopicWheelTracker:
         na frequência com que o paciente falou sobre cada tema.
         """
         # 1. Agrupa ocorrências de subtemas
-        sub_stats: dict[str, dict[str, Any]] = {}
+        sub_stats: dict[tuple[str, str], dict[str, Any]] = {}
+        legacy_codes = {code for code, _ in self.DEFAULT_MACROTHEMES}
+        used_codes = {entry.macro_tema_validado.value for entry in entries if entry.subtemas}
+        uses_legacy_only = bool(used_codes) and used_codes <= legacy_codes
 
         for entry in entries:
-            macro_val = (
-                entry.macro_tema_validado.value
-                if hasattr(entry.macro_tema_validado, "value")
-                else str(entry.macro_tema_validado)
-            )
+            macro_val = entry.macro_tema_validado.value
+            if not uses_legacy_only:
+                macro_val = remap_legacy_label(macro_val)
             created_at = entry.created_at or datetime.now(UTC)
 
             for sub in entry.subtemas:
@@ -220,9 +223,14 @@ class SubtopicWheelTracker:
             )
             macro_to_subs[stat["macro_tema"]].append(node)
 
-        # 4. Constrói os nós dos 9 macrotemas padrão
+        # 4. Constrói os nós do anel interno (usa taxonomia de 6 classes quando aplicável)
+        theme_specs = (
+            self.DEFAULT_MACROTHEMES
+            if uses_legacy_only
+            else [(c, CLASS_LABELS_PT[c]) for c in CLASSES]
+        )
         macro_nodes: list[MacrotopicNode] = []
-        for macro_code, macro_label in self.DEFAULT_MACROTHEMES:
+        for macro_code, macro_label in theme_specs:
             subs = macro_to_subs.get(macro_code, [])
             total_peso = sum(s.peso_total for s in subs)
             total_mencoes = sum(s.mencoes for s in subs)

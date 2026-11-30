@@ -31,7 +31,7 @@ def protect_diary(record: DiaryRecord, client: PrivacyClient, directory: Path) -
     )
     return DiaryRecord(
         record_id=record.record_id, patient_id=str(result.patient_id),
-        recorded_at=record.recorded_at, source_title=result.title,
+        recorded_at=record.recorded_at, input_type=record.input_type, source_title=result.title,
         treated_text=result.text, representation_id=result.representation_id,
         detector_version=result.detector_version, schema_version="2.0.0",
     )

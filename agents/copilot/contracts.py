@@ -23,7 +23,7 @@ class ThemePrediction(Contract):
     abstention_reason: str | None = None
     error_code: str | None = None
     model_version: str | None = None
-    score_semantics: Literal["uncalibrated_softmax"] = "uncalibrated_softmax"
+    score_semantics: Literal["uncalibrated_softmax", "temperature_scaled_softmax"] = "uncalibrated_softmax"
 
     @model_validator(mode="after")
     def consistent(self):
@@ -50,6 +50,7 @@ class DiaryRecord(Contract):
     record_id: str = Field(default_factory=lambda: uuid4().hex, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     patient_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     recorded_at: AwareDatetime
+    input_type: Literal["text", "audio"] | None = None
     original_text: str | None = Field(default=None, min_length=1, max_length=20000)
     treated_text: str | None = Field(default=None, min_length=1, max_length=200000)
     representation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$")

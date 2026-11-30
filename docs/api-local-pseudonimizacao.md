@@ -106,6 +106,7 @@ definidos em [`privacy/contracts.py`](../privacy/contracts.py).
 | Método e caminho | Credencial | Entrada | Resposta de sucesso |
 | --- | --- | --- | --- |
 | `POST /v1/pseudonymize` | Analítica | `patient_id` (UUID v4), `text`, `synthetic: true`. Opcionais `record_id` e `title` | `patient_id`, `record_id`, `text` e `title` tratados, `representation_id`, `detector_version` e `schema_version` |
+| `POST /v1/redact-topic` | Analítica | `text` de até 2.000 caracteres e `synthetic: true` | `text` tratado |
 | `POST /v1/identity/patients` | Identidade | `patient_key` (chave opaca estável), `display_name`, `synthetic: true` | `patient_id` |
 | `GET /v1/identity/patients/{patient_id}` | Identidade | UUID v4 no caminho | `display_name` |
 | `GET /v1/identity/patients/{patient_id}/records/{record_id}` | Identidade | UUID v4 e ID do diário no caminho | `text` e `title` originais do diário |
@@ -113,7 +114,9 @@ definidos em [`privacy/contracts.py`](../privacy/contracts.py).
 Envie `record_id` para um diário. O serviço mantém o original cifrado e
 reaproveita a representação ao repetir o mesmo conteúdo com o mesmo ID e
 versão do detector. Para perguntas, omita `record_id` e `title`. A API devolve
-a pergunta tratada sem criar diário nem vínculos permanentes.
+a pergunta tratada sem criar diário nem vínculos permanentes. A tela de
+literatura usa `/v1/redact-topic`, que aplica o detector sem consultar ou
+gravar no cofre de identidades e sem precisar de paciente.
 Exemplo de corpo com um UUID fictício que precisa ser cadastrado antes do teste:
 
 ```json

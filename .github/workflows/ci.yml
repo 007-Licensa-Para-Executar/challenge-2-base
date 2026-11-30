@@ -46,8 +46,26 @@ jobs:
       - run: uv run pytest -q
       - name: Shell entry point
         run: uv run bem-estar --help
+      - name: MLOps entry point
+        run: uv run bem-estar-mlops --help
       - name: Native terminal input smoke (CMD on Windows)
         run: uv run python -m tests.smoke_shell
       - name: RAG shell integration smoke (offline, CMD on Windows)
         run: uv run python -m tests.smoke_rag_shell
       - run: uv build
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui/diario_paciente_next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/diario_paciente_next/package-lock.json
+      - run: npm ci
+      - run: node --experimental-strip-types --test 'tests/*.test.mjs'
+      - run: npm run build
+      - run: npm run typecheck

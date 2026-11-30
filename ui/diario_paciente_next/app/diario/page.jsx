@@ -1,7 +1,9 @@
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { listarDiarios, obterPacienteLogado } from "../api/auth/_backend";
 import { getPatientProfile } from "../api/auth/_database";
+import { integrationEnabled, localDemo, patientAlias } from "../lib/integrationDemo.js";
+import { INTEGRATION_DIARY_LIMIT, legacyDiaryEntry, listProtectedDiaries } from "../lib/patientDiary.js";
 import DiaryWorkspace from "./DiaryWorkspace";
 
 export const metadata = {
@@ -10,52 +12,41 @@ export const metadata = {
 };
 
 export default async function DiarioPage() {
-  const cookieStore = await cookies();
-  const allCookies = cookieStore.getAll();
-  const cookieHeader = allCookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  const request = { headers: await headers() };
+  const patient = obterPacienteLogado(request);
+  if (!patient) redirect("/");
 
-  const mockRequest = {
-    headers: new Headers({ cookie: cookieHeader }),
-  };
+  const protectedDemo = integrationEnabled();
+  const alias = protectedDemo ? patientAlias(patient.email) : null;
+  if (protectedDemo && (!localDemo(request) || !alias)) redirect("/");
 
-  const rawPaciente = obterPacienteLogado(mockRequest);
-  if (!rawPaciente) {
-    redirect("/");
-  }
-
-  const profile = getPatientProfile(rawPaciente.id);
-
-  const plainPaciente = {
-    id: String(rawPaciente.id),
-    name: String(rawPaciente.name),
-    email: String(rawPaciente.email),
+  const profile = getPatientProfile(patient.id);
+  const plainPatient = {
+    id: String(patient.id),
+    name: String(patient.name),
+    email: String(patient.email),
     photoUrl: profile?.photoUrl || null,
   };
 
-  const rawRelatos = listarDiarios(plainPaciente.id);
-  const plainRelatos = (rawRelatos || []).map((r) => ({
-    id: String(r.id),
-    patient_id: String(r.patient_id),
-    text: String(r.text),
-    primary_emotion: String(r.primary_emotion),
-    character: String(r.character),
-    color_hex: String(r.color_hex),
-    color_secondary_hex: String(r.color_secondary_hex || ""),
-    sub_emotion_name: String(r.sub_emotion_name),
-    sub_emotion_symbol: String(r.sub_emotion_symbol),
-    confidence: Number(r.confidence || 1.0),
-    is_risk_emotion: Boolean(r.is_risk_emotion),
-    input_type: String(r.input_type || "text"),
-    audio_name: r.audio_name ? String(r.audio_name) : "",
-    audio_duration: r.audio_duration ? String(r.audio_duration) : "",
-    audio_data: r.audio_data ? String(r.audio_data) : "",
-    created_at: Number(r.created_at),
-  }));
+  let entries = [];
+  let historyUnavailable = false;
+  if (protectedDemo) {
+    try {
+      entries = await listProtectedDiaries(alias, plainPatient.id);
+    } catch {
+      historyUnavailable = true;
+    }
+  } else {
+    entries = listarDiarios(plainPatient.id).map(legacyDiaryEntry);
+  }
 
   return (
     <DiaryWorkspace
-      initialPaciente={plainPaciente}
-      initialRelatos={plainRelatos}
+      initialPaciente={plainPatient}
+      initialRelatos={entries}
+      protectedDemo={protectedDemo}
+      diaryLimit={protectedDemo ? INTEGRATION_DIARY_LIMIT : 20000}
+      historyUnavailable={historyUnavailable}
     />
   );
 }

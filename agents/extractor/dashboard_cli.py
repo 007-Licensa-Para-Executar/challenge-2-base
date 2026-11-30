@@ -30,6 +30,7 @@ from agents.extractor.contracts import (
 )
 from agents.extractor.service import Agent1Service, analyze_polarity, validate_polarity
 from agents.extractor.wheel import SubtopicWheelTracker
+from data.taxonomy import CLASSES, LEGACY_TO_NEW
 
 _PT_POSITIVE = {
     "feliz", "alegre", "alegria", "bem", "calmo", "calma", "tranquilo", "tranquila",
@@ -90,7 +91,21 @@ _THEME_SUBTOPIC_RULES: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {
     ],
 }
 
+_CANONICAL_TOPIC_RULES = {
+    theme: [
+        rule for legacy, rules in _THEME_SUBTOPIC_RULES.items()
+        if LEGACY_TO_NEW[legacy] == theme
+        for rule in rules
+    ]
+    for theme in CLASSES
+}
+
 _THEME_DEFAULT_SUBTOPIC: dict[str, tuple[str, str]] = {
+    "autopercepcao": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal e confiança."),
+    "vinculos": ("Vínculos e relações", "Experiências interpessoais e reações afetivas relatadas."),
+    "desempenho": ("Demandas e rotina", "Aspectos da rotina de trabalho, estudos ou finanças."),
+    "fisico": ("Saúde, corpo e sono", "Percepções sobre energia, descanso ou sintomas físicos."),
+    "rupturas": ("Vivência de perda", "Percepções e sentimentos relatados em torno de uma perda."),
     "trabalho": ("Vivências no trabalho", "Aspectos emocionais e rotina profissional relatados no diário."),
     "familia": ("Convivência familiar", "Dinâmicas, afetos e tensões no ambiente familiar."),
     "relacionamentos": ("Vínculos e relações", "Experiências interpessoais e reações afetivas com outras pessoas."),
@@ -195,7 +210,7 @@ def _detect_subtopics_structural(
     clauses: list[tuple[str, int, int]],
     audio_segments: list[dict[str, Any]] | None = None,
 ) -> list[SubTemaItem]:
-    rules = _THEME_SUBTOPIC_RULES.get(macro_tema, _THEME_SUBTOPIC_RULES["outros_indeterminado"])
+    rules = _THEME_SUBTOPIC_RULES.get(macro_tema) or _CANONICAL_TOPIC_RULES.get(macro_tema, [])
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
 
     for clause_text, start, end in clauses:
@@ -276,17 +291,8 @@ def _modalidade(raw: str | None) -> str:
 
 
 def _resolve_macro_theme(dist: Any) -> tuple[str, float]:
-    macro_str = str(dist.primary_theme)
-    if macro_str == "outros_indeterminado":
-        ranked = [
-            item["tema"]
-            for item in getattr(dist, "ranking", [])
-            if item.get("tema") and item["tema"] != "outros_indeterminado"
-        ]
-        candidate = dist.candidate_theme if dist.candidate_theme != "outros_indeterminado" else (ranked[0] if ranked else None)
-        if candidate and float(dist.probabilities.get(candidate, 0.0)) >= 0.18:
-            macro_str = candidate
-    return macro_str, float(dist.probabilities.get(macro_str, dist.confidence))
+    # Preserve the predictor's abstention; the UI must show the class the MLP accepted.
+    return str(dist.primary_theme), float(dist.confidence)
 
 
 def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
@@ -336,7 +342,7 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         macro_str, macro_conf = _resolve_macro_theme(dist)
 
         agent1_out: Agent1Output | None = None
-        analysis_source = "mlp+estrutural"
+        analysis_source = "theme_mlp_primary_v1+estrutural"
 
         if agent1_service is not None:
             try:
@@ -348,7 +354,7 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                     modalidade=modal,
                     audio_segments=audio_segments,
                 )
-                analysis_source = f"mlp+agent1_ollama:{selected_ollama_model}"
+                analysis_source = f"theme_mlp_primary_v1+agent1_ollama:{selected_ollama_model}"
             except (httpx.HTTPError, ValueError, RuntimeError):
                 agent1_out = None
 

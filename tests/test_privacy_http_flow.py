@@ -10,8 +10,9 @@ import pytest
 import uvicorn
 from cryptography.fernet import Fernet
 
-from agents.copilot import cli
+from agents.copilot import cli, integration_cli
 from agents.copilot.contracts import DraftAnswer, Statement, ThemePrediction
+from agents.copilot.literature import LiteratureConsultation, LiteraturePassage
 from privacy.client import PrivacyClient, PrivacyError
 from privacy.detector import FixtureDetector
 from privacy.server import create_app
@@ -196,3 +197,44 @@ def test_protected_store_never_lists_legacy_records(tmp_path):
     assert protected.list_records(Query(patient_id=patient, question="listar")) == []
     with pytest.raises(ValueError, match="Representação incompatível"):
         protected.save(raw)
+
+
+def test_dedicated_literature_uses_redacted_topic_without_a_patient(
+    tmp_path, service, monkeypatch,
+):
+    monkeypatch.setattr(integration_cli, "DEFAULT_URL", service)
+    operator = PrivacyClient(tmp_path / "identity.token", service)
+    with pytest.raises(PrivacyError, match="privacy_http_401"):
+        operator.redact_topic("Agentes conversacionais")
+
+    calls = []
+
+    def search(query, *, db_path):
+        assert query == "Agentes conversacionais [PERSON] [EMAIL]"
+        assert db_path == tmp_path / "literature.sqlite3"
+        calls.append(query)
+        return LiteratureConsultation(
+            query_original=query, status="evidence", evidence_sufficient=True,
+            answer_extractive="Evidência sobre agentes conversacionais.",
+            sources=(LiteraturePassage(
+                document_id="study", chunk_id="part-1", title="Agentes conversacionais",
+                authors=("Autores",), doi="10.0000/exemplo", license="CC BY 4.0",
+                quote_text="Um trecho do artigo.", start_char=0, end_char=20,
+            ),),
+        )
+
+    monkeypatch.setattr(integration_cli, "search_literature", search)
+    query = f"Agentes conversacionais {NAME} pessoa@example.invalid"
+    response = integration_cli.dispatch("literature", {"question": query}, directory=tmp_path)
+    assert len(calls) == 1
+    assert response["status"] == "evidence"
+    assert response["sources"][0]["license"] == "CC BY 4.0"
+    assert response["sources"][0]["doi"] == "10.0000/exemplo"
+    assert not (tmp_path / "analytics.sqlite3").exists()
+    assert NAME not in json.dumps(response) and "example.invalid" not in json.dumps(response)
+
+    (tmp_path / "analysis.token").unlink()
+    response = integration_cli.dispatch("literature", {"question": query}, directory=tmp_path)
+    assert response["status"] == "error"
+    assert response["sources"] == []
+    assert len(calls) == 1

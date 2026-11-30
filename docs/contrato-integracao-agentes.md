@@ -1,6 +1,6 @@
 # Contrato de integração dos agentes
 
-Uma paciente fictícia envia “Hoje cuidei dos meus avós”. A API guarda o original no cofre e devolve a representação tratada. A rede classifica Família e o Agente 1 devolve o subtema “Cuidado com os avós”, com a citação “cuidei dos meus avós”. O orquestrador grava a análise com o ID da entrada, do diário e da representação. A roda mostra a ocorrência em Relacionamentos e Família. Ao perguntar pelo trecho dessa ocorrência, o Agente 2 devolve a mesma citação, os mesmos identificadores e a posição no texto tratado.
+Uma paciente fictícia envia “Hoje cuidei dos meus avós”. A API guarda o original no cofre e devolve a representação tratada. A rede pode associar o relato a Vínculos e o Agente 1 pode devolver um subtema com a citação “cuidei dos meus avós”. O orquestrador grava a análise com o ID da entrada, do diário e da representação. A roda mostra a ocorrência em Relacionamentos e Família. Ao perguntar pelo trecho dessa ocorrência, o Agente 2 devolve a mesma citação, os mesmos identificadores e a posição no texto tratado.
 
 ## Respostas para a integração
 
@@ -21,21 +21,28 @@ O orquestrador trata o texto via HTTP local, classifica com os artefatos sintét
 
 ## Demonstração local
 
-1. Instale Python e Node conforme o README. Na raiz execute `uv sync --locked --extra privacy` e siga o [guia da API local](api-local-pseudonimizacao.md) para instalar o modelo português, iniciar o serviço e executar `register-demo`.
-2. Execute `uv run --no-sync python -m app.research_demo train`. Inicie o Ollama na máquina com `qwen3:4b` para extração e síntese e `qwen3:0.6b` para o roteamento. Os comandos explícitos do chat continuam disponíveis com o roteador desligado.
+1. Instale Python e Node conforme o README. Na raiz execute `uv sync --locked --extra privacy --extra rag` e siga o [guia da API local](api-local-pseudonimizacao.md) para instalar o modelo português, iniciar o serviço e executar `register-demo`.
+2. Execute `uv run --no-sync python -m app.research_demo train`. A primeira execução baixa o encoder E5 usado pela rede temática. A inferência usa apenas o cache local. Gere os pesos e o vetorizador juntos neste checkout, em `dist/rag-demo/`. Os dois artefatos anteriores de nove classes pertencem à versão legada. Inicie o Ollama na máquina com `qwen3:4b` para extração e síntese e `qwen3:0.6b` para o roteamento. Os comandos explícitos do chat continuam disponíveis com o roteador desligado.
 3. Inicialize o corpus de demonstração com `uv run --no-sync python -c 'from agents.copilot.literature import LiteratureStore, load_catalog; print(load_catalog(LiteratureStore("data/privacy/literature.sqlite3")))' `. Esse catálogo tem textos sintéticos identificados. Para usar os artigos aprovados, reconstrua o banco seguindo [as instruções de licença e ingestão](rag-literatura-cientifica.md) e use o destino `data/privacy/literature.sqlite3`.
-4. Para voz, instale previamente o modelo Whisper local em `data/models/faster-whisper-base` ou no cache do Faster Whisper. O modo integrado consulta arquivos locais. A gravação passa por um temporário de transcrição descartado ao final.
+4. Para voz, instale previamente o modelo Whisper local em `data/models/faster-whisper-base` ou no cache do Faster Whisper. A preparação pode ser feita com `uv run --no-sync python -c "from faster_whisper.utils import download_model; download_model('base', output_dir='data/models/faster-whisper-base')"`. O modo integrado consulta arquivos locais. A gravação passa por um temporário de transcrição descartado ao final.
 5. Em `ui/diario_paciente_next`, execute `npm ci` e `DIARY_INTEGRATION_DEMO=1 npm run dev -- --hostname 127.0.0.1`. Use `http://127.0.0.1:3000` e cadastre as contas fictícias `ana@integration.test` e `bruno@integration.test` com senhas locais distintas. A carteira do perfil demo contém exclusivamente essas duas contas.
 6. Salve um diário de texto e um de voz. Abra `/psicologa` no mesmo endereço e selecione a pessoa no painel. Abra um subtema e consulte o trecho. O mesmo prompt fica no rodapé de Gestão, Roda, Linha do Tempo e Copiloto. Ele usa o paciente e o período selecionados. Na roda, **Mostrar trecho selecionado** envia a citação ao rodapé. Use **Trechos citados** ou **Ollama · Qwen** no rodapé para escolher como o copiloto responde a consultas sobre diários. A aba Copiloto exibe a resposta e as referências na área principal. Digite apenas `/` para abrir o catálogo ou tente `/diarios avós`, `/temas`, `/literatura IA em psicoterapia` ou `/reprocessar ID_DO_DIÁRIO`. Para linguagem natural, escreva a pergunta sem barra. Pelo terminal, `uv run --no-sync bem-estar --privacy` → `/rag` → `chat` abre a mesma base protegida.
 
 O código de busca e as avaliações de literatura vêm da branch do PR #76. O treinamento e o mapeamento da apresentação usam a rede já incorporada à main. A interface integrada é uma demonstração loopback com carteira fixa. Seu teste com dados reais está fora do escopo.
 
-## Verificação desta branch
+## Verificação da consolidação
+
+- Em checkout isolado no macOS, o diário de Ana por texto e o de Bruno por voz passaram pela API local. Após recarregar o histórico, os dois registros ainda apareciam com a modalidade correta. O e-mail fictício retornou como `[EMAIL]`. O áudio de Bruno foi transcrito com Whisper Tiny.
+- Roda e Copiloto devolveram o mesmo trecho, diário, representação tratada, execução do Agente 1 e offsets. Uma consulta do outro paciente foi recusada por falta de evidência. O shell protegido recuperou a mesma fonte no resumo. O Qwen3 4B respondeu ao resumo de Ana com uma citação.
+- A aba **Literatura científica** retornou um trecho do índice de demonstração e indicou evidência insuficiente para uma pergunta fora do corpus. O atalho **Síntese com Qwen** e o autocomplete com Tab foram conferidos no navegador.
+- O treino CPU da rede de seis temas concluiu com macro-F1 de 0,560 em 45 exemplos sintéticos no teste com limiar. Os dois novos relatos da demonstração receberam **Outros**. A rodada mede o protótipo e usa rótulos experimentais.
+
+## Verificação da demonstração anterior à consolidação
 
 - O smoke HTTP local passou com Next.js, API de pseudonimização real e dois pacientes sintéticos. Verificou gravação, recuperação do trecho, remoção de um identificador, isolamento entre pacientes e abstenção em literatura.
 - A suíte Python local passou com 496 testes e 7 pulados. Também passaram o build Python, o build Next.js e os 5 testes Node. O teste da roda e do chat usa uma extração controlada para verificar identidade, revisão e offsets.
 - O endpoint do diário transcreveu uma fala sintética em português com Whisper Tiny. O Qwen3 4B extraiu subtemas, e roda e chat devolveram a mesma citação do áudio e o mesmo ID de análise. O Qwen3 0.6B selecionou a operação de contagem a partir de uma pergunta em português. Uma tentativa anterior de extração atingiu o tempo limite e deixou o diário disponível para busca textual e reprocessamento.
-- O treino executado no checkout gerou os artefatos a partir do corpus sintético atual. O macro-F1 de teste com a política de abstenção foi 0,111 em 43 exemplos. A métrica registra a rodada do demonstrador e limita o que podemos inferir sobre a qualidade da rede.
+- O treino anterior à rede de seis temas gerou os artefatos a partir do corpus sintético atual. O macro-F1 de teste com a política de abstenção foi 0,111 em 43 exemplos. A métrica registra a rodada do demonstrador e limita o que podemos inferir sobre a qualidade da rede.
 
 ### Controles para a demonstração
 
@@ -46,6 +53,8 @@ No prompt, `/ajuda` lista as opções, `/status` verifica os serviços locais, `
 Digite `/` para abrir a lista de ferramentas. Por exemplo, digite `/dia` e pressione **Tab** para completar `/diarios`, depois escreva o assunto e envie. Na Roda, use o botão de recolher a resposta para liberar espaço. Você pode reabri-la com as mesmas citações.
 
 ### Roteiro de apresentação
+
+[Frases e comandos para copiar no Copiloto](roteiro-teste-copiloto.txt).
 
 Antes de apresentar, carregue o acervo fictício que já vem com o projeto no mesmo banco que o painel usa. Execute na raiz, com a API de privacidade no ar e os artefatos do treino já gerados.
 

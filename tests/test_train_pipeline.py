@@ -3,6 +3,7 @@
 import json
 
 import numpy as np
+import pytest
 
 from mlops.tracker import MLFlowTracker
 from models.sbert_embedder import SBERTEmbedder
@@ -191,6 +192,49 @@ def test_train_theme_classifier_logs_validation_metrics_and_scheduler(tmp_path):
         "val_ece_calibrated",
         "threshold_test_macro_f1",
         "ece_calibrated",
+        "optimal_threshold",
     ):
         assert key in result
         assert 0.0 <= result[key] <= 1.0
+
+
+def test_train_optimizes_threshold_on_validation_when_none(tmp_path):
+    """Quando threshold=None, seleciona limiar ótimo na validação e salva no checkpoint."""
+    texts = []
+    labels = []
+    for cls_idx, cls_name in enumerate(THEME_CLASSES):
+        for i in range(10):
+            texts.append(f"Relato exclusivo tema {cls_name} amostra {i} clinica.")
+            labels.append(cls_idx)
+
+    dist_dir = tmp_path / "dist_opt_th"
+    db_file = tmp_path / "test_opt_th.db"
+    result = train_theme_classifier(
+        texts=texts,
+        labels=labels,
+        epochs=6,
+        batch_size=8,
+        lr=0.005,
+        threshold=None,
+        min_margin=None,
+        cv_folds=3,
+        random_state=42,
+        experiment_name="Test_Opt_Threshold",
+        dist_dir=dist_dir,
+        tracking_uri=f"sqlite:///{db_file}",
+        embedder="clinical",
+    )
+    assert 0.35 <= result["optimal_threshold"] <= 0.70
+    assert 0.0 <= result["min_margin"] <= 0.15
+    assert "cv_summary" in result
+    assert result["cv_summary"]["n_splits"] == 3
+    assert len(result["cv_summary"]["fold_metrics"]) == 3
+
+    from models.predictor import ClinicalThemePredictor
+
+    loaded = ClinicalThemePredictor(
+        model_path=result["model_path"],
+        vectorizer_path=result["vectorizer_path"],
+    )
+    assert loaded.default_threshold == pytest.approx(result["optimal_threshold"], abs=1e-4)
+    assert loaded.default_min_margin == pytest.approx(result["min_margin"], abs=1e-4)

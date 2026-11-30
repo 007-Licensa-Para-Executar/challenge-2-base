@@ -22,6 +22,17 @@ def test_abstained_theme_stays_indeterminate_in_dashboard():
     assert cli._resolve_macro_theme(dist) == ("outros_indeterminado", 0.31)
 
 
+def test_structural_subtopics_support_six_class_taxonomy():
+    clauses = [("Estou com sobrecarga de prazo e cobrança do chefe.", 0, 50)]
+    subs = cli._detect_subtopics_structural("desempenho", clauses)
+    assert subs
+    assert subs[0].nome == "Sobrecarga e prazos"
+
+    clauses_fisico = [("Tive insônia forte na madrugada.", 0, 32)]
+    subs_fisico = cli._detect_subtopics_structural("fisico", clauses_fisico)
+    assert subs_fisico[0].nome == "Insônia e privação de sono"
+
+
 def test_analyze_batch_extracts_neural_themes_and_agent1_subtopics():
     payload = {
         "patient_id": "paciente-teste-1",

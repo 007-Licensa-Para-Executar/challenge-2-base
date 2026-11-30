@@ -84,6 +84,8 @@ class ClinicalThemeMLP(nn.Module):
 
         self.fc3 = nn.Linear(hidden_dim2, num_classes)
         self.temperature = nn.Parameter(torch.ones(1), requires_grad=False)
+        self.register_buffer("optimal_threshold", torch.tensor([0.50]))
+        self.register_buffer("min_margin", torch.tensor([0.0]))
         self._init_weights()
 
     def _init_weights(self) -> None:
@@ -182,22 +184,41 @@ class ClinicalThemeMLP(nn.Module):
         return probs
 
     def predict(
-        self, x: torch.Tensor, threshold: float = 0.50
+        self,
+        x: torch.Tensor,
+        threshold: float | None = None,
+        min_margin: float | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Prediz classe com regra operacional de abstenção.
+        """Prediz classe com regra operacional de abstenção (limiar + margem mínima).
 
-        Se a probabilidade máxima for inferior ao limiar de corte (`threshold`),
-        retorna a classe de fallback `outros` (último índice).
+        Se a probabilidade máxima for inferior a ``threshold`` ou a diferença entre
+        as duas maiores probabilidades for inferior a ``min_margin``, retorna ``outros``.
         """
-        if not 0.0 <= threshold <= 1.0:
+        eff_threshold = (
+            float(self.optimal_threshold.detach().cpu().item())
+            if threshold is None
+            else threshold
+        )
+        eff_margin = (
+            float(self.min_margin.detach().cpu().item())
+            if min_margin is None
+            else min_margin
+        )
+        if not 0.0 <= eff_threshold <= 1.0:
             raise ValueError("threshold deve estar entre 0 e 1")
+        if not 0.0 <= eff_margin <= 1.0:
+            raise ValueError("min_margin deve estar entre 0 e 1")
         probs = self.predict_proba(x)
         max_probs, preds = torch.max(probs, dim=-1)
 
+        abstain = max_probs < eff_threshold
+        if eff_margin > 0.0 and probs.size(-1) > 1:
+            top2 = torch.topk(probs, k=2, dim=-1).values
+            margins = top2[..., 0] - top2[..., 1]
+            abstain = abstain | (margins < eff_margin)
+
         fallback_idx = self.num_classes - 1  # outros
-        preds = torch.where(
-            max_probs < threshold, torch.tensor(fallback_idx, device=x.device), preds
-        )
+        preds = torch.where(abstain, torch.tensor(fallback_idx, device=x.device), preds)
         return preds, max_probs
 
     def predict_distribution(self, x: torch.Tensor) -> list[dict[str, float]]:

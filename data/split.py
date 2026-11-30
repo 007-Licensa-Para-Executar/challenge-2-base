@@ -116,6 +116,50 @@ def stratified_split_dataset(
     return train, val, test
 
 
+def grouped_kfold_splits(
+    records: list[dict[str, Any]],
+    n_splits: int = 5,
+    label_key: str = "macro_tema",
+    random_state: int = 42,
+    strict_labels: bool = True,
+) -> list[tuple[list[dict[str, Any]], list[dict[str, Any]]]]:
+    """Gera k folds estratificados por classe mantendo famílias de origem disjuntas."""
+    if n_splits < 2:
+        raise ValueError("n_splits deve ser >= 2")
+    if not records:
+        raise ValueError("Dataset vazio")
+
+    by_class: dict[str, list[list[dict[str, Any]]]] = defaultdict(list)
+    for rows in _build_families(records):
+        labels = {row[label_key] for row in rows}
+        if len(labels) != 1:
+            raise ValueError(f"Família com rótulos conflitantes: {sorted(map(str, labels))}")
+        label = labels.pop()
+        if strict_labels and label not in CLASSES:
+            raise ValueError(f"Rótulo fora da taxonomia: {label!r}")
+        by_class[label].append(rows)
+
+    too_few = {c: len(g) for c, g in by_class.items() if len(g) < n_splits}
+    if too_few:
+        raise ValueError(f"Famílias insuficientes para {n_splits}-fold CV: {too_few}")
+
+    rng = random.Random(random_state)
+    folds: list[list[dict[str, Any]]] = [[] for _ in range(n_splits)]
+    order = sorted(by_class, key=lambda c: CLASSES.index(c) if c in CLASSES else len(CLASSES))
+    for label in order:
+        groups = list(by_class[label])
+        rng.shuffle(groups)
+        for idx, group in enumerate(groups):
+            folds[idx % n_splits].extend(group)
+
+    result: list[tuple[list[dict[str, Any]], list[dict[str, Any]]]] = []
+    for val_idx in range(n_splits):
+        val_rows = folds[val_idx]
+        train_rows = [row for i, f in enumerate(folds) if i != val_idx for row in f]
+        result.append((train_rows, val_rows))
+    return result
+
+
 def assert_disjoint(*splits: list[dict[str, Any]]) -> None:
     """Garante que nenhuma família de origem aparece em mais de um conjunto."""
     owner: dict[tuple[str, str], int] = {}

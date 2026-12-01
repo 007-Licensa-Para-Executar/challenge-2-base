@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
+import LiteratureSearch from "./LiteratureSearch";
 import ExternalSupervisors from "./ExternalSupervisors";
 import ReportUpload from "./ReportUpload";
 import PsychologistWorkspace from "./PsychologistWorkspace";
@@ -686,6 +687,8 @@ export default function PatientManagement({ initialSection }: { initialSection?:
             </Link>
           </nav>
         </header>
+
+        <LiteratureSearch />
 
         <PsychologistProfileEditor
           open={isProfileEditorOpen}

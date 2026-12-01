@@ -50,6 +50,23 @@ def test_maps_predictor_output_without_changing_original():
     assert classified.classification.primary_theme == "vinculos"
     assert classified.classification.candidate_score == 0.7
     assert classified.classification.model_version is None
+    assert classified.classification.score_semantics == "uncalibrated_softmax"
+
+
+def test_preserves_temperature_scaled_score_semantics():
+    class CalibratedPredictor:
+        def predict_text(self, text):
+            return SimpleNamespace(
+                primary_theme="vinculos",
+                candidate_theme="vinculos",
+                confidence=0.82,
+                abstention_reason=None,
+                score_semantics="temperature_scaled_softmax",
+            )
+
+    classified = classify_record(diary(), predictor=CalibratedPredictor())
+    assert classified.classification.status == "ok"
+    assert classified.classification.score_semantics == "temperature_scaled_softmax"
 
 
 def test_abstention_keeps_candidate_and_score_distinct():

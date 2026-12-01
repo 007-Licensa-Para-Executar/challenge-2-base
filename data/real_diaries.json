@@ -1,9 +1,9 @@
 [
   {
     "id": "real_fisico_030",
-    "texto": "Estou lutando contra a insônia. O que posso fazer para dormir melhor?",
+    "texto": "Tenho quase certeza de que tenho depressão e ansiedade. Eu também tenho vozes na minha cabeça. Eu também tenho problemas para dormir. Já fui diagnosticado com transtorno de déficit de atenção e transtorno obsessivo-compulsivo. Eu me machuquei no passado e costumava ser suicida. Como posso dizer isso a eles e pedir terapia?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 4,
     "revisar_manual": false,
     "group_id": "real_group_0001",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -12,7 +12,7 @@
   },
   {
     "id": "real_desempenho_075",
-    "texto": "Tenho lutado contra meu peso há anos. Tentei fazer dieta e fazer exercícios, mas nada parece funcionar a longo prazo. O que posso fazer para melhorar minha saúde e perder peso?",
+    "texto": "Estou tendo problemas com meu chefe. Ele está fazendo comentários inapropriados e não sei o que fazer.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -23,7 +23,7 @@
   },
   {
     "id": "real_desempenho_116",
-    "texto": "Estou muito estressado no trabalho, o que devo fazer?",
+    "texto": "Estou muito estressado com dinheiro, o que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -34,7 +34,7 @@
   },
   {
     "id": "real_fisico_100",
-    "texto": "Estou me sentindo muito deprimido ultimamente e não consigo me livrar disso.",
+    "texto": "Estou me sentindo muito estressado no trabalho. Como posso gerenciar melhor meu estresse?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -45,7 +45,7 @@
   },
   {
     "id": "real_fisico_115",
-    "texto": "Estou tendo problemas para dormir e acordo várias vezes durante a noite.",
+    "texto": "Estou ansioso com uma próxima apresentação. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -56,7 +56,7 @@
   },
   {
     "id": "real_autopercepcao_118",
-    "texto": "Sinto que não sou bom o suficiente, o que devo fazer?",
+    "texto": "Estou tendo problemas com minha identidade e senso de identidade.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -67,7 +67,7 @@
   },
   {
     "id": "real_rupturas_111",
-    "texto": "Estou tendo problemas para lidar com uma perda recente. O que posso fazer?",
+    "texto": "Estou tendo problemas para lidar com o luto. O que posso fazer para lidar com isso?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -122,7 +122,7 @@
   },
   {
     "id": "real_rupturas_110",
-    "texto": "Eu luto contra a depressão e também contra mudanças de humor bastante intensas ao longo do mês. Tenho altos onde me sinto incrível e enérgico e depois baixos onde me falta foco, energia e geralmente tenho uma visão mais sombria da minha vida. Como posso viver uma vida mais equilibrada?",
+    "texto": "Estou tendo problemas com minha dor e não sei como lidar com minha perda. O que posso fazer para controlar melhor meu luto?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -144,7 +144,7 @@
   },
   {
     "id": "real_vinculos_119",
-    "texto": "Estou lutando contra sentimentos de solidão. O que posso fazer para me sentir mais conectado com os outros?",
+    "texto": "Estou tendo problemas com meus pais. Eles não me entendem e sempre discutimos.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -188,7 +188,7 @@
   },
   {
     "id": "real_autopercepcao_087",
-    "texto": "Pessoas que são figuras parentais em minha vida me machucaram, no passado, e algumas continuam a fazê-lo. Isso me faz sentir que não sou boa o suficiente para meu marido ou para a vida que ele me proporciona. Já tive empregos, mas estou revirando muito do lixo do passado e tentando descobrir quando tudo deu errado. Sempre que menciono essas coisas, espera-se que eu supere o assunto. São pessoas que você não pode simplesmente eliminar, mas nunca recebi desculpas por tanta dor. Não sei mais o que fazer. Já não sei quem sou.",
+    "texto": "Sinto que não sou bom o suficiente e que todos os outros estão se saindo melhor do que eu.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -199,7 +199,7 @@
   },
   {
     "id": "real_autopercepcao_109",
-    "texto": "Estou lutando com minha identidade. O que devo fazer?",
+    "texto": "Eu luto com problemas de imagem corporal e distúrbios alimentares. Como posso melhorar minha relação com a comida e meu corpo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -243,7 +243,7 @@
   },
   {
     "id": "real_rupturas_138",
-    "texto": "Estou tendo problemas com minha dor. Não consigo superar a perda do meu ente querido.",
+    "texto": "Estou lutando para lidar com uma perda recente. Como posso controlar minha dor?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -265,7 +265,7 @@
   },
   {
     "id": "real_fisico_022",
-    "texto": "Estou tendo problemas para dormir e muitas vezes acordo cansado. O que posso fazer para melhorar meu sono?",
+    "texto": "Tenho um distúrbio alimentar de compulsão alimentar. Fiz uma cirurgia de manga gástrica. Preciso de ajuda com questões de abuso quando criança, vício e homens abusivos. Estou em terapia há cinco meses e não recebo feedback do meu terapeuta.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -298,7 +298,7 @@
   },
   {
     "id": "real_rupturas_122",
-    "texto": "Estou lidando com luto e perda.",
+    "texto": "Parece que não consigo superar a morte do meu animal de estimação. Já se passaram meses e ainda choro todos os dias.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -309,7 +309,7 @@
   },
   {
     "id": "real_rupturas_132",
-    "texto": "Tenho me sentido muito triste e solitário desde que meu animal de estimação morreu.",
+    "texto": "Estou lutando contra a dor depois de perder um ente querido, o que posso fazer para lidar com isso?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -331,7 +331,7 @@
   },
   {
     "id": "real_fisico_132",
-    "texto": "Estou me sentindo muito deprimido e triste o tempo todo.",
+    "texto": "Estou me sentindo muito ansioso o tempo todo. Não consigo relaxar ou me acalmar.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -342,7 +342,7 @@
   },
   {
     "id": "real_fisico_099",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades e não sei como administrar meu estresse.",
+    "texto": "Estou tendo problemas para dormir e isso está afetando minha vida diária.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -353,7 +353,7 @@
   },
   {
     "id": "real_desempenho_097",
-    "texto": "Estou tendo problemas com minha motivação. O que posso fazer para me manter motivado?",
+    "texto": "Estou tendo problemas com minha motivação e muitas vezes me sinto desmotivado para fazer qualquer coisa. O que posso fazer para melhorar minha motivação?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -375,7 +375,7 @@
   },
   {
     "id": "real_fisico_095",
-    "texto": "Estou me sentindo muito esgotado no trabalho. O que posso fazer para controlar meu estresse?",
+    "texto": "Tenho me sentido muito ansioso ultimamente.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -386,7 +386,7 @@
   },
   {
     "id": "real_autopercepcao_091",
-    "texto": "Estou lutando com minha auto-estima e confiança.",
+    "texto": "Estou tendo problemas com minha auto-estima. Não me sinto bem comigo mesmo e estou sempre me comparando com os outros.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -408,7 +408,7 @@
   },
   {
     "id": "real_rupturas_134",
-    "texto": "Estou tendo problemas com luto e perda. O que posso fazer para lidar com meus sentimentos?",
+    "texto": "Ultimamente percebi que tenho pensado muito sobre a morte. Não quero morrer e não sou suicida. Só penso no que aconteceria se eu morresse ou se alguém que eu amava morresse. Imagino o quão tristes todos que conheço ficariam. Sei que não vale a pena e com certeza quero viver e ter um futuro. Eu apenas penso sobre isso. Quando estou dirigindo, às vezes imagino o que aconteceria se eu simplesmente largasse o volante e seguisse em frente.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -441,7 +441,7 @@
   },
   {
     "id": "real_fisico_062",
-    "texto": "Estou passando por muito estresse e ansiedade em minha vida diária. O que posso fazer para controlar esses sentimentos?",
+    "texto": "Estou tendo problemas para adormecer e continuar dormindo. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -463,7 +463,7 @@
   },
   {
     "id": "real_desempenho_088",
-    "texto": "Estou muito estressado com o trabalho. Tenho muito o que fazer e pouco tempo.",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças. Como posso melhorar minha situação financeira?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -496,7 +496,7 @@
   },
   {
     "id": "real_autopercepcao_132",
-    "texto": "Estou me sentindo muito culpado por algo que fiz no passado. O que posso fazer?",
+    "texto": "Estou lutando com minha identidade e sentindo que não pertenço a lugar nenhum.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -518,7 +518,7 @@
   },
   {
     "id": "real_desempenho_094",
-    "texto": "Estou me sentindo preso em minha carreira e não sei o que fazer.",
+    "texto": "Estou tendo problemas de memória e concentração. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -529,7 +529,7 @@
   },
   {
     "id": "real_fisico_111",
-    "texto": "Sinto que tenho estado muito deprimido ultimamente e não sei como sair dessa situação.",
+    "texto": "Sinto que estou constantemente ansioso e preocupado com tudo. O que posso fazer para aliviar esses sentimentos?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -540,7 +540,7 @@
   },
   {
     "id": "real_vinculos_090",
-    "texto": "Estou lutando com problemas de imagem corporal. O que posso fazer para melhorar meu relacionamento com meu corpo?",
+    "texto": "Estou tendo problemas para confiar em meu parceiro. O que posso fazer para melhorar nossa confiança?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -562,7 +562,7 @@
   },
   {
     "id": "real_desempenho_102",
-    "texto": "Estou tendo problemas para me sentir realizado em minha carreira. O que posso fazer para me sentir mais satisfeito?",
+    "texto": "Estou tendo problemas para definir e alcançar meus objetivos.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -573,7 +573,7 @@
   },
   {
     "id": "real_autopercepcao_086",
-    "texto": "Sinto que não sou bom o suficiente e que todos os outros estão se saindo melhor do que eu.",
+    "texto": "Estou lutando com minha imagem corporal e não sei como melhorá-la.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -584,7 +584,7 @@
   },
   {
     "id": "real_autopercepcao_129",
-    "texto": "Estou tendo problemas com a auto-aceitação e não sinto que sou bom o suficiente.",
+    "texto": "Estou lutando com minha identidade e não sei como me definir.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -595,7 +595,7 @@
   },
   {
     "id": "real_vinculos_113",
-    "texto": "Estou tendo problemas com meus relacionamentos românticos. Continuo atraindo as pessoas erradas.",
+    "texto": "Estou tendo problemas para fazer amigos em uma nova cidade.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -606,7 +606,7 @@
   },
   {
     "id": "real_autopercepcao_134",
-    "texto": "Estou lutando contra a baixa auto-estima. O que posso fazer?",
+    "texto": "Estou me sentindo muito culpado por algo que fiz no passado. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -628,7 +628,7 @@
   },
   {
     "id": "real_rupturas_130",
-    "texto": "Estou lidando com muita dor e perda. Recentemente perdi um ente querido e não sei como lidar com a dor e a tristeza.",
+    "texto": "Estou tendo problemas com minha dor. Não consigo superar a perda do meu ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -639,7 +639,7 @@
   },
   {
     "id": "real_autopercepcao_097",
-    "texto": "Estou me sentindo muito culpado por um erro que cometi e não consigo me livrar dele. O que devo fazer?",
+    "texto": "Acabei de perder meu emprego e não sei o que fazer. Eu me sinto um fracasso.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -683,7 +683,7 @@
   },
   {
     "id": "real_autopercepcao_120",
-    "texto": "Estou me sentindo muito constrangido com minha aparência e isso está afetando minha confiança. O que posso fazer?",
+    "texto": "Sinto que não sou bom o suficiente, o que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -705,7 +705,7 @@
   },
   {
     "id": "real_autopercepcao_136",
-    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto confortável em minha própria pele.",
+    "texto": "Estou lutando contra a baixa auto-estima. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -716,7 +716,7 @@
   },
   {
     "id": "real_fisico_029",
-    "texto": "Acho que tenho depressão, ansiedade, transtorno bipolar e tenho problemas de raiva. Eu disse a minha mãe uma e outra vez. Ela me disse que me arranjaria um terapeuta, mas nunca o fez. Acabei de descobrir que minha mãe não pode pagar um terapeuta para mim.",
+    "texto": "Estou tendo problemas para dormir e muitas vezes acordo no meio da noite. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -749,7 +749,7 @@
   },
   {
     "id": "real_fisico_094",
-    "texto": "Estou lutando contra a ansiedade social e tenho problemas em situações sociais.",
+    "texto": "Estou muito ansioso para voar. Tenho uma viagem chegando e não sei como lidar com isso.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -782,7 +782,7 @@
   },
   {
     "id": "real_fisico_070",
-    "texto": "Estou tendo problemas para dormir e me sinto exausto o tempo todo.",
+    "texto": "Tenho me sentido muito ansioso ultimamente e não sei por quê. Continuo sentindo sintomas físicos, como coração acelerado e suor. O que devo fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -793,7 +793,7 @@
   },
   {
     "id": "real_desempenho_093",
-    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho.",
+    "texto": "Estou me sentindo preso em minha carreira e não sei o que fazer.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -826,7 +826,7 @@
   },
   {
     "id": "real_desempenho_106",
-    "texto": "Ultimamente tenho me sentido muito sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo. O que devo fazer?",
+    "texto": "Estou tendo problemas para me concentrar no meu trabalho e me distraio facilmente. O que posso fazer para melhorar meu foco?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -837,7 +837,7 @@
   },
   {
     "id": "real_autopercepcao_123",
-    "texto": "Estou me sentindo muito mal com a auto-estima ultimamente. O que posso fazer para aumentar minha confiança?",
+    "texto": "Estou tendo problemas com minha imagem corporal. O que posso fazer para me sentir mais confiante?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -892,7 +892,7 @@
   },
   {
     "id": "real_desempenho_134",
-    "texto": "Estou me sentindo esgotado e desmotivado no trabalho/escola. O que posso fazer para recuperar minha energia?",
+    "texto": "Estou tendo problemas com minhas finanças e não sei o que fazer.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -925,7 +925,7 @@
   },
   {
     "id": "real_autopercepcao_130",
-    "texto": "Estou lutando com minha identidade e sentindo que não pertenço a lugar nenhum.",
+    "texto": "Estou realmente lutando com minha auto-estima e não sei como melhorá-la.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -936,7 +936,7 @@
   },
   {
     "id": "real_fisico_096",
-    "texto": "Estou me sentindo muito deprimido e sem esperança.",
+    "texto": "Estou lutando contra a ansiedade social e tenho problemas em situações sociais.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -947,7 +947,7 @@
   },
   {
     "id": "real_fisico_064",
-    "texto": "Acho que posso estar deprimido, mas não quero tomar remédios. Quais são minhas outras opções?",
+    "texto": "Estou tendo problemas com minha ansiedade. O que posso fazer para controlar meus sintomas?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -958,7 +958,7 @@
   },
   {
     "id": "real_fisico_054",
-    "texto": "Estou tendo problemas para dormir e fico acordando a noite toda. O que posso fazer para melhorar meu sono?",
+    "texto": "Minha depressão vem ocorrendo há muito tempo. Tudo começou quando eu estava sofrendo bullying no ensino médio. No nono ano, minha diretora me disse que eu precisava ficar em casa alguns dias para me proteger enquanto ela falava com meus colegas. Eu precisava de ajuda profissional para meu estresse porque estava tendo crises de choro devido ao estresse de ir para a escola e confrontar meus colegas de classe. Depois disso, fiquei bem por alguns anos. Entrei no meu primeiro ano de faculdade em um programa muito difícil, com altas demandas de trabalho esperado. Acredito que minha depressão recomeçou a partir daí com o estresse. Comecei a me cortar porque uma amiga minha da época me contou como ela fazia o mesmo e isso era bom para ela. Obviamente, essa não foi a escolha certa. Me arrependo de ter feito isso, pois mesmo não me machucando mais, sempre olho para trás sempre que me sinto muito estressado. Tenho um grande problema em lidar com os problemas da vida. Sempre que surge um problema, fico estressado e sem esperança, como se não fosse melhorar. Fico muito estressado com meus problemas, o que leva a reações exageradas (especialmente quando converso com outras pessoas), o que leva à depressão. Tenho dificuldade em lidar com o estresse porque sei que se pudesse lidar com isso facilmente, não ficaria triste o tempo todo e diria e faria a coisa certa em vez de reagir de forma exagerada aos meus entes queridos.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -1002,7 +1002,7 @@
   },
   {
     "id": "real_fisico_108",
-    "texto": "Estou tendo problemas com minha ansiedade social. Fico muito nervoso em situações sociais.",
+    "texto": "Tenho me sentido muito ansioso ultimamente e não consigo me livrar disso.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1068,7 +1068,7 @@
   },
   {
     "id": "real_autopercepcao_113",
-    "texto": "Estou me sentindo realmente perdido e sem direção em minha vida. O que posso fazer para encontrar um propósito?",
+    "texto": "Estou tendo problemas com a imagem corporal e não me sinto confortável na minha própria pele.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1090,7 +1090,7 @@
   },
   {
     "id": "real_autopercepcao_110",
-    "texto": "Sinto que não sou bom o suficiente.",
+    "texto": "Estou me sentindo muito culpado por algo que fiz, o que posso fazer para lidar com isso?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1145,7 +1145,7 @@
   },
   {
     "id": "real_autopercepcao_105",
-    "texto": "Estou me sentindo muito culpado e envergonhado por algo que fiz.",
+    "texto": "Sinto que não sei quem sou ou o que quero da vida. Estou perdido e confuso.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1178,7 +1178,7 @@
   },
   {
     "id": "real_rupturas_126",
-    "texto": "Estou tendo problemas para lidar com uma perda recente. O que devo fazer?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades como cuidador. Não sei como administrar minhas próprias necessidades e ao mesmo tempo cuidar do meu ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1200,7 +1200,7 @@
   },
   {
     "id": "real_fisico_136",
-    "texto": "Estou tendo problemas para controlar meu estresse. O que posso fazer sobre isso?",
+    "texto": "Estou me sentindo muito ansioso o tempo todo e não consigo controlar isso.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1211,9 +1211,9 @@
   },
   {
     "id": "real_fisico_052",
-    "texto": "Tenho tido esse problema contínuo durante a maior parte da minha vida. Sou um jovem adulto e, neste momento, dirigir e até mesmo ser passageiro me causa terríveis ataques de pânico e ansiedade. Não posso andar no banco de trás ou no banco da frente com o cinto de segurança colocado. Tenho que inclinar um pouco o banco para trás porque a pressão nas minhas costas me assusta. Perco muitas oportunidades de ir a lugares com amigos e familiares por causa do medo de ter um ataque de pânico. Minha família oferece pouco ou nenhum apoio. Eles acham que é falso ou \"está tudo na minha cabeça\". Isso me faz sentir culpado e às vezes deprimido a ponto de preferir nunca mais acordar. Não estou me machucando, apenas me sinto sem sentido. Esse medo constante tomou conta dos meus pensamentos e da minha vida. Eu era uma pessoa tão feliz. Eu quero minha vida de volta. Quero viajar novamente com meus amigos e familiares, mas não sei como. Quase perdi a esperança de melhorar e apenas aceitei o fato de que viverei com essa ansiedade para sempre.",
+    "texto": "Estou tendo problemas para dormir e acho que é por causa do estresse. O que posso fazer para me ajudar a dormir melhor?",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0111",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -1222,7 +1222,7 @@
   },
   {
     "id": "real_vinculos_114",
-    "texto": "Estou tendo problemas para fazer amigos em uma nova cidade.",
+    "texto": "Estou tendo problemas com o comportamento do meu filho. Eles estão sempre agindo mal e não sei como discipliná-los.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1233,7 +1233,7 @@
   },
   {
     "id": "real_vinculos_132",
-    "texto": "Estou tendo problemas para me adaptar a uma grande mudança em minha vida, como uma mudança ou um rompimento.",
+    "texto": "Estou lutando contra a ansiedade social e acho difícil fazer amigos.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1244,7 +1244,7 @@
   },
   {
     "id": "real_rupturas_118",
-    "texto": "Estou me sentindo oprimido pela tristeza depois de perder um ente querido.",
+    "texto": "Estou tendo problemas para lidar com uma perda recente. Como posso seguir em frente?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1277,7 +1277,7 @@
   },
   {
     "id": "real_rupturas_116",
-    "texto": "Há muito tempo que luto contra a baixa autoestima. O que posso fazer para melhorar a forma como me sinto em relação a mim mesmo?",
+    "texto": "Estou tendo problemas para lidar com uma perda recente. O que posso fazer para controlar minha dor?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1299,7 +1299,7 @@
   },
   {
     "id": "real_vinculos_105",
-    "texto": "Estou realmente lutando contra a ansiedade. Está afetando meu trabalho e meus relacionamentos. Eu não sei o que fazer.",
+    "texto": "Estou tendo problemas com meu vício. Não consigo parar de beber e isso está começando a afetar meu trabalho e meus relacionamentos.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1321,7 +1321,7 @@
   },
   {
     "id": "real_autopercepcao_083",
-    "texto": "Estou tendo problemas com minha autoconfiança. Não sinto que sou bom o suficiente.",
+    "texto": "Estou lutando com minha identidade. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1332,7 +1332,7 @@
   },
   {
     "id": "real_vinculos_109",
-    "texto": "Estou preocupado que meu parceiro possa estar me traindo.",
+    "texto": "Estou no time de atletismo e softball. Minha escola é pequena, então pratico todos os quatro esportes que ela oferece. Sinto-me obrigado a praticar atletismo porque não sou um corredor horrível e meu pai quer que eu faça isso. O problema é que nos dias anteriores à corrida e na manhã seguinte, fico doente e choro.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1365,7 +1365,7 @@
   },
   {
     "id": "real_autopercepcao_128",
-    "texto": "Estou realmente lutando com minha auto-estima e não sei como melhorá-la.",
+    "texto": "Estou lutando contra a baixa autoestima e a falta de confiança. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1376,7 +1376,7 @@
   },
   {
     "id": "real_rupturas_133",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades como cuidador. Não sei como administrar minhas próprias necessidades e ao mesmo tempo cuidar do meu ente querido.",
+    "texto": "Estou tendo problemas para lidar com minha dor depois de perder um ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1387,7 +1387,7 @@
   },
   {
     "id": "real_fisico_116",
-    "texto": "Tenho me sentido muito ansioso ultimamente e não sei como controlar isso.",
+    "texto": "Estou me sentindo estressado e exausto no trabalho. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1409,7 +1409,7 @@
   },
   {
     "id": "real_rupturas_115",
-    "texto": "Estou tendo problemas para lidar com o luto. O que posso fazer para lidar com isso?",
+    "texto": "Estou lidando com luto e perda.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1442,7 +1442,7 @@
   },
   {
     "id": "real_desempenho_132",
-    "texto": "Estou me sentindo sobrecarregado com minha carga de trabalho. O que devo fazer?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades como cuidador.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1453,7 +1453,7 @@
   },
   {
     "id": "real_rupturas_114",
-    "texto": "Estou tendo problemas com minha dor e não sei como lidar com minha perda. O que posso fazer para controlar melhor meu luto?",
+    "texto": "Estou tendo problemas para lidar com uma perda recente",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1464,7 +1464,7 @@
   },
   {
     "id": "real_vinculos_118",
-    "texto": "Estou tendo problemas com o comportamento do meu filho. O que posso fazer para gerenciar isso?",
+    "texto": "Estou lutando contra sentimentos de solidão. O que posso fazer para me sentir mais conectado com os outros?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1475,7 +1475,7 @@
   },
   {
     "id": "real_rupturas_109",
-    "texto": "Estou tendo problemas para lidar com a recente perda do meu ente querido.",
+    "texto": "Estou lutando contra a dor depois de perder um ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1486,7 +1486,7 @@
   },
   {
     "id": "real_rupturas_127",
-    "texto": "Estou tendo dificuldade em lidar com a perda do meu ente querido. Já se passaram meses, mas ainda não consigo seguir em frente.",
+    "texto": "Estou tendo problemas com luto e perda. O que posso fazer para lidar com meus sentimentos?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1497,9 +1497,9 @@
   },
   {
     "id": "real_fisico_028",
-    "texto": "Minha amiga está abusando de seus remédios prescritos. Embora ela tenha me dito que não tinha mais comprimidos, descobri que ela tinha receitas de medicamentos para ansiedade.",
+    "texto": "Continuo tendo pesadelos e eles estão afetando muito meu sono. O que posso fazer para detê-los?",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0137",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -1541,9 +1541,9 @@
   },
   {
     "id": "real_fisico_009",
-    "texto": "Demoro muito para adormecer; Eu estimaria cerca de duas horas. Muitas vezes tenho pesadelos, começando por ser comido por um monstro, e muitas vezes acordo assustado e sem conseguir respirar. Acredito que comecei a perder o sono depois de terminar com uma namorada de 8 anos. Além disso, o negócio do meu pai faliu e a minha mãe tem uma doença crónica. Eu estava sob muito estresse e a vida perdeu o sentido. Depois de melhorar minha vida e desenvolver o hábito de correr e fazer exercícios para aliviar o estresse, meus sintomas melhoraram. No entanto, nos últimos dois meses, comecei a perder o sono novamente e a ter pesadelos sem avisar. Como posso resolver esse problema?",
+    "texto": "Acho que posso estar com depressão, mas não quero tomar medicamentos. O que devo fazer?",
     "macro_tema": "fisico",
-    "forca_regra": 5,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0141",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -1552,7 +1552,7 @@
   },
   {
     "id": "real_desempenho_133",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades como cuidador.",
+    "texto": "Estou me sentindo esgotado e desmotivado no trabalho/escola. O que posso fazer para recuperar minha energia?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1563,7 +1563,7 @@
   },
   {
     "id": "real_desempenho_131",
-    "texto": "Estou tendo problemas para administrar minhas finanças.",
+    "texto": "Estou me sentindo sobrecarregado com minha carga de trabalho. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1574,7 +1574,7 @@
   },
   {
     "id": "real_vinculos_122",
-    "texto": "Estou preocupado que meu filho possa ter dificuldades de aprendizagem.",
+    "texto": "Estou tendo problemas com meu filho adolescente e ele não me escuta.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1585,7 +1585,7 @@
   },
   {
     "id": "real_vinculos_095",
-    "texto": "Estou tendo problemas com meu parceiro e estamos pensando em fazer terapia de casal. O que podemos esperar do processo terapêutico?",
+    "texto": "Estou apaixonado pelo meu próprio gênero e meus pais são contra isso. Não sei como contar a eles porque tenho medo que não me queiram mais.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1596,7 +1596,7 @@
   },
   {
     "id": "real_vinculos_123",
-    "texto": "Estou tendo problemas com meu filho adolescente e ele não me escuta.",
+    "texto": "Estou me sentindo muito desconectado do meu parceiro e parece que estamos discutindo o tempo todo ultimamente.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1618,7 +1618,7 @@
   },
   {
     "id": "real_desempenho_103",
-    "texto": "Estou tendo problemas para definir e alcançar meus objetivos.",
+    "texto": "Estou lutando contra a procrastinação e acho difícil fazer as coisas. O que posso fazer para controlar minha procrastinação?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1651,7 +1651,7 @@
   },
   {
     "id": "real_autopercepcao_101",
-    "texto": "Estou realmente lutando contra a baixa auto-estima e confiança.",
+    "texto": "Estou tendo problemas com minha auto-estima. Eu simplesmente não me sinto bem comigo mesmo.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1706,7 +1706,7 @@
   },
   {
     "id": "real_desempenho_076",
-    "texto": "Estou tendo problemas com meu chefe. Ele está fazendo comentários inapropriados e não sei o que fazer.",
+    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo de maneira eficaz.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1739,7 +1739,7 @@
   },
   {
     "id": "real_fisico_019",
-    "texto": "Estou me sentindo muito sobrecarregado de trabalho ultimamente. Não consigo acompanhar minhas tarefas e isso está afetando meu humor e meu sono. O que posso fazer para controlar meus níveis de estresse?",
+    "texto": "Sinto que estou apresentando sintomas de depressão.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -1750,9 +1750,9 @@
   },
   {
     "id": "real_fisico_015",
-    "texto": "Simplesmente não há comunicação alguma entre nós. Ela dorme constantemente o dia todo (não à noite). Ela age com raiva e sem foco e fica em seu quarto bagunçado o tempo todo. A única hora que ela sai é para comer. Ela tem dores e fadiga, ganho de peso, perda de cabelo e problemas de pele. Ela não cuida da saúde. Não sei como me comunicar com ela. Ela não está aberta a sugestões. Como faço para chegar até ela?",
+    "texto": "Elas não desaparecem e sinto que estou enlouquecendo. Isso alguma vez para? Pode ser um sintoma de medicação?",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0160",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -1772,7 +1772,7 @@
   },
   {
     "id": "real_rupturas_121",
-    "texto": "Eu luto contra a ansiedade e não sei como controlá-la.",
+    "texto": "Estou tendo problemas com minha dor. Perdi um ente querido e não consigo seguir em frente.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1783,7 +1783,7 @@
   },
   {
     "id": "real_autopercepcao_095",
-    "texto": "Estou enfrentando problemas de imagem corporal e isso está afetando minha saúde mental.",
+    "texto": "Estou lutando com a imagem corporal e problemas alimentares.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1794,9 +1794,9 @@
   },
   {
     "id": "real_fisico_038",
-    "texto": "Tenho tido problemas para dormir e não quero depender de medicamentos. O que posso fazer para melhorar meu sono?",
+    "texto": "Tenho dificuldade para dormir à noite. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0164",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -1805,7 +1805,7 @@
   },
   {
     "id": "real_autopercepcao_076",
-    "texto": "Estou tendo problemas com minha autoimagem e confiança corporal.",
+    "texto": "Estou lutando contra a baixa autoestima, o que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1827,7 +1827,7 @@
   },
   {
     "id": "real_vinculos_116",
-    "texto": "Não consigo parar de pensar no meu ex e isso está afetando minha vida diária. O que posso fazer?",
+    "texto": "Estou passando por um rompimento e estou tendo muita dificuldade em lidar com a situação. O que posso fazer?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1838,7 +1838,7 @@
   },
   {
     "id": "real_fisico_087",
-    "texto": "Estou tendo problemas com minha ansiedade social e acho difícil interagir com outras pessoas.",
+    "texto": "Estou muito ansioso com um próximo evento de falar em público. O que posso fazer para me acalmar?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1860,7 +1860,7 @@
   },
   {
     "id": "real_fisico_034",
-    "texto": "Tenho dificuldade para dormir à noite. O que posso fazer para melhorar meu sono?",
+    "texto": "Estou lutando contra a insônia. O que posso fazer para dormir melhor?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -1882,7 +1882,7 @@
   },
   {
     "id": "real_desempenho_090",
-    "texto": "Estou tendo problemas para me concentrar e realizar meu trabalho.",
+    "texto": "Estou tendo problemas com meu gerenciamento de tempo e não estou realizando tudo o que preciso. O que posso fazer para melhorar minha produtividade?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1893,7 +1893,7 @@
   },
   {
     "id": "real_autopercepcao_089",
-    "texto": "Estou lutando com meus hábitos alimentares e sentindo vergonha do meu corpo.",
+    "texto": "Estou lutando com problemas de auto-estima. Você pode me ajudar a me sentir melhor comigo mesmo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1915,7 +1915,7 @@
   },
   {
     "id": "real_autopercepcao_078",
-    "texto": "Estou me sentindo muito decepcionado comigo mesmo por não ter alcançado meus objetivos.",
+    "texto": "Estou me sentindo perdido e sem direção em minha vida.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1937,7 +1937,7 @@
   },
   {
     "id": "real_vinculos_098",
-    "texto": "Estou tendo problemas em minhas amizades e sinto que sou constantemente deixado de lado.",
+    "texto": "Estou tendo problemas para controlar minha raiva e isso está afetando meus relacionamentos.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1970,7 +1970,7 @@
   },
   {
     "id": "real_desempenho_111",
-    "texto": "Estou tendo problemas com meu desempenho no trabalho. Não sinto que estou correspondendo às expectativas e tenho medo de ser demitido.",
+    "texto": "Estou muito estressado com o trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -1992,7 +1992,7 @@
   },
   {
     "id": "real_desempenho_104",
-    "texto": "Estou lutando contra a procrastinação e acho difícil fazer as coisas. O que posso fazer para controlar minha procrastinação?",
+    "texto": "Estou tendo problemas com meu chefe e sinto que não estou sendo tratado de maneira justa.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2025,9 +2025,9 @@
   },
   {
     "id": "real_fisico_002",
-    "texto": "Estou com muita raiva. Sinto que as discussões com meus pais me causaram muita ansiedade e estresse e não sei o que fazer. Quero consultar um psicólogo, mas não tenho condições de pagar, nem tenho plano de saúde próprio. Posso sentir que estou começando a ficar violento. Eu jogo coisas de valor quando começo a ficar bravo. Eu fiz buracos na minha parede. Posso sentir minha agressividade piorando.",
+    "texto": "Tenho lutado contra meu peso há anos. Tentei fazer dieta e fazer exercícios, mas nada parece funcionar a longo prazo. O que posso fazer para melhorar minha saúde e perder peso?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0185",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -2036,7 +2036,7 @@
   },
   {
     "id": "real_fisico_066",
-    "texto": "Tenho me sentido muito ansioso ultimamente e não sei por quê. Continuo sentindo sintomas físicos, como coração acelerado e suor. O que devo fazer?",
+    "texto": "Estou passando por muito estresse e ansiedade em minha vida diária. O que posso fazer para controlar esses sentimentos?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2047,7 +2047,7 @@
   },
   {
     "id": "real_autopercepcao_075",
-    "texto": "Estou lutando contra a baixa autoestima, o que devo fazer?",
+    "texto": "Estou lutando com problemas de imagem corporal. O que posso fazer para melhorar meu relacionamento com meu corpo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2058,7 +2058,7 @@
   },
   {
     "id": "real_autopercepcao_137",
-    "texto": "Estou lutando com problemas de imagem corporal e não consigo me sentir confiante em minha própria pele. O que posso fazer?",
+    "texto": "Estou realmente lutando contra a baixa auto-estima. O que posso fazer para me sentir melhor comigo mesmo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2179,7 +2179,7 @@
   },
   {
     "id": "real_desempenho_139",
-    "texto": "Estou com dificuldades financeiras. Sinto que não consigo progredir, não importa o quanto eu tente.",
+    "texto": "Estou tendo problemas para me adaptar a uma nova escola/trabalho/local. Como posso lidar com isso?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2190,7 +2190,7 @@
   },
   {
     "id": "real_vinculos_136",
-    "texto": "Sempre que não conto aos meus amigos ou a qualquer pessoa o que fiz ou coisas que não são realmente importantes, sinto-me péssimo, como se houvesse um buraco no meu estômago. Só desaparece quando eu me machuco.",
+    "texto": "Estou realmente lutando contra minha ansiedade. Está afetando meus relacionamentos, meu trabalho e minha capacidade de aproveitar a vida.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2201,7 +2201,7 @@
   },
   {
     "id": "real_vinculos_091",
-    "texto": "Estou tendo problemas para confiar em meu parceiro. O que posso fazer para melhorar nossa confiança?",
+    "texto": "Estou com muita inveja do sucesso de outra pessoa e não sei como me sentir melhor comigo mesmo. O que posso fazer para controlar meu ciúme?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2212,7 +2212,7 @@
   },
   {
     "id": "real_fisico_080",
-    "texto": "Estou tendo problemas para controlar o estresse. O que posso fazer?",
+    "texto": "Estou tendo problemas para dormir à noite. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2245,7 +2245,7 @@
   },
   {
     "id": "real_desempenho_112",
-    "texto": "Estou muito estressado com o trabalho.",
+    "texto": "Tenho me sentido muito estressado no trabalho ultimamente. Parece que há muita coisa para lidar.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2300,7 +2300,7 @@
   },
   {
     "id": "real_fisico_036",
-    "texto": "Estou tendo problemas para dormir e me sinto ansioso o tempo todo.",
+    "texto": "Acho que posso sofrer de depressão e isso está afetando minha vida e meu sono. Estou no seguro dos meus pais e eles não me deixam consultar um terapeuta porque não acreditam nisso.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2322,7 +2322,7 @@
   },
   {
     "id": "real_desempenho_120",
-    "texto": "Estou me sentindo muito estressado e sobrecarregado com minha carga de trabalho.",
+    "texto": "Estou tendo dificuldade em encontrar motivação para concluir tarefas. O que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2333,7 +2333,7 @@
   },
   {
     "id": "real_fisico_079",
-    "texto": "Estou tendo problemas para dormir à noite. O que posso fazer?",
+    "texto": "Estou tendo problemas com meu peso. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2355,7 +2355,7 @@
   },
   {
     "id": "real_autopercepcao_114",
-    "texto": "Estou me sentindo muito culpado por algo que fiz. O que posso fazer para controlar meus sentimentos de culpa?",
+    "texto": "Estou tendo problemas com minha identidade e não sinto que me encaixe em lugar nenhum.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2377,7 +2377,7 @@
   },
   {
     "id": "real_fisico_102",
-    "texto": "Sinto que estou constantemente sob muito estresse e pressão. O que posso fazer para gerenciar isso?",
+    "texto": "Estou me sentindo muito deprimido ultimamente e não consigo me livrar disso.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2399,7 +2399,7 @@
   },
   {
     "id": "real_autopercepcao_084",
-    "texto": "Estou tendo problemas de autoestima. Não me sinto bem comigo mesmo e sinto que não sou digno de amor ou respeito.",
+    "texto": "Estou tendo problemas com minha autoconfiança. Não sinto que sou bom o suficiente.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2432,7 +2432,7 @@
   },
   {
     "id": "real_fisico_014",
-    "texto": "Elas não desaparecem e sinto que estou enlouquecendo. Isso alguma vez para? Pode ser um sintoma de medicação?",
+    "texto": "Estou em uma posição de alto estresse para uma empresa de tecnologia. Estou sobrecarregado e mal pago pelas minhas contribuições e isso não só me deixa ansioso, mas também me desmoraliza. O que posso fazer para controlar meu estresse?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2454,7 +2454,7 @@
   },
   {
     "id": "real_fisico_129",
-    "texto": "Estou me sentindo muito ansioso o tempo todo. Não consigo relaxar ou me acalmar.",
+    "texto": "Tenho me sentido muito ansioso em relação ao meu futuro.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2465,7 +2465,7 @@
   },
   {
     "id": "real_fisico_122",
-    "texto": "Estou me sentindo muito deprimido e sem esperança, e às vezes até penso em me machucar.",
+    "texto": "Tenho tido pesadelos horríveis este mês inteiro.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2476,7 +2476,7 @@
   },
   {
     "id": "real_fisico_026",
-    "texto": "Estou tendo problemas para dormir e muitas vezes acordo no meio da noite. O que posso fazer para melhorar meu sono?",
+    "texto": "Estou tendo problemas para dormir à noite. O que posso fazer para melhorar a qualidade do meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2531,7 +2531,7 @@
   },
   {
     "id": "real_vinculos_140",
-    "texto": "Estou tendo problemas com meus pais e continuamos discutindo.",
+    "texto": "Estou tendo problemas com minha família. Continuamos discutindo e sinto que estamos presos em um ciclo negativo.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2553,7 +2553,7 @@
   },
   {
     "id": "real_fisico_061",
-    "texto": "Estou tendo problemas para dormir e acho que preciso de medicação para me ajudar.",
+    "texto": "Estou tendo problemas para dormir e acho que posso estar com insônia. O que devo fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2564,7 +2564,7 @@
   },
   {
     "id": "real_fisico_058",
-    "texto": "Estou tendo problemas para adormecer e continuar dormindo. O que posso fazer para melhorar meu sono?",
+    "texto": "Estou tendo problemas para dormir e fico acordando a noite toda. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2586,7 +2586,7 @@
   },
   {
     "id": "real_vinculos_131",
-    "texto": "Estou tendo problemas com meu casamento e sinto que estamos nos separando.",
+    "texto": "Estou tendo problemas para me adaptar a uma grande mudança em minha vida, como uma mudança ou um rompimento.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2619,7 +2619,7 @@
   },
   {
     "id": "real_fisico_126",
-    "texto": "Tenho me sentido muito ansioso em relação ao meu futuro.",
+    "texto": "Tenho me sentido muito deprimido ultimamente e não sei o que fazer. O que posso fazer para me sentir melhor?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2630,7 +2630,7 @@
   },
   {
     "id": "real_rupturas_128",
-    "texto": "Estou tendo problemas com minha dor. Perdi um ente querido e não consigo seguir em frente.",
+    "texto": "Estou me sentindo muito deprimido desde que meu cachorro morreu.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2641,7 +2641,7 @@
   },
   {
     "id": "real_fisico_101",
-    "texto": "Estou muito estressado com o próximo prazo. O que posso fazer para controlar meu estresse?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades e não sei como administrar meu estresse.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2707,7 +2707,7 @@
   },
   {
     "id": "real_desempenho_138",
-    "texto": "Estou tendo problemas para me concentrar e permanecer na tarefa. O que posso fazer para melhorar minha produtividade?",
+    "texto": "Estou com dificuldades financeiras. Sinto que não consigo progredir, não importa o quanto eu tente.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2729,7 +2729,7 @@
   },
   {
     "id": "real_autopercepcao_124",
-    "texto": "Estou lutando contra a baixa autoestima e não sei como me sentir melhor comigo mesmo.",
+    "texto": "Muitas vezes sinto que não sou bom o suficiente e constantemente me comparo com os outros. O que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2740,7 +2740,7 @@
   },
   {
     "id": "real_desempenho_081",
-    "texto": "Estou me sentindo muito sobrecarregado com a escola/trabalho. O que posso fazer?",
+    "texto": "Estou tendo problemas com um colega de trabalho. O que posso fazer para resolver o problema?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2751,7 +2751,7 @@
   },
   {
     "id": "real_fisico_106",
-    "texto": "Tenho me sentido muito ansioso ultimamente e não consigo me livrar disso.",
+    "texto": "Estou me sentindo sobrecarregado pelo estresse financeiro.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2784,7 +2784,7 @@
   },
   {
     "id": "real_fisico_035",
-    "texto": "Estou tendo problemas para dormir ultimamente. Acordo frequentemente durante a noite e não me sinto descansado pela manhã. O que posso fazer para melhorar meu sono?",
+    "texto": "Tenho transtorno de estresse pós-traumático há anos sem que meus pais descobrissem. Quero superar isso, mas é tão vívido que é como se estivesse acontecendo de novo. Estou com medo e paranóico. Tenho depressão, contra a qual luto desde muito jovem.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2806,7 +2806,7 @@
   },
   {
     "id": "real_desempenho_136",
-    "texto": "Estou tendo problemas com minha motivação e não consigo fazer nada.",
+    "texto": "Estou me sentindo muito sobrecarregado com o trabalho e tendo problemas para equilibrar tudo.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2828,7 +2828,7 @@
   },
   {
     "id": "real_vinculos_130",
-    "texto": "Não consigo parar de pensar no meu ex, o que há de errado comigo?",
+    "texto": "Estou tendo problemas com meu casamento e sinto que estamos nos separando.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2839,7 +2839,7 @@
   },
   {
     "id": "real_desempenho_127",
-    "texto": "Estou enfrentando problemas de confiança e acho difícil me abrir com outras pessoas. O que posso fazer para trabalhar na construção de confiança?",
+    "texto": "Estou tendo dificuldade em encontrar motivação para fazer as coisas. O que poderia ser a causa?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2861,7 +2861,7 @@
   },
   {
     "id": "real_vinculos_139",
-    "texto": "Estou tendo problemas para me adaptar a um rompimento recente. O que posso fazer para aliviar a dor?",
+    "texto": "Estou tendo problemas com meus pais e continuamos discutindo.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2872,7 +2872,7 @@
   },
   {
     "id": "real_rupturas_107",
-    "texto": "Estou tendo problemas para lidar com a perda do meu ente querido. Parece que nunca vou conseguir superar isso.",
+    "texto": "Estou tendo problemas para lidar com a recente perda do meu ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2905,7 +2905,7 @@
   },
   {
     "id": "real_vinculos_121",
-    "texto": "Estou tendo problemas para me conectar com meu parceiro.",
+    "texto": "Estou preocupado que meu filho possa ter dificuldades de aprendizagem.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2938,7 +2938,7 @@
   },
   {
     "id": "real_fisico_088",
-    "texto": "Tenho me sentido muito deprimido ultimamente. Não quero sair da cama nem fazer nada e só sinto vontade de desistir. O que posso fazer para me sentir melhor?",
+    "texto": "Estou tendo problemas para controlar meu estresse e isso está afetando minha saúde física e mental.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -2960,7 +2960,7 @@
   },
   {
     "id": "real_fisico_044",
-    "texto": "Estou apresentando sintomas de depressão e não sei a quem recorrer. O que posso fazer?",
+    "texto": "Tenho tido pesadelos recorrentes que me fazem perder o sono. Como faço para que eles parem?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -2971,7 +2971,7 @@
   },
   {
     "id": "real_fisico_060",
-    "texto": "Estou tendo problemas com minha ansiedade. O que posso fazer para controlar meus sintomas?",
+    "texto": "Já sofri muitas coisas em casa e na escola. Nunca fomos ao médico para diagnosticar depressão ou algo parecido, mas sempre sinto que falta uma parte do meu coração. Tento preencher com objetos ou, no caso, uma mulher.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3015,7 +3015,7 @@
   },
   {
     "id": "real_fisico_021",
-    "texto": "Estou sempre ansioso e preocupado com tudo. Não consigo relaxar e isso está me causando muito estresse.",
+    "texto": "Tenho depressão maníaca e o verão passado foi muito ruim. Tenho pesadelos recorrentes e evito qualquer coisa que me dê uma sensação semelhante à que tive naquele verão.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3026,7 +3026,7 @@
   },
   {
     "id": "real_fisico_017",
-    "texto": "Estou apresentando sintomas de ansiedade e não sei como controlá-los.",
+    "texto": "Estou me sentindo muito ansioso ultimamente e não sei como controlar meus sintomas.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3037,7 +3037,7 @@
   },
   {
     "id": "real_vinculos_110",
-    "texto": "Estou no time de atletismo e softball. Minha escola é pequena, então pratico todos os quatro esportes que ela oferece. Sinto-me obrigado a praticar atletismo porque não sou um corredor horrível e meu pai quer que eu faça isso. O problema é que nos dias anteriores à corrida e na manhã seguinte, fico doente e choro.",
+    "texto": "Estou tendo problemas com meus pais idosos e não sei como cuidar deles",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3048,7 +3048,7 @@
   },
   {
     "id": "real_vinculos_093",
-    "texto": "Estou tendo problemas no meu relacionamento, o que posso fazer para melhorá-lo?",
+    "texto": "Sinto que meu parceiro não me ama mais. O que é que eu posso fazer sobre isto?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3070,7 +3070,7 @@
   },
   {
     "id": "real_fisico_025",
-    "texto": "Continuo tendo pesadelos e eles estão afetando muito meu sono. O que posso fazer para detê-los?",
+    "texto": "Estou tendo problemas para dormir à noite. Quais são algumas maneiras de melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3092,7 +3092,7 @@
   },
   {
     "id": "real_fisico_139",
-    "texto": "Estou lutando contra a ansiedade social e acho difícil interagir com as pessoas.",
+    "texto": "Estou tendo problemas para seguir uma dieta saudável. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3114,7 +3114,7 @@
   },
   {
     "id": "real_rupturas_120",
-    "texto": "Estou tendo problemas com minha imagem corporal. Não me sinto confortável comigo mesmo e luto com o diálogo interno negativo.",
+    "texto": "Estou tendo dificuldade em lidar com a perda do meu ente querido. Já se passaram meses, mas ainda não consigo seguir em frente.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3125,9 +3125,9 @@
   },
   {
     "id": "real_fisico_003",
-    "texto": "Às vezes não tenho tempo para viver ou cuidar de mim mesmo. Está causando depressão, estresse e ansiedade. Eu não sei o que fazer.",
+    "texto": "Estou com muita raiva. Sinto que as discussões com meus pais me causaram muita ansiedade e estresse e não sei o que fazer. Quero consultar um psicólogo, mas não tenho condições de pagar, nem tenho plano de saúde próprio. Posso sentir que estou começando a ficar violento. Eu jogo coisas de valor quando começo a ficar bravo. Eu fiz buracos na minha parede. Posso sentir minha agressividade piorando.",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0285",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -3136,7 +3136,7 @@
   },
   {
     "id": "real_autopercepcao_115",
-    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto bem comigo mesmo. O que posso fazer?",
+    "texto": "Estou me sentindo realmente perdido e sem direção em minha vida. O que posso fazer para encontrar um propósito?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3147,7 +3147,7 @@
   },
   {
     "id": "real_autopercepcao_119",
-    "texto": "Estou tendo problemas com minha imagem corporal e me sinto inseguro.",
+    "texto": "Estou tendo problemas com minha identidade sexual, o que posso fazer para explorar meus sentimentos?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3158,7 +3158,7 @@
   },
   {
     "id": "real_vinculos_101",
-    "texto": "Estou com muita inveja de alguém. O que posso fazer para controlar meu ciúme?",
+    "texto": "Meu namorado diz que sou maluca. Preciso de ajuda porque tenho a sensação avassaladora de que ele está me traindo. Sempre que tento falar com ele sobre isso, ele sempre me ataca, dizendo o que estou fazendo de errado. Eu sei que acusá-lo não ajuda. Quando todo o seu comportamento muda para mim, não posso deixar de pensar que algo está errado. Estou errado por me sentir assim? Tento conversar com ele para melhorar. Eu deixo ele saber quando estou me sentindo mal. Mas não estou confiante nessas coisas. Duas semanas atrás, uma garota mandou três mensagens de texto para seu telefone tentando ficar com ele. Ele respondeu: \"Desculpe, estou trabalhando. Acabei de ler sua mensagem.\" A garota estava tentando fazer com que ele ligasse para ela numa hora em que ele estava em casa comigo. Ele respondeu com uma mensagem dizendo \"Não me mande mais mensagens\". Não sinto que estou fora da linha. Mas não posso falar com ele se tudo o que ele disser for que estou louca e preciso de ajuda. O que devo fazer? Como vou verificar se realmente há algo errado comigo?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3180,7 +3180,7 @@
   },
   {
     "id": "real_desempenho_107",
-    "texto": "Estou tendo problemas para me concentrar no meu trabalho e me distraio facilmente. O que posso fazer para melhorar meu foco?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças pessoais.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3191,7 +3191,7 @@
   },
   {
     "id": "real_vinculos_094",
-    "texto": "Sinto que meu parceiro não me ama mais. O que é que eu posso fazer sobre isto?",
+    "texto": "Estou tendo problemas com meu parceiro e estamos pensando em fazer terapia de casal. O que podemos esperar do processo terapêutico?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3213,7 +3213,7 @@
   },
   {
     "id": "real_desempenho_085",
-    "texto": "Estou tendo problemas com meu perfeccionismo e sinto que nunca estou satisfeito com meu trabalho. O que posso fazer para controlar meu perfeccionismo?",
+    "texto": "Não estou me sentindo realizado em meu trabalho e não sei o que fazer. Que conselho você daria?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3224,7 +3224,7 @@
   },
   {
     "id": "real_fisico_097",
-    "texto": "Estou tendo problemas para dormir e isso está afetando minha vida diária.",
+    "texto": "Estou me sentindo muito esgotado no trabalho. O que posso fazer para controlar meu estresse?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3235,7 +3235,7 @@
   },
   {
     "id": "real_fisico_040",
-    "texto": "Tenho tido pesadelos recorrentes que me fazem perder o sono. Como faço para que eles parem?",
+    "texto": "Estou tendo problemas para dormir e me sinto ansioso o tempo todo.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3257,7 +3257,7 @@
   },
   {
     "id": "real_fisico_107",
-    "texto": "Estou muito ansioso com uma próxima apresentação no trabalho. Tenho medo de errar e me envergonhar.",
+    "texto": "Estou tendo problemas para dormir à noite.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3268,7 +3268,7 @@
   },
   {
     "id": "real_rupturas_117",
-    "texto": "Estou enfrentando uma perda recente e não sei como lidar com isso.",
+    "texto": "Acabei de perder um ente querido e estou tendo dificuldades para lidar com isso. O que devo fazer?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3290,7 +3290,7 @@
   },
   {
     "id": "real_autopercepcao_102",
-    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto bem comigo mesmo.",
+    "texto": "Estou realmente lutando contra a baixa auto-estima e confiança.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3301,7 +3301,7 @@
   },
   {
     "id": "real_desempenho_095",
-    "texto": "Estou tendo problemas de memória e concentração. O que devo fazer?",
+    "texto": "Estou tendo problemas com minha motivação e não sei como melhorá-la.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3312,7 +3312,7 @@
   },
   {
     "id": "real_fisico_051",
-    "texto": "Tenho tido pesadelos todas as noites e não consigo dormir. Está realmente começando a afetar minha vida diária.",
+    "texto": "Estou tendo problemas para dormir à noite e me sinto muito cansado durante o dia. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3356,7 +3356,7 @@
   },
   {
     "id": "real_autopercepcao_092",
-    "texto": "Estou tendo problemas com minha autoimagem. O que posso fazer para me sentir melhor comigo mesmo?",
+    "texto": "Estou lutando com minha auto-estima e confiança.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3389,7 +3389,7 @@
   },
   {
     "id": "real_desempenho_087",
-    "texto": "Estou tendo problemas para administrar minhas finanças. O que devo fazer?",
+    "texto": "Estou muito estressado com o trabalho. Tenho muito o que fazer e pouco tempo.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3444,7 +3444,7 @@
   },
   {
     "id": "real_vinculos_102",
-    "texto": "Meu namorado diz que sou maluca. Preciso de ajuda porque tenho a sensação avassaladora de que ele está me traindo. Sempre que tento falar com ele sobre isso, ele sempre me ataca, dizendo o que estou fazendo de errado. Eu sei que acusá-lo não ajuda. Quando todo o seu comportamento muda para mim, não posso deixar de pensar que algo está errado. Estou errado por me sentir assim? Tento conversar com ele para melhorar. Eu deixo ele saber quando estou me sentindo mal. Mas não estou confiante nessas coisas. Duas semanas atrás, uma garota mandou três mensagens de texto para seu telefone tentando ficar com ele. Ele respondeu: \"Desculpe, estou trabalhando. Acabei de ler sua mensagem.\" A garota estava tentando fazer com que ele ligasse para ela numa hora em que ele estava em casa comigo. Ele respondeu com uma mensagem dizendo \"Não me mande mais mensagens\". Não sinto que estou fora da linha. Mas não posso falar com ele se tudo o que ele disser for que estou louca e preciso de ajuda. O que devo fazer? Como vou verificar se realmente há algo errado comigo?",
+    "texto": "Estou tendo problemas para estabelecer limites com minha família.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3455,9 +3455,9 @@
   },
   {
     "id": "real_fisico_069",
-    "texto": "Estou tendo problemas para dormir. O que posso fazer para melhorar minha higiene do sono?",
+    "texto": "Minha sogra tem problemas mentais. Ela tem sido durante a maior parte de sua vida. Ela se corta. Ela entrou e saiu de hospitais psiquiátricos por cerca de 40 anos. Ela tem vozes em sua cabeça que lhe dizem para se cortar. Ela passou por vários tratamentos de terapia de choque e está tomando medicação suficiente para derrubar um elefante. Os seus direitos parentais para os seus dois filhos foram-lhe retirados quando o meu marido era menino – ele tem agora quase 30 anos. Ela nem mesmo tem a custódia de si mesma. Ela ainda não perguntou, mas tem insinuado que quer ser babá do meu filho. Como posso dizer não sem criar um problema?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0315",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -3466,7 +3466,7 @@
   },
   {
     "id": "real_fisico_133",
-    "texto": "Estou me sentindo muito ansioso o tempo todo e não consigo controlar isso.",
+    "texto": "Estou me sentindo muito deprimido e desmotivado ultimamente. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3488,7 +3488,7 @@
   },
   {
     "id": "real_desempenho_118",
-    "texto": "Estou muito estressado com minhas finanças e não sei como administrá-las.",
+    "texto": "Estou me sentindo muito sobrecarregado de trabalho e não sei como administrar melhor meu tempo. Pode me ajudar?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3499,7 +3499,7 @@
   },
   {
     "id": "real_vinculos_137",
-    "texto": "Estou realmente lutando contra minha ansiedade. Está afetando meus relacionamentos, meu trabalho e minha capacidade de aproveitar a vida.",
+    "texto": "Estou tendo problemas com meu parceiro e não conseguimos nos comunicar de maneira eficaz. Você pode nos ajudar?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3510,9 +3510,9 @@
   },
   {
     "id": "real_fisico_016",
-    "texto": "Estou me sentindo muito ansioso ultimamente e não sei como controlar meus sintomas.",
+    "texto": "Simplesmente não há comunicação alguma entre nós. Ela dorme constantemente o dia todo (não à noite). Ela age com raiva e sem foco e fica em seu quarto bagunçado o tempo todo. A única hora que ela sai é para comer. Ela tem dores e fadiga, ganho de peso, perda de cabelo e problemas de pele. Ela não cuida da saúde. Não sei como me comunicar com ela. Ela não está aberta a sugestões. Como faço para chegar até ela?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 4,
     "revisar_manual": false,
     "group_id": "real_group_0320",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -3532,7 +3532,7 @@
   },
   {
     "id": "real_desempenho_077",
-    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo de maneira eficaz.",
+    "texto": "Estou tendo problemas para me concentrar e realizar tarefas. Sinto que estou sempre procrastinando e nunca conseguindo realizar nada.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3565,7 +3565,7 @@
   },
   {
     "id": "real_autopercepcao_126",
-    "texto": "Estou lutando contra a baixa autoestima e a falta de confiança. O que posso fazer?",
+    "texto": "Estou lutando contra a baixa autoestima e não sei como me sentir melhor comigo mesmo.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3631,7 +3631,7 @@
   },
   {
     "id": "real_fisico_081",
-    "texto": "Estou tendo problemas com minha ansiedade social e não sei como interagir com outras pessoas.",
+    "texto": "Estou tendo problemas para controlar o estresse. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3653,7 +3653,7 @@
   },
   {
     "id": "real_vinculos_138",
-    "texto": "Estou tendo problemas com meu parceiro e não conseguimos nos comunicar de maneira eficaz. Você pode nos ajudar?",
+    "texto": "Estou tendo problemas para me adaptar a um rompimento recente. O que posso fazer para aliviar a dor?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3664,7 +3664,7 @@
   },
   {
     "id": "real_desempenho_100",
-    "texto": "Estou tendo problemas com um colega de trabalho.",
+    "texto": "Tenho medo de falar em público e isso está afetando minha carreira.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3675,7 +3675,7 @@
   },
   {
     "id": "real_fisico_113",
-    "texto": "Estou me sentindo estressado e exausto no trabalho. O que posso fazer?",
+    "texto": "Estou lutando contra um distúrbio alimentar.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3686,7 +3686,7 @@
   },
   {
     "id": "real_vinculos_124",
-    "texto": "Estou me sentindo muito desconectado do meu parceiro e parece que estamos discutindo o tempo todo ultimamente.",
+    "texto": "Estou tendo problemas com meu parceiro e não conseguimos nos comunicar de maneira eficaz.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3752,7 +3752,7 @@
   },
   {
     "id": "real_autopercepcao_081",
-    "texto": "Estou lutando com minha identidade e sexualidade.",
+    "texto": "Estou tendo problemas com minha sexualidade e isso está me causando muita confusão e vergonha.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3763,7 +3763,7 @@
   },
   {
     "id": "real_fisico_020",
-    "texto": "Tenho depressão maníaca e o verão passado foi muito ruim. Tenho pesadelos recorrentes e evito qualquer coisa que me dê uma sensação semelhante à que tive naquele verão.",
+    "texto": "Estou me sentindo muito sobrecarregado de trabalho ultimamente. Não consigo acompanhar minhas tarefas e isso está afetando meu humor e meu sono. O que posso fazer para controlar meus níveis de estresse?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -3829,7 +3829,7 @@
   },
   {
     "id": "real_vinculos_133",
-    "texto": "Estou lutando contra a ansiedade social e acho difícil fazer amigos.",
+    "texto": "Estou tendo problemas com meu parceiro. Discutimos o tempo todo e não sei o que fazer.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3862,7 +3862,7 @@
   },
   {
     "id": "real_autopercepcao_099",
-    "texto": "Estou realmente lutando contra a auto-estima e a confiança. O que posso fazer para me sentir melhor comigo mesmo?",
+    "texto": "Estou lutando com minha identidade sexual e não sei com quem falar sobre isso. O que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3873,7 +3873,7 @@
   },
   {
     "id": "real_autopercepcao_103",
-    "texto": "Estou lutando com minha imagem corporal. O que posso fazer?",
+    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto bem comigo mesmo.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3895,7 +3895,7 @@
   },
   {
     "id": "real_autopercepcao_108",
-    "texto": "Estou me sentindo muito culpado por algo que fiz, o que posso fazer para lidar com isso?",
+    "texto": "Estou lutando com minha imagem corporal. O que posso fazer para me sentir melhor comigo mesmo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3917,7 +3917,7 @@
   },
   {
     "id": "real_desempenho_080",
-    "texto": "Estou me sentindo muito sobrecarregado com todas as responsabilidades que tenho.",
+    "texto": "Estou me sentindo muito sobrecarregado com a escola/trabalho. O que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3928,9 +3928,9 @@
   },
   {
     "id": "real_fisico_027",
-    "texto": "Tenho quase certeza de que tenho depressão e ansiedade. Eu também tenho vozes na minha cabeça. Eu também tenho problemas para dormir. Já fui diagnosticado com transtorno de déficit de atenção e transtorno obsessivo-compulsivo. Eu me machuquei no passado e costumava ser suicida. Como posso dizer isso a eles e pedir terapia?",
+    "texto": "Estou tendo problemas com meu peso. Não consigo perder nenhum quilo, não importa o quanto eu faça exercícios ou faça dieta.",
     "macro_tema": "fisico",
-    "forca_regra": 4,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0358",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -3939,7 +3939,7 @@
   },
   {
     "id": "real_fisico_092",
-    "texto": "Estou muito ansioso para voar. Tenho uma viagem chegando e não sei como lidar com isso.",
+    "texto": "Tenho me sentido muito ansioso ultimamente, como se algo ruim fosse acontecer. O que posso fazer para me sentir melhor?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3950,7 +3950,7 @@
   },
   {
     "id": "real_desempenho_099",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças, o que posso fazer?",
+    "texto": "Estou tendo problemas com um colega de trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3961,7 +3961,7 @@
   },
   {
     "id": "real_fisico_127",
-    "texto": "Estou lutando contra a ansiedade relacionada a situações sociais e sinto que não consigo ser eu mesmo perto de outras pessoas.",
+    "texto": "Estou me sentindo muito deprimido e sem esperança ultimamente. É difícil até sair da cama de manhã.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -3972,7 +3972,7 @@
   },
   {
     "id": "real_fisico_049",
-    "texto": "Estou lidando com muito estresse e ansiedade no trabalho. Sinto que não consigo acompanhar. O que posso fazer?",
+    "texto": "Fico deprimido com frequência e minha mente viaja a um milhão de quilômetros por minuto. De vez em quando, as coisas ficam bem por alguns dias. Depois de um tempo, começo a perceber que estou cutucando minha pele profusamente. Depois de cerca de uma semana, a ansiedade voltou e continua aumentando. Às vezes me pego fazendo com que as brigas tenham mudanças.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4005,7 +4005,7 @@
   },
   {
     "id": "real_vinculos_100",
-    "texto": "Estou tendo problemas com meu filho adolescente. Eles estão sempre discutindo comigo e agindo mal.",
+    "texto": "Estou com muita inveja de alguém. O que posso fazer para controlar meu ciúme?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4027,7 +4027,7 @@
   },
   {
     "id": "real_rupturas_139",
-    "texto": "Eu luto contra a ansiedade social e, como resultado, evito situações sociais.",
+    "texto": "Penso na morte o tempo todo porque me sinto muito sozinho. Quero alguém para amar e alguém que me ame.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4038,7 +4038,7 @@
   },
   {
     "id": "real_fisico_006",
-    "texto": "Sinto que não estou aproveitando meu potencial e isso está me causando muito estresse e ansiedade.",
+    "texto": "Já convivi com depressão há algum tempo, mas as coisas melhoraram muito, mas por que é tão difícil superar ansiedade e isolamento social?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4049,7 +4049,7 @@
   },
   {
     "id": "real_fisico_124",
-    "texto": "Estou me sentindo muito deprimido e sem esperança ultimamente. É difícil até sair da cama de manhã.",
+    "texto": "Não acho que a terapia esteja me ajudando. Sinto que estou perdendo meu tempo.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4093,7 +4093,7 @@
   },
   {
     "id": "real_fisico_098",
-    "texto": "Estou me sentindo muito estressado no trabalho. Como posso gerenciar melhor meu estresse?",
+    "texto": "Estou me sentindo muito deprimido e sem esperança.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4104,7 +4104,7 @@
   },
   {
     "id": "real_vinculos_128",
-    "texto": "Sinto que meu parceiro está me traindo. O que devo fazer?",
+    "texto": "Estou tendo problemas com minha família. O que posso fazer para melhorar a situação?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4115,7 +4115,7 @@
   },
   {
     "id": "real_desempenho_086",
-    "texto": "Não estou me sentindo realizado em meu trabalho e não sei o que fazer. Que conselho você daria?",
+    "texto": "Estou tendo problemas para administrar minhas finanças. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4126,7 +4126,7 @@
   },
   {
     "id": "real_fisico_105",
-    "texto": "Estou tendo problemas para dormir à noite.",
+    "texto": "Estou muito ansioso com o futuro. Eu não sei o que vai acontecer.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4137,7 +4137,7 @@
   },
   {
     "id": "real_fisico_059",
-    "texto": "Estou muito ansioso com um procedimento médico. O que posso fazer para me acalmar?",
+    "texto": "Estou tendo problemas para dormir e fico ansioso com tudo. O que posso fazer para me ajudar?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4148,9 +4148,9 @@
   },
   {
     "id": "real_fisico_056",
-    "texto": "Já sofri muitas coisas em casa e na escola. Nunca fomos ao médico para diagnosticar depressão ou algo parecido, mas sempre sinto que falta uma parte do meu coração. Tento preencher com objetos ou, no caso, uma mulher.",
+    "texto": "Tenho tido esse problema contínuo durante a maior parte da minha vida. Sou um jovem adulto e, neste momento, dirigir e até mesmo ser passageiro me causa terríveis ataques de pânico e ansiedade. Não posso andar no banco de trás ou no banco da frente com o cinto de segurança colocado. Tenho que inclinar um pouco o banco para trás porque a pressão nas minhas costas me assusta. Perco muitas oportunidades de ir a lugares com amigos e familiares por causa do medo de ter um ataque de pânico. Minha família oferece pouco ou nenhum apoio. Eles acham que é falso ou \"está tudo na minha cabeça\". Isso me faz sentir culpado e às vezes deprimido a ponto de preferir nunca mais acordar. Não estou me machucando, apenas me sinto sem sentido. Esse medo constante tomou conta dos meus pensamentos e da minha vida. Eu era uma pessoa tão feliz. Eu quero minha vida de volta. Quero viajar novamente com meus amigos e familiares, mas não sei como. Quase perdi a esperança de melhorar e apenas aceitei o fato de que viverei com essa ansiedade para sempre.",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0378",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -4170,7 +4170,7 @@
   },
   {
     "id": "real_autopercepcao_106",
-    "texto": "Sinto que não sou bom o suficiente para nada.",
+    "texto": "Estou me sentindo muito culpado e envergonhado por algo que fiz.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4203,7 +4203,7 @@
   },
   {
     "id": "real_vinculos_125",
-    "texto": "Estou tendo problemas com meu parceiro e não conseguimos nos comunicar de maneira eficaz.",
+    "texto": "Estou com muita inveja do ex do meu parceiro. Eles ainda conversam e não consigo deixar de me sentir insegura.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4258,7 +4258,7 @@
   },
   {
     "id": "real_rupturas_123",
-    "texto": "Estou tendo problemas para lidar com uma perda recente. O que posso fazer para controlar minha dor?",
+    "texto": "Estou lidando com muita dor e perda. Recentemente perdi um ente querido e não sei como lidar com a dor e a tristeza.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4269,7 +4269,7 @@
   },
   {
     "id": "real_desempenho_096",
-    "texto": "Estou tendo problemas com minha motivação e não sei como melhorá-la.",
+    "texto": "Estou tendo problemas com minha motivação. O que posso fazer para me manter motivado?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4280,7 +4280,7 @@
   },
   {
     "id": "real_desempenho_115",
-    "texto": "Estou tendo problemas com procrastinação. O que posso fazer?",
+    "texto": "Estou muito estressado no trabalho, o que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4302,7 +4302,7 @@
   },
   {
     "id": "real_autopercepcao_098",
-    "texto": "Estou lutando com minha identidade sexual e não sei com quem falar sobre isso. O que devo fazer?",
+    "texto": "Estou me sentindo muito culpado por um erro que cometi e não consigo me livrar dele. O que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4313,7 +4313,7 @@
   },
   {
     "id": "real_autopercepcao_079",
-    "texto": "Estou lutando com a imagem corporal e sinto que nunca poderei estar à altura dos padrões sociais.",
+    "texto": "Estou me sentindo muito decepcionado comigo mesmo por não ter alcançado meus objetivos.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4335,7 +4335,7 @@
   },
   {
     "id": "real_vinculos_108",
-    "texto": "Estou tendo problemas com meu filho adolescente e não sei como me comunicar com ele.",
+    "texto": "Estou preocupado que meu parceiro possa estar me traindo.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4357,7 +4357,7 @@
   },
   {
     "id": "real_fisico_082",
-    "texto": "Estou tendo ataques de pânico e não sei o que fazer.",
+    "texto": "Estou tendo problemas com minha ansiedade social e não sei como interagir com outras pessoas.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4401,7 +4401,7 @@
   },
   {
     "id": "real_desempenho_119",
-    "texto": "Estou me sentindo muito sobrecarregado de trabalho e não sei como administrar melhor meu tempo. Pode me ajudar?",
+    "texto": "Estou me sentindo muito estressado e sobrecarregado com minha carga de trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4456,7 +4456,7 @@
   },
   {
     "id": "real_fisico_067",
-    "texto": "Estou tendo problemas para dormir e me sinto cansado o tempo todo. O que posso fazer para melhorar meu sono?",
+    "texto": "Estou tendo problemas para dormir e acho que é por causa da minha ansiedade.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4467,7 +4467,7 @@
   },
   {
     "id": "real_fisico_024",
-    "texto": "Estou tendo problemas para dormir à noite. O que posso fazer para melhorar a qualidade do meu sono?",
+    "texto": "Estou tendo problemas para dormir e muitas vezes acordo cansado. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4478,7 +4478,7 @@
   },
   {
     "id": "real_vinculos_129",
-    "texto": "Estou tendo problemas com minha família. O que posso fazer para melhorar a situação?",
+    "texto": "Não consigo parar de pensar no meu ex, o que há de errado comigo?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4489,7 +4489,7 @@
   },
   {
     "id": "real_autopercepcao_111",
-    "texto": "Estou tendo problemas com a imagem corporal e não me sinto confortável na minha própria pele.",
+    "texto": "Estou lutando com minha identidade. O que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4511,7 +4511,7 @@
   },
   {
     "id": "real_vinculos_092",
-    "texto": "Estou com muita inveja do sucesso de outra pessoa e não sei como me sentir melhor comigo mesmo. O que posso fazer para controlar meu ciúme?",
+    "texto": "Estou tendo problemas no meu relacionamento, o que posso fazer para melhorá-lo?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4533,7 +4533,7 @@
   },
   {
     "id": "real_fisico_103",
-    "texto": "Estou muito ansioso com o futuro. Eu não sei o que vai acontecer.",
+    "texto": "Estou muito estressado com o próximo prazo. O que posso fazer para controlar meu estresse?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4544,7 +4544,7 @@
   },
   {
     "id": "real_vinculos_115",
-    "texto": "Estou tendo problemas com o comportamento do meu filho. Eles estão sempre agindo mal e não sei como discipliná-los.",
+    "texto": "Não consigo parar de pensar no meu ex e isso está afetando minha vida diária. O que posso fazer?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4577,7 +4577,7 @@
   },
   {
     "id": "real_autopercepcao_140",
-    "texto": "Estou lutando com minha imagem corporal e sinto que não me encaixo. Como posso melhorá-la?",
+    "texto": "Estou tendo problemas para aceitar minha imagem corporal. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4599,7 +4599,7 @@
   },
   {
     "id": "real_desempenho_084",
-    "texto": "Estou tendo problemas com um colega de trabalho. O que devo fazer?",
+    "texto": "Estou tendo problemas com meu perfeccionismo e sinto que nunca estou satisfeito com meu trabalho. O que posso fazer para controlar meu perfeccionismo?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4610,9 +4610,9 @@
   },
   {
     "id": "real_fisico_032",
-    "texto": "Acho que posso sofrer de depressão e isso está afetando minha vida e meu sono. Estou no seguro dos meus pais e eles não me deixam consultar um terapeuta porque não acreditam nisso.",
+    "texto": "Minha amiga está abusando de seus remédios prescritos. Embora ela tenha me dito que não tinha mais comprimidos, descobri que ela tinha receitas de medicamentos para ansiedade.",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0420",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -4621,7 +4621,7 @@
   },
   {
     "id": "real_desempenho_082",
-    "texto": "Estou tendo problemas com um colega de trabalho. O que posso fazer para resolver o problema?",
+    "texto": "Estou tendo problemas com minha procrastinação. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4632,7 +4632,7 @@
   },
   {
     "id": "real_fisico_084",
-    "texto": "Estou me sentindo muito deprimido e não sei se posso continuar assim. O que devo fazer?",
+    "texto": "Estou lutando para manter hábitos alimentares saudáveis ​​e muitas vezes me pego comendo junk food. O que posso fazer para melhorar minha dieta?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4643,7 +4643,7 @@
   },
   {
     "id": "real_desempenho_105",
-    "texto": "Estou tendo problemas com meu chefe e sinto que não estou sendo tratado de maneira justa.",
+    "texto": "Ultimamente tenho me sentido muito sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4654,7 +4654,7 @@
   },
   {
     "id": "real_desempenho_121",
-    "texto": "Estou tendo dificuldade em encontrar motivação para concluir tarefas. O que posso fazer?",
+    "texto": "Estou tendo problemas para me adaptar ao trabalho remoto e não me sinto motivado para fazer nada.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4665,7 +4665,7 @@
   },
   {
     "id": "real_fisico_121",
-    "texto": "Não acho que a terapia esteja me ajudando. Sinto que estou perdendo meu tempo.",
+    "texto": "Sempre me sinto ansioso e não sei por quê.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4720,7 +4720,7 @@
   },
   {
     "id": "real_rupturas_106",
-    "texto": "Não me lembro quando as vozes começaram na minha cabeça, mas lembro de ouvi-las quando era pequeno. Eu sei que não é normal ouvir vozes que não são as suas. Luto contra as vozes e quero que parem. Eles estão aqui há tanto tempo e eu quero que eles desapareçam. Como posso fazer as vozes pararem?",
+    "texto": "Não sei como lidar com a perda do meu ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4731,7 +4731,7 @@
   },
   {
     "id": "real_autopercepcao_085",
-    "texto": "Estou lutando com minha imagem corporal e não sei como melhorá-la.",
+    "texto": "Estou tendo problemas de autoestima. Não me sinto bem comigo mesmo e sinto que não sou digno de amor ou respeito.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4742,7 +4742,7 @@
   },
   {
     "id": "real_fisico_012",
-    "texto": "Estou passando por muito estresse e ansiedade em relação a um evento que está por vir. O que posso fazer?",
+    "texto": "Estou lidando com muita ansiedade e ataques de pânico.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4753,7 +4753,7 @@
   },
   {
     "id": "real_vinculos_134",
-    "texto": "Estou tendo problemas com meu parceiro. Discutimos o tempo todo e não sei o que fazer.",
+    "texto": "Estou tendo problemas com minha ansiedade social e me sinto isolado.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4764,7 +4764,7 @@
   },
   {
     "id": "real_rupturas_135",
-    "texto": "Estou tendo problemas com minha auto-estima. Não me sinto bem comigo mesmo e luto com o diálogo interno negativo.",
+    "texto": "Estou tendo problemas para lidar com uma perda recente.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4786,7 +4786,7 @@
   },
   {
     "id": "real_rupturas_119",
-    "texto": "Estou tendo problemas para lidar com uma perda recente",
+    "texto": "Estou tendo problemas para lidar com uma perda recente. O que devo fazer?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4808,7 +4808,7 @@
   },
   {
     "id": "real_fisico_011",
-    "texto": "Estou lidando com muita ansiedade e ataques de pânico.",
+    "texto": "Estou tendo problemas para dormir e me sinto exausto o tempo todo. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -4830,7 +4830,7 @@
   },
   {
     "id": "real_autopercepcao_077",
-    "texto": "Estou me sentindo perdido e sem direção em minha vida.",
+    "texto": "Estou tendo problemas com minha autoimagem e confiança corporal.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4852,7 +4852,7 @@
   },
   {
     "id": "real_rupturas_137",
-    "texto": "Sofri uma perda recente e estou tendo problemas para lidar com a dor.",
+    "texto": "O que posso fazer para parar de lamentar a morte de minha mãe? Quando estou acordado, choro todos os dias. Não tenho ninguém com quem conversar. Eu preciso de ajuda; Ainda estou chorando por ela. Será que algum dia vou parar de chorar? Já se passaram 3 anos.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4863,7 +4863,7 @@
   },
   {
     "id": "real_rupturas_108",
-    "texto": "Não sei como lidar com a perda do meu ente querido.",
+    "texto": "Estou tendo problemas para lidar com uma perda recente. O que posso fazer?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4874,7 +4874,7 @@
   },
   {
     "id": "real_desempenho_130",
-    "texto": "Estou tendo problemas para definir e atingir metas.",
+    "texto": "Estou tendo problemas para administrar minhas finanças.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -4885,9 +4885,9 @@
   },
   {
     "id": "real_fisico_065",
-    "texto": "Minha sogra tem problemas mentais. Ela tem sido durante a maior parte de sua vida. Ela se corta. Ela entrou e saiu de hospitais psiquiátricos por cerca de 40 anos. Ela tem vozes em sua cabeça que lhe dizem para se cortar. Ela passou por vários tratamentos de terapia de choque e está tomando medicação suficiente para derrubar um elefante. Os seus direitos parentais para os seus dois filhos foram-lhe retirados quando o meu marido era menino – ele tem agora quase 30 anos. Ela nem mesmo tem a custódia de si mesma. Ela ainda não perguntou, mas tem insinuado que quer ser babá do meu filho. Como posso dizer não sem criar um problema?",
+    "texto": "Estou tendo problemas para dormir e acho que preciso de medicação para me ajudar.",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0445",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -4918,7 +4918,7 @@
   },
   {
     "id": "real_autopercepcao_107",
-    "texto": "Estou lutando com minha imagem corporal. O que posso fazer para me sentir melhor comigo mesmo?",
+    "texto": "Sinto que não sou bom o suficiente para nada.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5006,7 +5006,7 @@
   },
   {
     "id": "real_fisico_083",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades. O que posso fazer para controlar meus níveis de estresse?",
+    "texto": "Estou tendo ataques de pânico e não sei o que fazer.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5017,7 +5017,7 @@
   },
   {
     "id": "real_vinculos_127",
-    "texto": "Tenho 17 anos e estou farto de ficar indo e voltando. Eu gostaria de ficar na casa da minha mãe. Esse problema realmente me afetou. Já tive ataques de ansiedade, pensamentos suicidas e automutilação no passado. Atualmente estou passando por ansiedade e meu terapeuta não está disponível. Como faço para lidar com isso?",
+    "texto": "Sinto que meu parceiro está me traindo. O que devo fazer?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5028,7 +5028,7 @@
   },
   {
     "id": "real_fisico_008",
-    "texto": "Acho que posso estar com depressão, mas não quero tomar medicamentos. O que devo fazer?",
+    "texto": "Estou tendo problemas para dormir e me sinto ansioso o tempo todo. O que devo fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -5050,7 +5050,7 @@
   },
   {
     "id": "real_desempenho_101",
-    "texto": "Tenho medo de falar em público e isso está afetando minha carreira.",
+    "texto": "Estou tendo problemas para me sentir realizado em minha carreira. O que posso fazer para me sentir mais satisfeito?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5072,7 +5072,7 @@
   },
   {
     "id": "real_desempenho_137",
-    "texto": "Estou me sentindo muito sobrecarregado com o trabalho e tendo problemas para equilibrar tudo.",
+    "texto": "Estou tendo problemas para me concentrar e permanecer na tarefa. O que posso fazer para melhorar minha produtividade?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5083,7 +5083,7 @@
   },
   {
     "id": "real_desempenho_122",
-    "texto": "Estou tendo problemas para me adaptar ao trabalho remoto e não me sinto motivado para fazer nada.",
+    "texto": "Sinto que não tenho nenhuma motivação ou propósito na vida. Eu apenas faço os movimentos todos os dias. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5094,7 +5094,7 @@
   },
   {
     "id": "real_vinculos_097",
-    "texto": "Estou me sentindo muito sozinho. Como posso conhecer novas pessoas?",
+    "texto": "Estou tendo problemas em minhas amizades e sinto que sou constantemente deixado de lado.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5116,7 +5116,7 @@
   },
   {
     "id": "real_fisico_039",
-    "texto": "Estou muito ansioso para iniciar a terapia. O que posso fazer para me sentir mais confortável?",
+    "texto": "Estou tendo problemas para dormir ultimamente. Acordo frequentemente durante a noite e não me sinto descansado pela manhã. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -5127,7 +5127,7 @@
   },
   {
     "id": "real_vinculos_135",
-    "texto": "Estou tendo problemas com minha ansiedade social e me sinto isolado.",
+    "texto": "Sempre que não conto aos meus amigos ou a qualquer pessoa o que fiz ou coisas que não são realmente importantes, sinto-me péssimo, como se houvesse um buraco no meu estômago. Só desaparece quando eu me machuco.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5138,7 +5138,7 @@
   },
   {
     "id": "real_fisico_023",
-    "texto": "Estou tendo problemas para dormir à noite. Quais são algumas maneiras de melhorar meu sono?",
+    "texto": "Estou sempre ansioso e preocupado com tudo. Não consigo relaxar e isso está me causando muito estresse.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -5149,7 +5149,7 @@
   },
   {
     "id": "real_rupturas_131",
-    "texto": "Estou tendo problemas para lidar com o luto.",
+    "texto": "Recentemente perdi um ente querido e estou tendo dificuldades para lidar com isso.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5160,7 +5160,7 @@
   },
   {
     "id": "real_vinculos_096",
-    "texto": "Estou apaixonado pelo meu próprio gênero e meus pais são contra isso. Não sei como contar a eles porque tenho medo que não me queiram mais.",
+    "texto": "Estou me sentindo muito sozinho. Como posso conhecer novas pessoas?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5182,7 +5182,7 @@
   },
   {
     "id": "real_autopercepcao_080",
-    "texto": "Estou tendo problemas com minha sexualidade e isso está me causando muita confusão e vergonha.",
+    "texto": "Estou lutando com a imagem corporal e sinto que nunca poderei estar à altura dos padrões sociais.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5193,7 +5193,7 @@
   },
   {
     "id": "real_vinculos_107",
-    "texto": "Estou lutando contra a ansiedade social e isso está afetando minha capacidade de formar relacionamentos e desfrutar de situações sociais.",
+    "texto": "Estou tendo problemas com meu filho adolescente e não sei como me comunicar com ele.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5204,7 +5204,7 @@
   },
   {
     "id": "real_fisico_135",
-    "texto": "Sinto que estou constantemente estressado e ansioso. O que posso fazer para lidar com esses sentimentos?",
+    "texto": "Estou me sentindo muito deprimido e triste o tempo todo.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5215,7 +5215,7 @@
   },
   {
     "id": "real_fisico_138",
-    "texto": "Tenho sentido muita ansiedade em relação ao futuro e ao que ele reserva. Como posso lidar com esses sentimentos?",
+    "texto": "Sinto que estou constantemente estressado e ansioso. O que posso fazer para lidar com esses sentimentos?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5237,7 +5237,7 @@
   },
   {
     "id": "real_desempenho_129",
-    "texto": "Estou tendo problemas para me adaptar a um novo emprego. O que posso fazer?",
+    "texto": "Estou tendo problemas para definir e atingir metas.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5248,7 +5248,7 @@
   },
   {
     "id": "real_vinculos_103",
-    "texto": "Estou tendo problemas para estabelecer limites com minha família.",
+    "texto": "No ensino médio, meu amigo e eu costumávamos nos masturbar perto um do outro. Eu odeio falar sobre isso agora porque é muito estranho. Nem percebemos o quão confuso era naquela época. Uma vez, a situação aumentou e acabamos fazendo isso um pelo outro. Não era para ser uma coisa gay, mas com certeza parece que sim agora que falo sobre isso. Eu afastei isso até que recentemente surgiu na minha cabeça novamente. Estou tendo muitos problemas.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5270,7 +5270,7 @@
   },
   {
     "id": "real_vinculos_106",
-    "texto": "Estou tendo problemas com meu vício. Não consigo parar de beber e isso está começando a afetar meu trabalho e meus relacionamentos.",
+    "texto": "Estou lutando contra a ansiedade social e isso está afetando minha capacidade de formar relacionamentos e desfrutar de situações sociais.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5292,7 +5292,7 @@
   },
   {
     "id": "real_rupturas_105",
-    "texto": "Eu luto com problemas de imagem corporal e distúrbios alimentares. Como posso melhorar minha relação com a comida e meu corpo?",
+    "texto": "Estou tendo problemas para lidar com a perda do meu ente querido. Parece que nunca vou conseguir superar isso.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5336,7 +5336,7 @@
   },
   {
     "id": "real_autopercepcao_100",
-    "texto": "Estou tendo problemas com minha auto-estima. Eu simplesmente não me sinto bem comigo mesmo.",
+    "texto": "Estou realmente lutando contra a auto-estima e a confiança. O que posso fazer para me sentir melhor comigo mesmo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5347,7 +5347,7 @@
   },
   {
     "id": "real_fisico_119",
-    "texto": "Tenho tido pesadelos horríveis este mês inteiro.",
+    "texto": "Tenho me sentido muito ansioso ultimamente e não sei como controlar isso.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5402,7 +5402,7 @@
   },
   {
     "id": "real_desempenho_091",
-    "texto": "Estou tendo problemas com meu gerenciamento de tempo e não estou realizando tudo o que preciso. O que posso fazer para melhorar minha produtividade?",
+    "texto": "Estou tendo problemas com um colega de trabalho e isso está afetando meu desempenho no trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5479,7 +5479,7 @@
   },
   {
     "id": "real_desempenho_113",
-    "texto": "Tenho me sentido muito estressado no trabalho ultimamente. Parece que há muita coisa para lidar.",
+    "texto": "Estou me sentindo muito sobrecarregado com responsabilidades pessoais.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5501,7 +5501,7 @@
   },
   {
     "id": "real_fisico_128",
-    "texto": "Estou realmente lutando contra a ansiedade. Tenho um sentimento constante de preocupação e medo que inibe minha vida diária.",
+    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho acadêmico. O que posso fazer para controlar meu estresse?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5556,7 +5556,7 @@
   },
   {
     "id": "real_desempenho_125",
-    "texto": "Estou lutando contra a baixa motivação e a falta de energia. Eu simplesmente não consigo fazer nada.",
+    "texto": "Estou tendo problemas com minhas finanças. O que posso fazer para melhorar minha situação?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5567,7 +5567,7 @@
   },
   {
     "id": "real_autopercepcao_131",
-    "texto": "Estou me sentindo muito constrangido com minha aparência. Eu não gosto da minha aparência. O que devo fazer?",
+    "texto": "Estou tendo problemas com a auto-aceitação e não sinto que sou bom o suficiente.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5600,7 +5600,7 @@
   },
   {
     "id": "real_autopercepcao_104",
-    "texto": "Sinto que não sei quem sou ou o que quero da vida. Estou perdido e confuso.",
+    "texto": "Estou lutando com minha imagem corporal. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5644,7 +5644,7 @@
   },
   {
     "id": "real_desempenho_079",
-    "texto": "Estou me sentindo muito esgotado pelo trabalho.",
+    "texto": "Estou me sentindo muito sobrecarregado com todas as responsabilidades que tenho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5677,7 +5677,7 @@
   },
   {
     "id": "real_fisico_125",
-    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho acadêmico. O que posso fazer para controlar meu estresse?",
+    "texto": "Estou me sentindo muito deprimido e sem esperança, e às vezes até penso em me machucar.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5688,9 +5688,9 @@
   },
   {
     "id": "real_fisico_005",
-    "texto": "Já convivi com depressão há algum tempo, mas as coisas melhoraram muito, mas por que é tão difícil superar ansiedade e isolamento social?",
+    "texto": "Tenho me sentido cada vez mais deprimido há mais de um mês. Comecei a ter problemas para dormir devido a ataques de pânico, mas eles quase nunca são desencadeados por algo que eu conheça.",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0518",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -5721,7 +5721,7 @@
   },
   {
     "id": "real_fisico_057",
-    "texto": "Estou tendo problemas para dormir e acho que posso estar com insônia. O que devo fazer?",
+    "texto": "Sinto que estou sempre estressado e ansioso. O que posso fazer para controlar meus sintomas?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -5743,7 +5743,7 @@
   },
   {
     "id": "real_autopercepcao_122",
-    "texto": "Muitas vezes sinto que não sou bom o suficiente e constantemente me comparo com os outros. O que devo fazer?",
+    "texto": "Estou me sentindo muito constrangido com minha aparência e isso está afetando minha confiança. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5787,7 +5787,7 @@
   },
   {
     "id": "real_vinculos_099",
-    "texto": "Estou tendo problemas para controlar minha raiva e isso está afetando meus relacionamentos.",
+    "texto": "Estou tendo problemas com meu filho adolescente. Eles estão sempre discutindo comigo e agindo mal.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5809,7 +5809,7 @@
   },
   {
     "id": "real_fisico_085",
-    "texto": "Estou muito ansioso com um próximo evento de falar em público. O que posso fazer para me acalmar?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas responsabilidades. O que posso fazer para controlar meus níveis de estresse?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5831,7 +5831,7 @@
   },
   {
     "id": "real_fisico_089",
-    "texto": "Estou muito ansioso com o estado do mundo no momento. O que posso fazer para me sentir mais no controle?",
+    "texto": "Estou tendo problemas com minha ansiedade social e acho difícil interagir com outras pessoas.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5842,7 +5842,7 @@
   },
   {
     "id": "real_autopercepcao_133",
-    "texto": "Estou tendo problemas com meu peso e imagem corporal.",
+    "texto": "Estou me sentindo muito constrangido com minha aparência. Eu não gosto da minha aparência. O que devo fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5853,7 +5853,7 @@
   },
   {
     "id": "real_desempenho_083",
-    "texto": "Estou tendo problemas com minha procrastinação. O que devo fazer?",
+    "texto": "Estou tendo problemas com um colega de trabalho. O que devo fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5864,7 +5864,7 @@
   },
   {
     "id": "real_vinculos_126",
-    "texto": "Estou com muita inveja do ex do meu parceiro. Eles ainda conversam e não consigo deixar de me sentir insegura.",
+    "texto": "Tenho 17 anos e estou farto de ficar indo e voltando. Eu gostaria de ficar na casa da minha mãe. Esse problema realmente me afetou. Já tive ataques de ansiedade, pensamentos suicidas e automutilação no passado. Atualmente estou passando por ansiedade e meu terapeuta não está disponível. Como faço para lidar com isso?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5886,7 +5886,7 @@
   },
   {
     "id": "real_fisico_134",
-    "texto": "Estou tendo problemas com minha ansiedade social. Fico muito nervoso perto das pessoas e não sei como me sentir mais confortável.",
+    "texto": "Estou me sentindo muito sobrecarregado por situações sociais e tenho medo de sair em público. O que posso fazer para controlar minha ansiedade?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5952,7 +5952,7 @@
   },
   {
     "id": "real_fisico_123",
-    "texto": "Tenho me sentido muito deprimido ultimamente e não sei o que fazer. O que posso fazer para me sentir melhor?",
+    "texto": "Estou tendo problemas para dormir à noite e me sinto cansado durante o dia.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5974,7 +5974,7 @@
   },
   {
     "id": "real_rupturas_129",
-    "texto": "Parece que não consigo superar a morte do meu animal de estimação. Já se passaram meses e ainda choro todos os dias.",
+    "texto": "Sofri uma perda recente e estou tendo problemas para lidar com a dor.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -5996,7 +5996,7 @@
   },
   {
     "id": "real_fisico_120",
-    "texto": "Estou tendo problemas para dormir à noite e me sinto cansado durante o dia.",
+    "texto": "Estou me sentindo muito deprimido ultimamente. Não tenho energia e não gosto mais de nada. O que há de errado comigo?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6029,7 +6029,7 @@
   },
   {
     "id": "real_autopercepcao_125",
-    "texto": "Estou me sentindo muito culpado por algo que fiz no passado. Isso está me consumindo por dentro e não sei como seguir em frente.",
+    "texto": "Estou me sentindo muito mal com a auto-estima ultimamente. O que posso fazer para aumentar minha confiança?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6040,7 +6040,7 @@
   },
   {
     "id": "real_autopercepcao_138",
-    "texto": "Estou tendo problemas para aceitar minha imagem corporal. O que posso fazer?",
+    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto confortável em minha própria pele.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6051,7 +6051,7 @@
   },
   {
     "id": "real_fisico_063",
-    "texto": "Estou tendo problemas para dormir e acho que é por causa da minha ansiedade.",
+    "texto": "Estou muito ansioso com um procedimento médico. O que posso fazer para me acalmar?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6084,7 +6084,7 @@
   },
   {
     "id": "real_rupturas_140",
-    "texto": "Recentemente perdi um ente querido e estou tendo dificuldades para lidar com isso.",
+    "texto": "Estou sofrendo muito depois de perder um ente querido, o que devo fazer?",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6106,7 +6106,7 @@
   },
   {
     "id": "real_desempenho_109",
-    "texto": "Estou me sentindo sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo.",
+    "texto": "Estou tendo problemas com a procrastinação e tenho dificuldade em realizar tarefas.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6117,7 +6117,7 @@
   },
   {
     "id": "real_desempenho_098",
-    "texto": "Estou tendo problemas com minha motivação e muitas vezes me sinto desmotivado para fazer qualquer coisa. O que posso fazer para melhorar minha motivação?",
+    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças, o que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6150,7 +6150,7 @@
   },
   {
     "id": "real_autopercepcao_096",
-    "texto": "Acabei de perder meu emprego e não sei o que fazer. Eu me sinto um fracasso.",
+    "texto": "Estou enfrentando problemas de imagem corporal e isso está afetando minha saúde mental.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6172,7 +6172,7 @@
   },
   {
     "id": "real_desempenho_089",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças. Como posso melhorar minha situação financeira?",
+    "texto": "Estou tendo problemas para me concentrar e realizar meu trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6183,7 +6183,7 @@
   },
   {
     "id": "real_fisico_047",
-    "texto": "Estou tendo problemas para dormir à noite e me sinto muito cansado durante o dia. O que posso fazer para melhorar meu sono?",
+    "texto": "Às vezes não consigo parar de pensar na vida após a morte. Fui criado em uma religião que ensina que viveremos para sempre no inferno ou no céu. Quando penso em viver para sempre (mesmo que seja no céu, o que deveria ser bom), sinto-me oprimido. Não gosto da ideia de viver para todo o sempre. Às vezes, simplesmente não consigo tirar o pensamento da cabeça e os pensamentos levam ao pânico e à ansiedade. Estou louco? Não acho que esses pensamentos sejam normais.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6238,7 +6238,7 @@
   },
   {
     "id": "real_fisico_007",
-    "texto": "Estou tendo problemas para dormir e me sinto ansioso o tempo todo. O que devo fazer?",
+    "texto": "Sinto que não estou aproveitando meu potencial e isso está me causando muito estresse e ansiedade.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6249,7 +6249,7 @@
   },
   {
     "id": "real_rupturas_125",
-    "texto": "Estou tendo problemas para lidar com uma perda recente. Como posso seguir em frente?",
+    "texto": "Tenho me sentido muito triste e solitário desde que meu animal de estimação morreu.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6271,7 +6271,7 @@
   },
   {
     "id": "real_autopercepcao_090",
-    "texto": "Estou tendo problemas com minha auto-estima. Não me sinto bem comigo mesmo e estou sempre me comparando com os outros.",
+    "texto": "Estou lutando com meus hábitos alimentares e sentindo vergonha do meu corpo.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6337,7 +6337,7 @@
   },
   {
     "id": "real_desempenho_078",
-    "texto": "Estou tendo problemas para me concentrar e realizar tarefas. Sinto que estou sempre procrastinando e nunca conseguindo realizar nada.",
+    "texto": "Estou me sentindo muito esgotado pelo trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6381,7 +6381,7 @@
   },
   {
     "id": "real_rupturas_112",
-    "texto": "Estou lutando contra a dor depois de perder um ente querido.",
+    "texto": "Estou enfrentando uma perda recente e não sei como lidar com isso.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6436,7 +6436,7 @@
   },
   {
     "id": "real_vinculos_111",
-    "texto": "Estou tendo problemas com meus pais idosos e não sei como cuidar deles",
+    "texto": "Estou tendo problemas para estabelecer limites com minha família. O que posso fazer para estabelecer limites saudáveis?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6458,7 +6458,7 @@
   },
   {
     "id": "real_autopercepcao_082",
-    "texto": "Estou lutando com minha identidade. O que posso fazer?",
+    "texto": "Estou lutando com minha identidade e sexualidade.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6469,7 +6469,7 @@
   },
   {
     "id": "real_fisico_033",
-    "texto": "Minha esposa e eu somos recém-casados, há cerca de 2 meses. Tivemos alguns problemas em torno do sexo, principalmente a falta de libido. Ela está tomando um remédio para ansiedade, do qual a diminuição da libido é um efeito colateral, mas acho que nosso problema também é, em parte, uma falta de intimidade/romance centrada em minha agenda agitada. Como resultado, nossa vida sexual sofreu. Esta noite ela fez um esforço genuíno para me dizer que queria sexo, o que é um grande problema. Assim que as coisas começaram, ela teve o orgasmo mais obviamente falso que já encontrei. Fui honesto com ela sobre o motivo e disse-lhe que a coisa mais importante para mim no sexo era saber que ela estava gostando legitimamente. Ela respondeu com raiva, negando completamente a falsificação. Não sei como abordar esse assunto e ter uma conversa honesta. Acho que ela continuará a mentir para mim sobre fingir, o que fará com que nossa vida sexual piore ainda mais. Por favor ajude.",
+    "texto": "Acho que tenho depressão, ansiedade, transtorno bipolar e tenho problemas de raiva. Eu disse a minha mãe uma e outra vez. Ela me disse que me arranjaria um terapeuta, mas nunca o fez. Acabei de descobrir que minha mãe não pode pagar um terapeuta para mim.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6480,7 +6480,7 @@
   },
   {
     "id": "real_desempenho_140",
-    "texto": "Estou tendo problemas para me adaptar a uma nova escola/trabalho/local. Como posso lidar com isso?",
+    "texto": "Estou tendo problemas para falar em público e isso está afetando minha carreira.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6502,7 +6502,7 @@
   },
   {
     "id": "real_fisico_068",
-    "texto": "Continuo tendo pesadelos e isso está afetando meu sono. O que posso fazer?",
+    "texto": "Acho que posso estar deprimido, mas não quero tomar remédios. Quais são minhas outras opções?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6524,7 +6524,7 @@
   },
   {
     "id": "real_vinculos_104",
-    "texto": "No ensino médio, meu amigo e eu costumávamos nos masturbar perto um do outro. Eu odeio falar sobre isso agora porque é muito estranho. Nem percebemos o quão confuso era naquela época. Uma vez, a situação aumentou e acabamos fazendo isso um pelo outro. Não era para ser uma coisa gay, mas com certeza parece que sim agora que falo sobre isso. Eu afastei isso até que recentemente surgiu na minha cabeça novamente. Estou tendo muitos problemas.",
+    "texto": "Estou realmente lutando contra a ansiedade. Está afetando meu trabalho e meus relacionamentos. Eu não sei o que fazer.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6535,7 +6535,7 @@
   },
   {
     "id": "real_fisico_086",
-    "texto": "Estou tendo problemas para controlar meu estresse e isso está afetando minha saúde física e mental.",
+    "texto": "Estou me sentindo muito deprimido e não sei se posso continuar assim. O que devo fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6557,7 +6557,7 @@
   },
   {
     "id": "real_fisico_137",
-    "texto": "Meu marido teve problemas com dependência de álcool no passado (ele nunca admitiria isso). Há algum tempo (3 anos atrás), pedi para ele parar de beber tanto e ele concordou. Eu o peguei uma noite bebendo nas minhas costas. Eu o confrontei e ele mentiu, mas disse que sabia que ele estava mentindo porque contei as cervejas na geladeira e quatro delas estavam faltando. Ele admitiu, pediu desculpas e prometeu que não faria isso novamente. Ultimamente, meu marido tem bebido intermitentemente, mas percebi que acontecia todas as noites. Eu não gostei disso. Para a nossa resolução de Ano Novo, decidimos limitar o consumo de álcool. Ele estava a bordo – não bebia mais todas as noites. Outra noite, contei as cervejas na geladeira só para ver se faltavam algumas. Demorou alguns dias, mas esta noite descobri que faltavam alguns, junto com uma dose de vodca. Ele estava desmaiado no sofá quando decidi acordá-lo e confrontá-lo (um momento ruim, mas mal podia esperar). Perguntei se ele iria para a cama comigo (quando ele bebe, ele ronca e eu não consigo dormir - é uma revelação absoluta que ele está bebendo). Ele balbuciou um pouco e disse não. Perguntei se ele estava bebendo, mas ele retrucou e disse que não. Entrei em nosso quarto para dormir, deixando-o no sofá. Não tenho certeza se estou exagerando ou não. Sinto que sou muito honesta com ele sobre tudo e espero a mesma honestidade. Ele é um bom marido em todos os outros aspectos.",
+    "texto": "Estou tendo problemas com minha ansiedade social. Fico muito nervoso perto das pessoas e não sei como me sentir mais confortável.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6568,7 +6568,7 @@
   },
   {
     "id": "real_fisico_091",
-    "texto": "Ultimamente tenho me sentido muito sobrecarregado no trabalho e estou tendo problemas para dormir. O que posso fazer?",
+    "texto": "Estou muito ansioso com o estado do mundo no momento. O que posso fazer para me sentir mais no controle?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6579,7 +6579,7 @@
   },
   {
     "id": "real_fisico_090",
-    "texto": "Tenho me sentido muito ansioso ultimamente, como se algo ruim fosse acontecer. O que posso fazer para me sentir melhor?",
+    "texto": "Tenho me sentido muito deprimido ultimamente. Não quero sair da cama nem fazer nada e só sinto vontade de desistir. O que posso fazer para me sentir melhor?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6590,7 +6590,7 @@
   },
   {
     "id": "real_fisico_050",
-    "texto": "Minha depressão vem ocorrendo há muito tempo. Tudo começou quando eu estava sofrendo bullying no ensino médio. No nono ano, minha diretora me disse que eu precisava ficar em casa alguns dias para me proteger enquanto ela falava com meus colegas. Eu precisava de ajuda profissional para meu estresse porque estava tendo crises de choro devido ao estresse de ir para a escola e confrontar meus colegas de classe. Depois disso, fiquei bem por alguns anos. Entrei no meu primeiro ano de faculdade em um programa muito difícil, com altas demandas de trabalho esperado. Acredito que minha depressão recomeçou a partir daí com o estresse. Comecei a me cortar porque uma amiga minha da época me contou como ela fazia o mesmo e isso era bom para ela. Obviamente, essa não foi a escolha certa. Me arrependo de ter feito isso, pois mesmo não me machucando mais, sempre olho para trás sempre que me sinto muito estressado. Tenho um grande problema em lidar com os problemas da vida. Sempre que surge um problema, fico estressado e sem esperança, como se não fosse melhorar. Fico muito estressado com meus problemas, o que leva a reações exageradas (especialmente quando converso com outras pessoas), o que leva à depressão. Tenho dificuldade em lidar com o estresse porque sei que se pudesse lidar com isso facilmente, não ficaria triste o tempo todo e diria e faria a coisa certa em vez de reagir de forma exagerada aos meus entes queridos.",
+    "texto": "Estou tendo ataques de ansiedade e pânico. O que posso fazer para gerenciá-los?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -6612,7 +6612,7 @@
   },
   {
     "id": "real_vinculos_120",
-    "texto": "Estou tendo problemas com meus pais. Eles não me entendem e sempre discutimos.",
+    "texto": "Estou tendo problemas para me conectar com meu parceiro.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6645,7 +6645,7 @@
   },
   {
     "id": "real_autopercepcao_135",
-    "texto": "Estou realmente lutando contra a baixa auto-estima. O que posso fazer para me sentir melhor comigo mesmo?",
+    "texto": "Estou tendo problemas com meu peso e imagem corporal.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6656,7 +6656,7 @@
   },
   {
     "id": "real_autopercepcao_121",
-    "texto": "Estou tendo problemas com minha imagem corporal. O que posso fazer para me sentir mais confiante?",
+    "texto": "Estou tendo problemas com minha imagem corporal e me sinto inseguro.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6689,9 +6689,9 @@
   },
   {
     "id": "real_fisico_037",
-    "texto": "Sinto que preciso terminar meu relacionamento atual. Ele mora a três horas de distância e gosta da tranquilidade de ter alguém com quem conversar várias vezes por dia e de me ver uma ou duas vezes por mês. Quero alguém mais presente e mais companheiro de vida. Ultimamente, ele tem tido uma agenda de trabalho muito ocupada e só o vi algumas vezes nas últimas 6 semanas. Eu disse a ele que não posso continuar assim porque me sinto constantemente frustrado e com raiva e que ele não está priorizando o relacionamento. Também sinto que isso está me impedindo de encontrar o relacionamento que desejo. Estamos juntos há 7 anos. O problema é que entro em pânico e sinto ansiedade e depressão ao pensar nele com outra pessoa e depois pensar que nunca encontrarei alguém de quem gosto. Já passamos por esse ciclo 4 a 5 vezes e sinto que não é saudável permanecer nele, mas minha aversão à ansiedade e à depressão que sinto após a separação sempre me leva à reconciliação.",
+    "texto": "Minha esposa e eu somos recém-casados, há cerca de 2 meses. Tivemos alguns problemas em torno do sexo, principalmente a falta de libido. Ela está tomando um remédio para ansiedade, do qual a diminuição da libido é um efeito colateral, mas acho que nosso problema também é, em parte, uma falta de intimidade/romance centrada em minha agenda agitada. Como resultado, nossa vida sexual sofreu. Esta noite ela fez um esforço genuíno para me dizer que queria sexo, o que é um grande problema. Assim que as coisas começaram, ela teve o orgasmo mais obviamente falso que já encontrei. Fui honesto com ela sobre o motivo e disse-lhe que a coisa mais importante para mim no sexo era saber que ela estava gostando legitimamente. Ela respondeu com raiva, negando completamente a falsificação. Não sei como abordar esse assunto e ter uma conversa honesta. Acho que ela continuará a mentir para mim sobre fingir, o que fará com que nossa vida sexual piore ainda mais. Por favor ajude.",
     "macro_tema": "fisico",
-    "forca_regra": 3,
+    "forca_regra": 2,
     "revisar_manual": false,
     "group_id": "real_group_0609",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -6722,9 +6722,9 @@
   },
   {
     "id": "real_fisico_010",
-    "texto": "Estou tendo problemas para dormir e me sinto exausto o tempo todo. O que posso fazer?",
+    "texto": "Demoro muito para adormecer; Eu estimaria cerca de duas horas. Muitas vezes tenho pesadelos, começando por ser comido por um monstro, e muitas vezes acordo assustado e sem conseguir respirar. Acredito que comecei a perder o sono depois de terminar com uma namorada de 8 anos. Além disso, o negócio do meu pai faliu e a minha mãe tem uma doença crónica. Eu estava sob muito estresse e a vida perdeu o sentido. Depois de melhorar minha vida e desenvolver o hábito de correr e fazer exercícios para aliviar o estresse, meus sintomas melhoraram. No entanto, nos últimos dois meses, comecei a perder o sono novamente e a ter pesadelos sem avisar. Como posso resolver esse problema?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 6,
     "revisar_manual": false,
     "group_id": "real_group_0612",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -6832,7 +6832,7 @@
   },
   {
     "id": "real_rupturas_136",
-    "texto": "Estou me sentindo muito deprimido desde que meu cachorro morreu.",
+    "texto": "Estou sofrendo muito depois de uma perda recente.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6854,7 +6854,7 @@
   },
   {
     "id": "real_desempenho_108",
-    "texto": "Estou me sentindo muito sobrecarregado com minhas finanças pessoais.",
+    "texto": "Estou me sentindo sobrecarregado com minha carga de trabalho e não sei como administrar meu tempo.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6876,7 +6876,7 @@
   },
   {
     "id": "real_fisico_104",
-    "texto": "Estou me sentindo sobrecarregado pelo estresse financeiro.",
+    "texto": "Sinto que estou constantemente sob muito estresse e pressão. O que posso fazer para gerenciar isso?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6887,7 +6887,7 @@
   },
   {
     "id": "real_desempenho_114",
-    "texto": "Estou me sentindo muito sobrecarregado com responsabilidades pessoais.",
+    "texto": "Estou tendo problemas com procrastinação. O que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6898,7 +6898,7 @@
   },
   {
     "id": "real_fisico_117",
-    "texto": "Estou me sentindo muito deprimido ultimamente. Não tenho energia e não gosto mais de nada. O que há de errado comigo?",
+    "texto": "Estou lutando contra uma doença crônica que está afetando minha saúde mental.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6909,7 +6909,7 @@
   },
   {
     "id": "real_autopercepcao_088",
-    "texto": "Estou lutando com problemas de auto-estima. Você pode me ajudar a me sentir melhor comigo mesmo?",
+    "texto": "Pessoas que são figuras parentais em minha vida me machucaram, no passado, e algumas continuam a fazê-lo. Isso me faz sentir que não sou boa o suficiente para meu marido ou para a vida que ele me proporciona. Já tive empregos, mas estou revirando muito do lixo do passado e tentando descobrir quando tudo deu errado. Sempre que menciono essas coisas, espera-se que eu supere o assunto. São pessoas que você não pode simplesmente eliminar, mas nunca recebi desculpas por tanta dor. Não sei mais o que fazer. Já não sei quem sou.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6920,7 +6920,7 @@
   },
   {
     "id": "real_desempenho_092",
-    "texto": "Estou tendo problemas com um colega de trabalho e isso está afetando meu desempenho no trabalho.",
+    "texto": "Estou me sentindo muito sobrecarregado com minha carga de trabalho.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6931,9 +6931,9 @@
   },
   {
     "id": "real_fisico_041",
-    "texto": "Atualmente estou lutando contra o diagnóstico de depressão, ansiedade e misofonia. Além disso, tenho 99% de certeza de que tenho Transtorno de Personalidade Borderline e Transtorno de Personalidade Esquiva. Li o DSM-IV, fiz psicologia na faculdade, etc. Sei em meu coração que os tenho. O autodiagnóstico é aceitável com a pesquisa certa?",
+    "texto": "Sinto que preciso terminar meu relacionamento atual. Ele mora a três horas de distância e gosta da tranquilidade de ter alguém com quem conversar várias vezes por dia e de me ver uma ou duas vezes por mês. Quero alguém mais presente e mais companheiro de vida. Ultimamente, ele tem tido uma agenda de trabalho muito ocupada e só o vi algumas vezes nas últimas 6 semanas. Eu disse a ele que não posso continuar assim porque me sinto constantemente frustrado e com raiva e que ele não está priorizando o relacionamento. Também sinto que isso está me impedindo de encontrar o relacionamento que desejo. Estamos juntos há 7 anos. O problema é que entro em pânico e sinto ansiedade e depressão ao pensar nele com outra pessoa e depois pensar que nunca encontrarei alguém de quem gosto. Já passamos por esse ciclo 4 a 5 vezes e sinto que não é saudável permanecer nele, mas minha aversão à ansiedade e à depressão que sinto após a separação sempre me leva à reconciliação.",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0631",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -6942,7 +6942,7 @@
   },
   {
     "id": "real_autopercepcao_117",
-    "texto": "Estou tendo problemas com minha identidade sexual, o que posso fazer para explorar meus sentimentos?",
+    "texto": "Estou tendo problemas com minha imagem corporal e não me sinto bem comigo mesmo. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6953,7 +6953,7 @@
   },
   {
     "id": "real_autopercepcao_094",
-    "texto": "Estou lutando com a imagem corporal e problemas alimentares.",
+    "texto": "Estou tendo problemas com minhas habilidades parentais e muitas vezes sinto que não estou fazendo um trabalho bom o suficiente.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6964,7 +6964,7 @@
   },
   {
     "id": "real_autopercepcao_127",
-    "texto": "Estou lutando com minha identidade e não sei como me definir.",
+    "texto": "Estou me sentindo muito culpado por algo que fiz no passado. Isso está me consumindo por dentro e não sei como seguir em frente.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6986,7 +6986,7 @@
   },
   {
     "id": "real_rupturas_113",
-    "texto": "Estou tendo problemas com minha motivação. Não tenho vontade de fazer nada e luto para encontrar alegria em meus hobbies.",
+    "texto": "Estou me sentindo oprimido pela tristeza depois de perder um ente querido.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -6997,7 +6997,7 @@
   },
   {
     "id": "real_vinculos_117",
-    "texto": "Estou passando por um rompimento e estou tendo muita dificuldade em lidar com a situação. O que posso fazer?",
+    "texto": "Estou tendo problemas com o comportamento do meu filho. O que posso fazer para gerenciar isso?",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7019,9 +7019,9 @@
   },
   {
     "id": "real_fisico_046",
-    "texto": "Estou tendo ataques de ansiedade e pânico. O que posso fazer para gerenciá-los?",
+    "texto": "Estou tendo problemas para dormir e acho que pode ser por causa do estresse. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0639",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -7052,7 +7052,7 @@
   },
   {
     "id": "real_fisico_045",
-    "texto": "Fico deprimido com frequência e minha mente viaja a um milhão de quilômetros por minuto. De vez em quando, as coisas ficam bem por alguns dias. Depois de um tempo, começo a perceber que estou cutucando minha pele profusamente. Depois de cerca de uma semana, a ansiedade voltou e continua aumentando. Às vezes me pego fazendo com que as brigas tenham mudanças.",
+    "texto": "Atualmente estou lutando contra o diagnóstico de depressão, ansiedade e misofonia. Além disso, tenho 99% de certeza de que tenho Transtorno de Personalidade Borderline e Transtorno de Personalidade Esquiva. Li o DSM-IV, fiz psicologia na faculdade, etc. Sei em meu coração que os tenho. O autodiagnóstico é aceitável com a pesquisa certa?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7085,7 +7085,7 @@
   },
   {
     "id": "real_fisico_042",
-    "texto": "Estou tendo problemas para dormir e acho que pode ser por causa do estresse. O que posso fazer para melhorar meu sono?",
+    "texto": "Tenho tido problemas para dormir e não quero depender de medicamentos. O que posso fazer para melhorar meu sono?",
     "macro_tema": "fisico",
     "forca_regra": 3,
     "revisar_manual": false,
@@ -7107,7 +7107,7 @@
   },
   {
     "id": "real_fisico_004",
-    "texto": "Tenho me sentido cada vez mais deprimido há mais de um mês. Comecei a ter problemas para dormir devido a ataques de pânico, mas eles quase nunca são desencadeados por algo que eu conheça.",
+    "texto": "Às vezes não tenho tempo para viver ou cuidar de mim mesmo. Está causando depressão, estresse e ansiedade. Eu não sei o que fazer.",
     "macro_tema": "fisico",
     "forca_regra": 3,
     "revisar_manual": false,
@@ -7118,7 +7118,7 @@
   },
   {
     "id": "real_desempenho_123",
-    "texto": "Sinto que não tenho nenhuma motivação ou propósito na vida. Eu apenas faço os movimentos todos os dias. O que devo fazer?",
+    "texto": "Tenho tido problemas de memória e isso está afetando minha vida diária.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7129,7 +7129,7 @@
   },
   {
     "id": "real_autopercepcao_139",
-    "texto": "Estou realmente lutando contra a baixa auto-estima. Não me sinto bem o suficiente em comparação com os outros.",
+    "texto": "Estou lutando com problemas de imagem corporal e não consigo me sentir confiante em minha própria pele. O que posso fazer?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7140,7 +7140,7 @@
   },
   {
     "id": "real_fisico_140",
-    "texto": "Estou interessado em tentar terapia, mas não sei por onde começar. Você tem algum conselho?",
+    "texto": "Estou tendo problemas para controlar meu estresse. O que posso fazer sobre isso?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7173,7 +7173,7 @@
   },
   {
     "id": "real_autopercepcao_116",
-    "texto": "Estou tendo problemas com minha identidade e senso de identidade.",
+    "texto": "Estou me sentindo muito culpado por algo que fiz. O que posso fazer para controlar meus sentimentos de culpa?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7184,7 +7184,7 @@
   },
   {
     "id": "real_fisico_093",
-    "texto": "Tenho me sentido muito ansioso ultimamente.",
+    "texto": "Ultimamente tenho me sentido muito sobrecarregado no trabalho e estou tendo problemas para dormir. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7195,7 +7195,7 @@
   },
   {
     "id": "real_autopercepcao_093",
-    "texto": "Estou tendo problemas com minhas habilidades parentais e muitas vezes sinto que não estou fazendo um trabalho bom o suficiente.",
+    "texto": "Estou tendo problemas com minha autoimagem. O que posso fazer para me sentir melhor comigo mesmo?",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7206,7 +7206,7 @@
   },
   {
     "id": "real_rupturas_124",
-    "texto": "Acabei de perder um ente querido e estou tendo dificuldades para lidar com isso. O que devo fazer?",
+    "texto": "Estou tendo problemas para lidar com o luto.",
     "macro_tema": "rupturas",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7217,7 +7217,7 @@
   },
   {
     "id": "real_fisico_055",
-    "texto": "Estou tendo problemas para dormir e fico ansioso com tudo. O que posso fazer para me ajudar?",
+    "texto": "Tenho tido pesadelos todas as noites e não consigo dormir. Está realmente começando a afetar minha vida diária.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7239,7 +7239,7 @@
   },
   {
     "id": "real_fisico_110",
-    "texto": "Estou tendo problemas para dormir e fico acordando no meio da noite.",
+    "texto": "Estou tendo problemas com minha ansiedade social. Fico muito nervoso em situações sociais.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7283,7 +7283,7 @@
   },
   {
     "id": "real_fisico_013",
-    "texto": "Estou em uma posição de alto estresse para uma empresa de tecnologia. Estou sobrecarregado e mal pago pelas minhas contribuições e isso não só me deixa ansioso, mas também me desmoraliza. O que posso fazer para controlar meu estresse?",
+    "texto": "Estou passando por muito estresse e ansiedade em relação a um evento que está por vir. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7305,7 +7305,7 @@
   },
   {
     "id": "real_fisico_053",
-    "texto": "Sinto que estou sempre estressado e ansioso. O que posso fazer para controlar meus sintomas?",
+    "texto": "Estou lidando com muito estresse e ansiedade no trabalho. Sinto que não consigo acompanhar. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7338,7 +7338,7 @@
   },
   {
     "id": "real_desempenho_128",
-    "texto": "Estou tendo dificuldade em encontrar motivação para fazer as coisas. O que poderia ser a causa?",
+    "texto": "Estou tendo problemas para me adaptar a um novo emprego. O que posso fazer?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7349,9 +7349,9 @@
   },
   {
     "id": "real_fisico_031",
-    "texto": "Tenho transtorno de estresse pós-traumático há anos sem que meus pais descobrissem. Quero superar isso, mas é tão vívido que é como se estivesse acontecendo de novo. Estou com medo e paranóico. Tenho depressão, contra a qual luto desde muito jovem.",
+    "texto": "Estou tendo problemas com meu peso. Já tentei fazer dieta e fazer exercícios, mas nada parece funcionar. O que posso fazer para perder peso?",
     "macro_tema": "fisico",
-    "forca_regra": 2,
+    "forca_regra": 3,
     "revisar_manual": false,
     "group_id": "real_group_0669",
     "source": "huggingface:rhaymison/mental-health-pt",
@@ -7404,7 +7404,7 @@
   },
   {
     "id": "real_fisico_109",
-    "texto": "Sinto que estou constantemente ansioso e preocupado com tudo. O que posso fazer para aliviar esses sentimentos?",
+    "texto": "Estou muito ansioso com uma próxima apresentação no trabalho. Tenho medo de errar e me envergonhar.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7415,7 +7415,7 @@
   },
   {
     "id": "real_desempenho_117",
-    "texto": "Estou muito estressado com dinheiro, o que posso fazer?",
+    "texto": "Estou muito estressado com minhas finanças e não sei como administrá-las.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7448,7 +7448,7 @@
   },
   {
     "id": "real_desempenho_126",
-    "texto": "Estou tendo problemas com minhas finanças. O que posso fazer para melhorar minha situação?",
+    "texto": "Estou enfrentando problemas de confiança e acho difícil me abrir com outras pessoas. O que posso fazer para trabalhar na construção de confiança?",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7459,7 +7459,7 @@
   },
   {
     "id": "real_fisico_131",
-    "texto": "Estou me sentindo muito sobrecarregado por situações sociais e tenho medo de sair em público. O que posso fazer para controlar minha ansiedade?",
+    "texto": "Estou realmente lutando contra a ansiedade. Tenho um sentimento constante de preocupação e medo que inibe minha vida diária.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7470,7 +7470,7 @@
   },
   {
     "id": "real_fisico_112",
-    "texto": "Estou ansioso com uma próxima apresentação. O que posso fazer?",
+    "texto": "Estou tendo problemas para dormir e fico acordando no meio da noite.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7481,7 +7481,7 @@
   },
   {
     "id": "real_vinculos_112",
-    "texto": "Estou tendo problemas para estabelecer limites com minha família. O que posso fazer para estabelecer limites saudáveis?",
+    "texto": "Estou tendo problemas com meus relacionamentos românticos. Continuo atraindo as pessoas erradas.",
     "macro_tema": "vinculos",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7503,7 +7503,7 @@
   },
   {
     "id": "real_fisico_048",
-    "texto": "Estou tendo problemas para dormir e acho que é por causa do estresse. O que posso fazer para me ajudar a dormir melhor?",
+    "texto": "Estou apresentando sintomas de depressão e não sei a quem recorrer. O que posso fazer?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7514,7 +7514,7 @@
   },
   {
     "id": "real_fisico_043",
-    "texto": "Às vezes não consigo parar de pensar na vida após a morte. Fui criado em uma religião que ensina que viveremos para sempre no inferno ou no céu. Quando penso em viver para sempre (mesmo que seja no céu, o que deveria ser bom), sinto-me oprimido. Não gosto da ideia de viver para todo o sempre. Às vezes, simplesmente não consigo tirar o pensamento da cabeça e os pensamentos levam ao pânico e à ansiedade. Estou louco? Não acho que esses pensamentos sejam normais.",
+    "texto": "Estou muito ansioso para iniciar a terapia. O que posso fazer para me sentir mais confortável?",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,
@@ -7525,7 +7525,7 @@
   },
   {
     "id": "real_autopercepcao_112",
-    "texto": "Estou tendo problemas com minha identidade e não sinto que me encaixe em lugar nenhum.",
+    "texto": "Sinto que não sou bom o suficiente.",
     "macro_tema": "autopercepcao",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7536,7 +7536,7 @@
   },
   {
     "id": "real_fisico_114",
-    "texto": "Estou lutando contra uma doença crônica que está afetando minha saúde mental.",
+    "texto": "Sinto que tenho estado muito deprimido ultimamente e não sei como sair dessa situação.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7569,7 +7569,7 @@
   },
   {
     "id": "real_fisico_118",
-    "texto": "Sempre me sinto ansioso e não sei por quê.",
+    "texto": "Estou tendo problemas para dormir e acordo várias vezes durante a noite.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7580,7 +7580,7 @@
   },
   {
     "id": "real_fisico_130",
-    "texto": "Estou me sentindo muito deprimido e desmotivado ultimamente. O que posso fazer?",
+    "texto": "Estou lutando contra a ansiedade relacionada a situações sociais e sinto que não consigo ser eu mesmo perto de outras pessoas.",
     "macro_tema": "fisico",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7624,7 +7624,7 @@
   },
   {
     "id": "real_desempenho_124",
-    "texto": "Tenho tido problemas de memória e isso está afetando minha vida diária.",
+    "texto": "Estou lutando contra a baixa motivação e a falta de energia. Eu simplesmente não consigo fazer nada.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7646,7 +7646,7 @@
   },
   {
     "id": "real_desempenho_110",
-    "texto": "Estou tendo problemas com a procrastinação e tenho dificuldade em realizar tarefas.",
+    "texto": "Estou tendo problemas com meu desempenho no trabalho. Não sinto que estou correspondendo às expectativas e tenho medo de ser demitido.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7679,7 +7679,7 @@
   },
   {
     "id": "real_desempenho_135",
-    "texto": "Estou tendo problemas com minhas finanças e não sei o que fazer.",
+    "texto": "Estou tendo problemas com minha motivação e não consigo fazer nada.",
     "macro_tema": "desempenho",
     "forca_regra": 1,
     "revisar_manual": true,
@@ -7690,7 +7690,7 @@
   },
   {
     "id": "real_fisico_018",
-    "texto": "Sinto que estou apresentando sintomas de depressão.",
+    "texto": "Estou apresentando sintomas de ansiedade e não sei como controlá-los.",
     "macro_tema": "fisico",
     "forca_regra": 2,
     "revisar_manual": false,

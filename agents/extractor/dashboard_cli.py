@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Any
@@ -181,6 +182,29 @@ def _match_audio_window(
     return None, None
 
 
+_POSITIVE_KEYWORDS = frozenset({
+    "orgulho", "consegui", "capaz", "merec", "cuidei", "elogio",
+    "promoc", "promov", "conquista", "aprendi", "passei",
+})
+
+
+def _fold_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _keyword_matches(folded_clause: str, keyword: str) -> bool:
+    kw = _fold_text(keyword)
+    pattern = rf"\b{re.escape(kw)}"
+    for match in re.finditer(pattern, folded_clause):
+        if keyword in _POSITIVE_KEYWORDS:
+            prefix = folded_clause[max(0, match.start() - 24) : match.start()]
+            if re.search(r"\b(?:nao|nem|nunca|jamais|sem)\s+(?:\w+\s+){0,2}$", prefix):
+                continue
+        return True
+    return False
+
+
 def _detect_subtopics_structural(
     macro_tema: str,
     clauses: list[tuple[str, int, int]],
@@ -192,22 +216,16 @@ def _detect_subtopics_structural(
         canonical_macro = SAFEGUARD_CLASS
     rules = _THEME_SUBTOPIC_RULES.get(canonical_macro, _THEME_SUBTOPIC_RULES[SAFEGUARD_CLASS])
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
+    fallback_spans: list[EvidenceSpan] = []
 
     for clause_text, start, end in clauses:
-        lowered = clause_text.lower()
+        folded = _fold_text(clause_text)
         matched_rule = None
         for title, desc, keywords in rules:
-            if any(kw in lowered for kw in keywords):
+            if any(_keyword_matches(folded, kw) for kw in keywords):
                 matched_rule = (title, desc)
                 break
-        if not matched_rule:
-            default_title, default_desc = _THEME_DEFAULT_SUBTOPIC.get(
-                canonical_macro,
-                ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
-            )
-            matched_rule = (default_title, default_desc)
 
-        title, desc = matched_rule
         a_start, a_end = _match_audio_window(clause_text, audio_segments)
         span = EvidenceSpan(
             quote_text=clause_text[:500],
@@ -216,10 +234,22 @@ def _detect_subtopics_structural(
             audio_start_sec=a_start,
             audio_end_sec=a_end,
         )
+        if not matched_rule:
+            fallback_spans.append(span)
+            continue
+
+        title, desc = matched_rule
         if title not in found:
             found[title] = (desc, [span])
         elif len(found[title][1]) < 3:
             found[title][1].append(span)
+
+    if not found and fallback_spans:
+        default_title, default_desc = _THEME_DEFAULT_SUBTOPIC.get(
+            canonical_macro,
+            ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
+        )
+        found[default_title] = (default_desc, fallback_spans[:3])
 
     return [
         SubTemaItem(nome=name, descricao=desc, evidencias=spans)
@@ -317,12 +347,12 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         is_risk = bool(raw.get("is_risk_emotion"))
         audio_segments = raw.get("audio_segments")
 
-        dist = predictor.predict_text(text)
         breakdown = predictor.destrinchar_diario(text)
-        macro_str, macro_conf = _resolve_macro_theme(dist)
-        if dist.is_fallback and breakdown.global_theme != SAFEGUARD_CLASS:
-            macro_str = breakdown.global_theme
-            macro_conf = float(breakdown.global_confidence)
+        macro_str = str(breakdown.global_theme)
+        macro_conf = float(breakdown.global_confidence)
+        is_theme_fallback = bool(
+            breakdown.global_abstention_reason is not None and macro_str == SAFEGUARD_CLASS
+        )
 
         agent1_out: Agent1Output | None = None
         analysis_source = "theme_mlp_primary_v1+estrutural"
@@ -377,11 +407,11 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                 "entry_id": entry_id,
                 "macro_tema": agent1_out.macro_tema_validado.value,
                 "macro_confidence": float(agent1_out.confianca_macro_tema),
-                "theme_percentages": dist.percentages,
+                "theme_percentages": breakdown.theme_percentages,
                 "topic_weights": breakdown.topic_weights,
                 "composition_percentages": breakdown.composition_percentages,
                 "coverage_ratio": round(float(breakdown.coverage_ratio), 4),
-                "theme_is_fallback": bool(dist.is_fallback and macro_str == SAFEGUARD_CLASS),
+                "theme_is_fallback": is_theme_fallback,
                 "segments": [
                     {
                         "text": seg.quote,

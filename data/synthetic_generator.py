@@ -264,6 +264,18 @@ _BOUNDARY_TEMPLATES: dict[str, list[str]] = {
         "Mesmo quando nada grave aconteceu fora, passo o dia me culpando e me achando inútil, sem valor ou competência.",
         "Não consigo aceitar um elogio sequer porque lá no fundo acredito que sou medíocre e que logo vão perceber minhas falhas.",
     ],
+    "outros": [
+        "Não sei bem o que pensar sobre tudo isso que aconteceu recentemente.",
+        "Muita coisa mudou nos últimos dias e ainda não consegui organizar meus pensamentos sobre o assunto.",
+        "Hoje parei para refletir sobre a semana, mas não tenho clareza sobre o que exatamente está acontecendo.",
+        "Sinto que algo ficou pendente por aqui, embora ainda não saiba explicar o motivo direito.",
+        "Passei a tarde pensando em várias coisas ao mesmo tempo sem chegar a nenhuma conclusão específica.",
+        "Aconteceram vários detalhes diferentes hoje, mas nada específico que eu consiga definir agora.",
+        "Estou tentando entender o que mudou na rotina desta semana, só que ainda está tudo muito vago.",
+        "Anotei algumas impressões gerais do dia, sem nenhum assunto central definido por enquanto.",
+        "Fiquei observando como as coisas andaram ultimamente, mas ainda preciso de tempo para saber o que importa.",
+        "Tudo parece meio misturado na minha cabeça hoje, sem um foco claro ou acontecimento concreto.",
+    ],
 }
 
 _SAFEGUARD_TEMPLATES: list[str] = [

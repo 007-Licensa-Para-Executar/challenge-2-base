@@ -53,7 +53,12 @@ class SBERTEmbedder:
                 from sentence_transformers import SentenceTransformer
             except ImportError as exc:  # pragma: no cover
                 raise ImportError("sentence-transformers não instalado. Rode: uv sync") from exc
-            self._model = SentenceTransformer(self.model_name, device=self.device)
+            try:
+                self._model = SentenceTransformer(
+                    self.model_name, device=self.device, local_files_only=True
+                )
+            except OSError:
+                self._model = SentenceTransformer(self.model_name, device=self.device)
             if self.max_seq_length:
                 self._model.max_seq_length = self.max_seq_length
             get_dim = getattr(

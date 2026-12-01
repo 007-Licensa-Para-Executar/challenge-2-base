@@ -32,6 +32,19 @@ def test_structural_subtopics_support_six_class_taxonomy():
     subs_fisico = cli._detect_subtopics_structural("fisico", clauses_fisico)
     assert subs_fisico[0].nome == "Insônia e privação de sono"
 
+    # Negação não deve disparar subtema positivo ("consegui" em "não consegui dormir")
+    clauses_mixed = [
+        ("Meu chefe me cobrou metas impossíveis.", 0, 39),
+        ("À noite não consegui dormir de insônia.", 40, 79),
+    ]
+    subs_mixed = cli._detect_subtopics_structural("desempenho", clauses_mixed)
+    assert [s.nome for s in subs_mixed] == ["Sobrecarga e prazos"]
+
+    # Palavra acentuada ("cobrança") casa com regra sem acento
+    clauses_accent = [("Senti uma cobrança enorme no trabalho.", 0, 38)]
+    subs_accent = cli._detect_subtopics_structural("desempenho", clauses_accent)
+    assert subs_accent[0].nome == "Sobrecarga e prazos"
+
 
 def test_analyze_batch_extracts_neural_themes_and_agent1_subtopics():
     payload = {
@@ -198,3 +211,39 @@ def test_cli_subprocess_json_roundtrip():
     assert proc2.returncode == 0, proc2.stderr
     built = json.loads(proc2.stdout)
     assert built["wheel"]["total_subtemas_ativos"] >= 1
+
+
+def test_analyze_batch_handles_long_multi_paragraph_diary():
+    long_text = (
+        "No trabalho esta semana a cobrança por metas e prazos do projeto não parou um segundo. "
+        "Passei horas extras revisando planilhas e respondendo ao chefe sem conseguir respirar direito. "
+        "A pressão por entregas trimestrais e os boletos acumulados no fim do mês estão pesando muito. "
+    ) * 5 + (
+        "Em casa tive uma discussão difícil com minha mãe e meu irmão durante o jantar de domingo. "
+        "Depois fui dormir tarde com insônia, dor de cabeça forte e aperto no peito até a madrugada. "
+    ) * 4
+    assert len(long_text) > 2000
+
+    res = cli._analyze_batch(
+        {
+            "patient_id": "pac-long",
+            "use_ollama": False,
+            "entries": [
+                {
+                    "id": "long-1",
+                    "text": long_text,
+                    "created_at": "2026-12-01T10:00:00+00:00",
+                    "primary_emotion": "ansiedade",
+                    "is_risk_emotion": False,
+                }
+            ],
+        }
+    )
+    item = res["analyzed_entries"][0]
+    assert item["macro_tema"] in {"desempenho", "vinculos", "fisico"}
+    assert item["coverage_ratio"] > 0.9
+    assert len(item["segments"]) >= 15
+    assert item["topic_weights"]["desempenho"] > 0
+    assert item["topic_weights"]["fisico"] > 0
+    for seg in item["segments"]:
+        assert long_text[seg["start_char"] : seg["end_char"]] == seg["text"]

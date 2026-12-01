@@ -274,3 +274,20 @@ def test_conjunction_splitting_separates_multi_theme_long_sentence(predictor):
         assert text[seg.start_char : seg.end_char] == seg.quote
 
 
+def test_long_multi_paragraph_diary_preserves_late_themes_and_exact_spans(predictor):
+    early = "desempenho desempenho desempenho no contexto atual. " * 25
+    late = "rupturas rupturas rupturas no fechamento do relato. " * 10
+    text = (early + "\n\n" + late).strip()
+    assert len(text) > 1800
+
+    breakdown = predictor.destrinchar_diario(text, threshold=0.35, segment_threshold=0.35)
+    assert breakdown.total_chars == len(text)
+    assert breakdown.coverage_ratio > 0.9
+    assert breakdown.topic_weights["desempenho"] > 50.0
+    assert breakdown.topic_weights["rupturas"] > 15.0
+    assert sum(breakdown.topic_weights.values()) == pytest.approx(100.0, abs=0.1)
+    assert "rupturas" in breakdown.detected_topics
+    for seg in breakdown.segments:
+        assert text[seg.start_char : seg.end_char] == seg.quote
+
+

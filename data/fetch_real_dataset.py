@@ -40,7 +40,7 @@ SOURCE_TAG = "huggingface:rhaymison/mental-health-pt"
 # O \b inicial evita falsos positivos como 'pai' em 'paixão' ou 'prova' em 'comprova'.
 THEME_RULES: dict[str, list[str]] = {
     "rupturas": [  # apenas perdas por morte e luto
-        r"\bluto\b",
+        r"(?<!\beu\s)\bluto\b(?!\s+(?:contra|para|pra|por|com)\b)",
         r"\bfaleci",
         r"\bmorreu\b",
         r"\bmorreram\b",
@@ -54,7 +54,7 @@ THEME_RULES: dict[str, list[str]] = {
         r"\bsaudade d[oae] (quem|meu|minha|ele|ela)\b",
     ],
     "vinculos": [  # relacionamentos, família, términos, traições e separações
-        r"\brelacionament",
+        r"\brelacionament\w*\b(?!\s+com\s+(?:meu\s+corpo|minha\s+imagem|comigo|a\s+comida))",
         r"\bnamorad",
         r"\bcasament",
         r"\bdivórcio|\bdivorcio",
@@ -135,6 +135,10 @@ THEME_RULES: dict[str, list[str]] = {
         r"\bgastrite|\bestômago|\bestomago",
         r"\bpress[ãa]o arterial",
         r"\bapetite\b",
+        r"\bpeso\b",
+        r"\bdieta\b",
+        r"\bexerc[ií]cio",
+        r"\bdist[uú]rbios?\s+alimentar",
     ],
     "desempenho": [  # trabalho, estudos e finanças em geral
         r"\btrabalh",
@@ -149,7 +153,7 @@ THEME_RULES: dict[str, list[str]] = {
         r"\bresponsabilidades\b",
         r"\bprocrastin",
         r"\bconcentra[çc][ãa]o|\bmotiva[çc][ãa]o|\bmem[oó]ria\b",
-        r"\bprazo",
+        r"(?<!longo\s)(?<!curto\s)(?<!m[eé]dio\s)\bprazo",
         r"\bcliente",
         r"\best[aá]gio",
         r"\bestud",

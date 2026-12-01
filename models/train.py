@@ -119,10 +119,10 @@ def _evaluate(probs, labels, threshold, min_margin: float = 0.0):
 
 
 def _optimize_abstention(val_probs: np.ndarray, y_val: np.ndarray) -> tuple[float, float]:
-    """Seleciona limiar (>= 0.35) e margem mínima na validação maximizando macro-F1."""
+    """Seleciona limiar (>= 0.45) e margem mínima na validação maximizando macro-F1."""
     best_t, best_margin = 0.45, 0.05
     best_key = (-1.0, -1.0, -1.0)
-    for t in np.linspace(0.35, 0.70, 36):
+    for t in np.linspace(0.45, 0.70, 26):
         t_val = round(float(t), 2)
         for margin in (0.0, 0.05, 0.10, 0.15):
             res = _evaluate(val_probs, y_val, t_val, min_margin=margin)["threshold_policy"]
@@ -519,11 +519,11 @@ def train_theme_classifier(
             }
             tracker.log_metrics(metrics, step=epoch)
             history.append({"epoch": epoch, **metrics})
-            if scores[0] > best_scores[0]:
+            if (epoch > 1 or epochs <= 3) and scores[0] > best_scores[0]:
                 best_scores[0], best_epochs[0] = scores[0], epoch
                 best_torch = {k: v.cpu().clone() for k, v in model.state_dict().items()}
                 epochs_no_improve = 0
-            else:
+            elif epoch > 1 or epochs <= 3:
                 epochs_no_improve += 1
             if scores[1] > best_scores[1]:
                 best_scores[1], best_epochs[1] = scores[1], epoch

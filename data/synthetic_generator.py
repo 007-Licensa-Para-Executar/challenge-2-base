@@ -232,6 +232,40 @@ _OFFLINE_TEMPLATES: dict[str, dict[str, list[str]]] = {
     },
 }
 
+# Exemplos de fronteira (hard negatives) para reduzir confusões entre desempenho, vinculos e autopercepcao.
+_BOUNDARY_TEMPLATES: dict[str, list[str]] = {
+    "desempenho": [
+        "Meu chefe exigiu a entrega do relatório ainda hoje, mesmo eu estando com dor de estômago de tanto trabalhar sob pressão por metas.",
+        "Passei a madrugada revisando planilhas e o prazo do projeto me deixou com o ombro travado, mas minha única preocupação é não falhar na entrega.",
+        "Minha família perguntou de novo quando vou conseguir estabilidade financeira e pagar minhas dívidas, e isso só aumenta o peso das cobranças no trabalho.",
+        "Recebi um feedback duro na avaliação de desempenho do escritório e passei o dia inteiro tentando refazer as metas do trimestre.",
+        "Estou atrasado com os boletos do aluguel e a prova final da faculdade é amanhã; a pressão acadêmica e financeira não me dá trégua.",
+        "O professor devolveu meu trabalho cheio de correções e preciso refazer tudo até sexta para não perder a bolsa de estudos.",
+        "Fui chamado para uma reunião de emergência por causa dos indicadores da equipe e sinto que qualquer erro meu pode custar meu cargo.",
+        "Travei na apresentação de resultados para a diretoria e fiquei horas depois do expediente tentando compensar o atraso nas entregas.",
+    ],
+    "vinculos": [
+        "Briguei feio com minha namorada porque ela sente que eu priorizo o escritório, e o silêncio entre nós dois está me machucando muito.",
+        "Minha mãe ligou chorando dizendo que se sente abandonada por mim, e essa culpa na relação com ela me deixa sem chão.",
+        "Tive uma discussão pesada com meu melhor amigo e percebi que estamos nos afastando cada vez mais desde o mês passado.",
+        "O clima em casa com meu irmão está insuportável; ninguém conversa direito e qualquer comentário vira briga na sala.",
+        "Sinto falta de ter com quem contar de verdade; meus amigos sumiram depois que mudei de cidade e a solidão nas relações pesa muito.",
+        "Descobri que meu parceiro escondeu mensagens importantes de mim e não sei se ainda existe confiança para continuar o relacionamento.",
+        "Meus pais não aceitam minhas escolhas pessoais e cada almoço de família termina em mágoa e afastamento.",
+        "Terminamos o namoro há duas semanas e ainda olho o celular esperando uma mensagem de reconciliação que não chega.",
+    ],
+    "autopercepcao": [
+        "Me sinto um fracasso completo, incapaz de fazer qualquer coisa certa, mesmo quando as pessoas ao redor dizem que estou exagerando.",
+        "Olho para minha trajetória e tenho vergonha de quem me tornei; parece que sou insuficiente em tudo o que tento construir.",
+        "A sensação de inadequação não sai da minha cabeça hoje: sinto que sou uma fraude e que não mereço reconhecimento nenhum.",
+        "Me olho no espelho com desprezo e sinto uma autocrítica implacável sobre meu corpo e minha aparência.",
+        "Tenho certeza de que sou menos capaz do que todo mundo da minha idade; qualquer pequeno defeito meu vira motivo de humilhação interna.",
+        "Sinto um vazio por dentro ligado à minha própria identidade, como se eu não soubesse mais quem eu sou nem qual é o meu valor.",
+        "Mesmo quando nada grave aconteceu fora, passo o dia me culpando e me achando inútil, sem valor ou competência.",
+        "Não consigo aceitar um elogio sequer porque lá no fundo acredito que sou medíocre e que logo vão perceber minhas falhas.",
+    ],
+}
+
 _SAFEGUARD_TEMPLATES: list[str] = [
     # Templates neutros / cotidianos originais
     "Hoje foi um dia relativamente neutro, acordei no horário normal, peguei o ônibus e o tempo estava nublado sem novidades relevantes.",
@@ -405,6 +439,7 @@ _LEGACY_KEYS_BY_CLASS: dict[str, list[str]] = {
 _TEMPLATE_BASES: tuple[str, ...] = tuple(
     sorted(
         {t for pool in _OFFLINE_TEMPLATES.values() for texts in pool.values() for t in texts}
+        | {t for texts in _BOUNDARY_TEMPLATES.values() for t in texts}
         | set(_SAFEGUARD_TEMPLATES),
         key=lambda s: (-len(s), s),
     )
@@ -448,6 +483,8 @@ def _theme_templates(persona_id: str, theme: str) -> list[str]:
     texts = [t for k in keys for t in own.get(k, [])]
     if not texts:
         texts = [t for pool in _OFFLINE_TEMPLATES.values() for k in keys for t in pool.get(k, [])]
+    if theme in _BOUNDARY_TEMPLATES:
+        texts = list(texts) + list(_BOUNDARY_TEMPLATES[theme])
     return texts
 
 
@@ -579,6 +616,29 @@ def generate_synthetic_dataset(
     _write_json(dataset, output_path)
     logger.info("Dataset sintético salvo em %s (%d registros).", output_path, len(dataset))
     return dataset
+
+
+def get_boundary_rows() -> list[dict[str, Any]]:
+    """Retorna registros de fronteira (hard negatives) para reforçar treino e avaliação."""
+    rows: list[dict[str, Any]] = []
+    for cls, texts in _BOUNDARY_TEMPLATES.items():
+        for i, text in enumerate(texts, 1):
+            fam = infer_template_group(text)
+            rows.append(
+                {
+                    "id": f"syn_boundary_{cls}_{i:03d}",
+                    "persona_id": "boundary_hard_negative",
+                    "macro_tema": cls,
+                    "texto": text,
+                    "modalidade": "texto",
+                    "group_id": fam,
+                    "template_id": fam,
+                    "label_origin": "synthetic_boundary_hard_negative_unreviewed",
+                    "generation_method": "offline_boundary_template",
+                    "taxonomia": "v6",
+                }
+            )
+    return rows
 
 
 def remap_legacy_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:

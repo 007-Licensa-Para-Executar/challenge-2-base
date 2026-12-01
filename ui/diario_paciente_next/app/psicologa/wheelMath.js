@@ -1,12 +1,37 @@
 // Geometria do Sunburst (2 anéis concêntricos) e gradiente polar estilo MIT ImpactBench.
 
 export const MACRO_THEME_META = {
-  autopercepcao: { label: "Autoestima e Identidade", shortLabel: "IDENTIDADE" },
-  vinculos: { label: "Relacionamentos e Família", shortLabel: "VÍNCULOS" },
-  desempenho: { label: "Trabalho, Estudos e Finanças", shortLabel: "DESEMPENHO" },
-  fisico: { label: "Saúde, Sono e Rotina", shortLabel: "SAÚDE" },
-  rupturas: { label: "Perdas, Luto e Rupturas", shortLabel: "RUPTURAS" },
-  outros: { label: "Outros / Indeterminado", shortLabel: "OUTROS" },
+  autopercepcao: {
+    label: "Autoestima e Identidade",
+    shortLabel: "IDENTIDADE",
+    description: "Autoestima, identidade, imagem corporal e sensação de incapacidade ou inadequação.",
+  },
+  vinculos: {
+    label: "Relacionamentos e Família",
+    shortLabel: "VÍNCULOS",
+    description: "Relacionamentos amorosos, amizades, família, términos, traições e separações.",
+  },
+  desempenho: {
+    label: "Trabalho, Estudos e Finanças",
+    shortLabel: "DESEMPENHO",
+    description: "Trabalho, estudos e finanças (cobranças, metas, provas, dívidas).",
+  },
+  fisico: {
+    label: "Saúde, Sono e Rotina",
+    shortLabel: "SAÚDE",
+    description: "Saúde física e mental em sintomas, sono, tratamento médico, dores e sonhos.",
+  },
+  rupturas: {
+    label: "Perdas, Luto e Rupturas",
+    shortLabel: "RUPTURAS",
+    description: "Perdas por morte e luto.",
+  },
+  outros: {
+    label: "Outros / Indeterminado",
+    shortLabel: "OUTROS",
+    description: "Relatos sem tema clínico claro ou relato neutro.",
+  },
+  // Aliases legados (taxonomia antiga de 9 classes)
   familia: {
     label: "Família",
     shortLabel: "FAMÍLIA",
@@ -222,15 +247,12 @@ export function buildSunburstGeometry(wheel, entries = []) {
   // Fallback quando paciente ainda não tem entradas no período
   if (rawMacros.length === 0) {
     const defaultKeys = [
-      "familia",
-      "trabalho",
-      "relacionamentos",
-      "estudos",
-      "saude_sono",
-      "financas",
-      "luto",
-      "autoestima",
-      "outros_indeterminado",
+      "autopercepcao",
+      "vinculos",
+      "desempenho",
+      "fisico",
+      "rupturas",
+      "outros",
     ];
     const step = 360 / defaultKeys.length;
     return {

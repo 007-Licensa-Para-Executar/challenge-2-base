@@ -23,8 +23,8 @@ from sklearn.dummy import DummyClassifier
 from sklearn.metrics import classification_report, f1_score
 from torch import nn
 
-from data.split import stratified_split_dataset
-from data.synthetic_generator import infer_template_group
+from data.split import grouped_kfold_splits, stratified_split_dataset
+from data.synthetic_generator import get_boundary_rows, infer_template_group
 from mlops.tracker import MLFlowTracker
 from models.embedder import PORTUGUESE_STOPWORDS, ClinicalTextEmbedder
 from models.numpy_mlp import NumpyClinicalMLP
@@ -95,15 +95,19 @@ def _metrics(y_true, predictions) -> dict[str, Any]:
     }
 
 
-def _policy(probs: np.ndarray, threshold: float):
+def _policy(probs: np.ndarray, threshold: float, min_margin: float = 0.0):
     preds = probs.argmax(axis=1)
     abstained = probs.max(axis=1) < threshold
+    if min_margin > 0.0 and probs.shape[1] > 1:
+        sorted_probs = np.sort(probs, axis=1)
+        margins = sorted_probs[:, -1] - sorted_probs[:, -2]
+        abstained = abstained | (margins < min_margin)
     preds[abstained] = len(THEME_CLASSES) - 1
     return preds, abstained
 
 
-def _evaluate(probs, labels, threshold):
-    predictions, abstained = _policy(probs, threshold)
+def _evaluate(probs, labels, threshold, min_margin: float = 0.0):
+    predictions, abstained = _policy(probs, threshold, min_margin=min_margin)
     return {
         "threshold_policy": {
             **_metrics(labels, predictions),
@@ -111,6 +115,140 @@ def _evaluate(probs, labels, threshold):
             "determined_coverage": float(1 - abstained.mean()),
         },
         "argmax_only": _metrics(labels, probs.argmax(axis=1)),
+    }
+
+
+def _optimize_abstention(val_probs: np.ndarray, y_val: np.ndarray) -> tuple[float, float]:
+    """Seleciona limiar (>= 0.35) e margem mínima na validação maximizando macro-F1."""
+    best_t, best_margin = 0.45, 0.05
+    best_key = (-1.0, -1.0, -1.0)
+    for t in np.linspace(0.35, 0.70, 36):
+        t_val = round(float(t), 2)
+        for margin in (0.0, 0.05, 0.10, 0.15):
+            res = _evaluate(val_probs, y_val, t_val, min_margin=margin)["threshold_policy"]
+            key = (
+                float(res["macro_f1"]),
+                float(res["accuracy"]),
+                float(res["determined_coverage"]),
+            )
+            if key > best_key:
+                best_key = key
+                best_t, best_margin = t_val, margin
+    return best_t, best_margin
+
+
+def _optimize_threshold(val_probs: np.ndarray, y_val: np.ndarray) -> float:
+    """Compatibilidade: retorna apenas o limiar ótimo com piso 0.35."""
+    return _optimize_abstention(val_probs, y_val)[0]
+
+
+def _run_grouped_kfold(
+    rows: list[dict[str, Any]],
+    labels: list[int],
+    vectorizer: ClinicalTextEmbedder | SBERTEmbedder,
+    embedder_kind: str,
+    n_splits: int,
+    epochs: int,
+    batch_size: int,
+    lr: float,
+    weight_decay: float,
+    dropout_rate: float,
+    hidden_dim1: int,
+    hidden_dim2: int,
+    norm_type: str,
+    label_smoothing: float,
+    class_weight: str,
+    lr_scheduler: str,
+    early_stopping_patience: int,
+    random_state: int,
+) -> dict[str, Any]:
+    """Avalia a variância do MLP em k folds agrupados por família de origem."""
+    folds = grouped_kfold_splits(rows, n_splits=n_splits, random_state=random_state)
+    precomputed = (
+        vectorizer.transform([r["texto"] for r in rows], normalize=True)
+        if embedder_kind == "sbert"
+        else None
+    )
+    fold_metrics: list[dict[str, float]] = []
+    for fold_idx, (tr_rows, va_rows) in enumerate(folds):
+        tr_idx = [r["row_index"] for r in tr_rows]
+        va_idx = [r["row_index"] for r in va_rows]
+        y_tr = np.asarray([labels[i] for i in tr_idx])
+        y_va = np.asarray([labels[i] for i in va_idx])
+        if precomputed is not None:
+            x_tr, x_va = precomputed[tr_idx], precomputed[va_idx]
+        else:
+            fold_vec = ClinicalTextEmbedder(
+                embedding_dim=vectorizer.embedding_dim,
+                max_features=vectorizer.max_features,
+                stop_words=PORTUGUESE_STOPWORDS,
+                random_state=random_state + fold_idx,
+                init_strategy=vectorizer.init_strategy,  # type: ignore[arg-type]
+                use_idf_weighting=True,
+            )
+            fold_vec.fit([rows[i]["texto"] for i in tr_idx])
+            x_tr = fold_vec.transform([rows[i]["texto"] for i in tr_idx], normalize=True)
+            x_va = fold_vec.transform([rows[i]["texto"] for i in va_idx], normalize=True)
+
+        torch.manual_seed(random_state + fold_idx)
+        fold_model = ClinicalThemeMLP(
+            input_dim=x_tr.shape[1],
+            hidden_dim1=hidden_dim1,
+            hidden_dim2=hidden_dim2,
+            num_classes=len(THEME_CLASSES),
+            dropout_rate=dropout_rate,
+            norm_type=norm_type,  # type: ignore[arg-type]
+        )
+        opt = torch.optim.AdamW(fold_model.parameters(), lr=lr, weight_decay=weight_decay)
+        sched = (
+            torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs), eta_min=lr * 0.02)
+            if lr_scheduler == "cosine"
+            else None
+        )
+        w_tensor = None
+        if class_weight == "balanced":
+            counts = np.maximum(np.bincount(y_tr, minlength=len(THEME_CLASSES)).astype(np.float32), 1.0)
+            w_tensor = torch.tensor(len(y_tr) / (len(THEME_CLASSES) * counts), dtype=torch.float32)
+        crit = nn.CrossEntropyLoss(weight=w_tensor, label_smoothing=label_smoothing)
+        x_tr_t, y_tr_t = torch.tensor(x_tr, dtype=torch.float32), torch.tensor(y_tr, dtype=torch.long)
+        x_va_t = torch.tensor(x_va, dtype=torch.float32)
+        dl = torch.utils.data.DataLoader(
+            torch.utils.data.TensorDataset(x_tr_t, y_tr_t),
+            batch_size=batch_size,
+            shuffle=True,
+            generator=torch.Generator().manual_seed(random_state + fold_idx),
+        )
+        best_f1, best_acc, no_imp = -1.0, 0.0, 0
+        for _ in range(epochs):
+            fold_model.train()
+            for bx, by in dl:
+                opt.zero_grad()
+                crit(fold_model(bx), by).backward()
+                torch.nn.utils.clip_grad_norm_(fold_model.parameters(), max_norm=1.0)
+                opt.step()
+            if sched is not None:
+                sched.step()
+            fold_model.eval()
+            with torch.no_grad():
+                probs = torch.softmax(fold_model(x_va_t), dim=1).numpy()
+            m = _metrics(y_va, probs.argmax(axis=1))
+            if m["macro_f1"] > best_f1:
+                best_f1, best_acc, no_imp = float(m["macro_f1"]), float(m["accuracy"]), 0
+            else:
+                no_imp += 1
+            if early_stopping_patience > 0 and no_imp >= early_stopping_patience:
+                break
+        fold_metrics.append({"fold": float(fold_idx + 1), "accuracy": best_acc, "macro_f1": best_f1})
+
+    accs = [m["accuracy"] for m in fold_metrics]
+    f1s = [m["macro_f1"] for m in fold_metrics]
+    return {
+        "n_splits": n_splits,
+        "accuracy_mean": float(np.mean(accs)),
+        "accuracy_std": float(np.std(accs)),
+        "macro_f1_mean": float(np.mean(f1s)),
+        "macro_f1_std": float(np.std(f1s)),
+        "fold_metrics": fold_metrics,
     }
 
 
@@ -127,7 +265,9 @@ def train_theme_classifier(
     tracking_uri: str | None = None,
     groups: list[str] | None = None,
     record_ids: list[str] | None = None,
-    threshold: float = 0.45,
+    threshold: float | None = None,
+    min_margin: float | None = None,
+    cv_folds: int = 0,
     numpy_lr: float = 0.25,
     max_features: int = 3000,
     init_strategy: str = "svd",
@@ -153,8 +293,13 @@ def train_theme_classifier(
         raise ValueError("Nonempty aligned data and positive epochs/batch_size required")
     if groups is not None and len(groups) != n or record_ids is not None and len(record_ids) != n:
         raise ValueError("Group and record IDs must align with texts")
-    if not 0 <= threshold <= 1 or lr <= 0 or numpy_lr <= 0:
-        raise ValueError("Invalid threshold or learning rate")
+    if (
+        (threshold is not None and not 0 <= threshold <= 1)
+        or (min_margin is not None and not 0 <= min_margin <= 1)
+        or lr <= 0
+        or numpy_lr <= 0
+    ):
+        raise ValueError("Invalid threshold, min_margin, or learning rate")
     if (
         not 0 <= dropout_rate < 1
         or hidden_dim1 < 1
@@ -407,7 +552,24 @@ def train_theme_classifier(
         with torch.no_grad():
             val_uncalibrated_probs = torch.softmax(val_raw_logits, dim=1).numpy()
             val_calibrated_probs = model.predict_proba(x_val_t, apply_temperature=True).numpy()
-        val_eval = _evaluate(val_calibrated_probs, y_val, threshold)
+        if threshold is None or min_margin is None:
+            opt_t, opt_m = _optimize_abstention(val_calibrated_probs, y_val)
+            selected_threshold = opt_t if threshold is None else float(threshold)
+            selected_margin = opt_m if min_margin is None else float(min_margin)
+        else:
+            selected_threshold = float(threshold)
+            selected_margin = float(min_margin)
+        with torch.no_grad():
+            model.optimal_threshold.copy_(torch.tensor([selected_threshold]))
+            model.min_margin.copy_(torch.tensor([selected_margin]))
+        manifest["threshold"] = selected_threshold
+        manifest["min_margin"] = selected_margin
+        tracker.log_params(
+            {"optimal_threshold": selected_threshold, "min_margin": selected_margin}
+        )
+        val_eval = _evaluate(
+            val_calibrated_probs, y_val, selected_threshold, min_margin=selected_margin
+        )
         val_ece_uncalibrated = compute_ece(val_uncalibrated_probs, y_val)
         val_ece_calibrated = compute_ece(val_calibrated_probs, y_val)
         val_th_report = val_eval["threshold_policy"]["classification_report"]
@@ -421,11 +583,45 @@ def train_theme_classifier(
         ece_uncalibrated = compute_ece(uncalibrated_test_probs, y_test)
         ece_calibrated = compute_ece(torch_probs, y_test)
 
+        cv_summary = (
+            _run_grouped_kfold(
+                rows=rows,
+                labels=labels,
+                vectorizer=vectorizer,
+                embedder_kind=embedder,
+                n_splits=cv_folds,
+                epochs=epochs,
+                batch_size=batch_size,
+                lr=lr,
+                weight_decay=weight_decay,
+                dropout_rate=dropout_rate,
+                hidden_dim1=hidden_dim1,
+                hidden_dim2=hidden_dim2,
+                norm_type=norm_type,
+                label_smoothing=label_smoothing,
+                class_weight=class_weight,
+                lr_scheduler=lr_scheduler,
+                early_stopping_patience=early_stopping_patience,
+                random_state=random_state,
+            )
+            if cv_folds >= 2
+            else None
+        )
+
         comparison = {
             "reference_status": manifest["reference_status"],
-            "torch": _evaluate(torch_probs, y_test, threshold),
+            "optimal_threshold": selected_threshold,
+            "min_margin": selected_margin,
+            "torch": _evaluate(
+                torch_probs, y_test, selected_threshold, min_margin=selected_margin
+            ),
             "torch_validation": val_eval,
-            "numpy": _evaluate(numpy_model.predict_proba(x_test), y_test, threshold),
+            "numpy": _evaluate(
+                numpy_model.predict_proba(x_test),
+                y_test,
+                selected_threshold,
+                min_margin=selected_margin,
+            ),
             "majority_baseline": _metrics(y_test, baseline.predict(x_test)),
             "calibration": {
                 "temperature": optimal_temp,
@@ -434,6 +630,7 @@ def train_theme_classifier(
                 "ece_before": ece_uncalibrated,
                 "ece_after": ece_calibrated,
             },
+            **({"cv_summary": cv_summary} if cv_summary is not None else {}),
         }
         operational = comparison["torch"]["threshold_policy"]
         final = comparison["torch"]["argmax_only"]
@@ -466,7 +663,10 @@ def train_theme_classifier(
             }
         )
         tracker.log_confusion_matrix(
-            y_test, _policy(torch_probs, threshold)[0], THEME_CLASSES, dist
+            y_test,
+            _policy(torch_probs, selected_threshold, min_margin=selected_margin)[0],
+            THEME_CLASSES,
+            dist,
         )
         tracker.log_metrics(
             {"best_val_macro_f1": best_scores[0], "best_numpy_val_macro_f1": best_scores[1]}
@@ -508,8 +708,11 @@ def train_theme_classifier(
             "val_threshold_macro_f1": val_eval["threshold_policy"]["macro_f1"],
             "val_threshold_acc": val_eval["threshold_policy"]["accuracy"],
             "val_ece_calibrated": val_ece_calibrated,
+            "optimal_threshold": selected_threshold,
+            "min_margin": selected_margin,
             "temperature": optimal_temp,
             "ece_calibrated": ece_calibrated,
+            **({"cv_summary": cv_summary} if cv_summary is not None else {}),
             "model_path": str(dist / "best_theme_mlp.pt"),
             "vectorizer_path": str(dist / "theme_embedder.joblib"),
             "comparison": comparison,
@@ -530,7 +733,10 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=0.005)
     parser.add_argument("--weight-decay", type=float, default=1e-3)
     parser.add_argument("--numpy-lr", type=float, default=0.25)
-    parser.add_argument("--threshold", type=float, default=0.45)
+    parser.add_argument("--threshold", type=float, default=None)
+    parser.add_argument("--min-margin", type=float, default=None)
+    parser.add_argument("--cv-folds", type=int, default=5)
+    parser.add_argument("--no-boundary", action="store_true")
     parser.add_argument("--max-features", type=int, default=3000)
     parser.add_argument("--init-strategy", default="svd", choices=["gaussian", "svd"])
     parser.add_argument("--embedder", default="sbert", choices=["clinical", "sbert"])
@@ -557,6 +763,9 @@ def main() -> None:
     parser.add_argument("--experiment-name", default="Theme_MLP_Preliminary")
     args = parser.parse_args()
     rows = load_dataset_rows(args.data_path)
+    if not args.no_boundary:
+        seen_ids = {r["id"] for r in rows}
+        rows.extend(r for r in get_boundary_rows() if r["id"] not in seen_ids)
     result = train_theme_classifier(
         [r["texto"] for r in rows],
         [THEME_TO_IDX[r["macro_tema"]] for r in rows],
@@ -566,6 +775,8 @@ def main() -> None:
         weight_decay=args.weight_decay,
         numpy_lr=args.numpy_lr,
         threshold=args.threshold,
+        min_margin=args.min_margin,
+        cv_folds=args.cv_folds,
         max_features=args.max_features,
         init_strategy=args.init_strategy,
         embedder=args.embedder,

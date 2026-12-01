@@ -51,6 +51,8 @@ def service(tmp_path):
 
 
 def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, capsys):
+    from uuid import UUID
+
     operator = PrivacyClient(tmp_path / "identity.token", service)
     client = PrivacyClient(tmp_path / "analysis.token", service)
     patient = operator.request("POST", "/v1/identity/patients", {
@@ -63,6 +65,7 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     with pytest.raises(PrivacyError, match="privacy_http_401"):
         operator.protect(patient_id=patient, text=NAME)
     text = f"Minha avó {NAME} recebeu a mensagem em pessoa@example.invalid."
+    legacy_id = "ana_1863164789832"
     time_args = ["--at", "2026-11-18T12:00:00Z"]
     flags = ["--privacy", "--privacy-dir", str(tmp_path), "--privacy-url", service,
              "--patient-id", patient]
@@ -99,21 +102,25 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
 
     monkeypatch.setattr(httpx.Client, "post", ollama_post)
     monkeypatch.setattr(cli, "classify_record", classify)
-    assert cli.main(["ingest", "--synthetic", "--classify", "--subtopics", "--record-id", "demo1",
+    assert cli.main(["ingest", "--synthetic", "--classify", "--subtopics", "--record-id", legacy_id,
                      "--text", text, "--title", NAME, *time_args, *flags]) == 0
     saved = json.loads(capsys.readouterr().out)
+    assert UUID(saved["record_id"]).version == 5
+    assert "ana" not in saved["record_id"]
     assert len(agent1_calls) == 1
     assert saved["agent1"]["patient_id"] == patient
     span = saved["agent1"]["subtemas"][0]["evidencias"][0]
     assert saved["treated_text"][span["start_char"]:span["end_char"]] == span["quote_text"]
-    assert cli.main(["ingest", "--synthetic", "--classify", "--record-id", "demo1",
+    assert cli.main(["ingest", "--synthetic", "--classify", "--record-id", legacy_id,
                      "--text", text, "--title", NAME, *time_args, *flags]) == 0
-    assert json.loads(capsys.readouterr().out)["representation_id"] == saved["representation_id"]
+    retried = json.loads(capsys.readouterr().out)
+    assert retried["representation_id"] == saved["representation_id"]
+    assert retried["record_id"] == saved["record_id"]
     assert len(received) == 1
     assert NAME not in received[0] and "example.invalid" not in received[0]
     assert "[PERSON_" in received[0] and "[EMAIL]" in received[0]
     assert NAME not in saved["source_title"]
-    assert operator.request("GET", path + "/records/demo1") == {"text": text, "title": NAME}
+    assert operator.request("GET", path + f"/records/{saved['record_id']}") == {"text": text, "title": NAME}
 
     class Generator:
         def __init__(self, **_):
@@ -133,6 +140,8 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     reply = json.loads(capsys.readouterr().out)
     assert NAME not in json.dumps(reply, ensure_ascii=False)
     assert reply["status"] == "ok"
+    assert reply["evidence"][0]["record_id"] == saved["record_id"]
+    assert legacy_id not in json.dumps(reply)
     assert all(NAME.encode() not in p.read_bytes() for p in tmp_path.glob("*.sqlite3"))
     assert text.encode() not in (tmp_path / "vault.sqlite3").read_bytes()
 

@@ -18,7 +18,7 @@ from .contracts import DiaryRecord, Query
 from .ingestion import classify_record
 from .integration import IntegratedStore
 from .model import OllamaGenerator
-from .privacy_flow import map_patient, protect_diary, protect_query
+from .privacy_flow import map_patient, opaque_record_id, protect_diary, protect_query
 from .retriever import RetrievalError, Retriever
 from .service import CopilotService
 from .storage import DiaryStore, DuplicateRecordError
@@ -34,6 +34,16 @@ def _classify(record, args):
     if not args.classify:
         return record
     return classify_record(record, model_path=args.model_path, vectorizer_path=args.vectorizer_path)
+
+
+def _protect_for_storage(record, client, directory, store):
+    patient_id = map_patient(record.patient_id, directory)
+    public_id = opaque_record_id(record.record_id, patient_id)
+    if public_id != record.record_id:
+        existing = store.list_records(Query(patient_id=patient_id, question="listar"))
+        if not any(item.record_id == record.record_id for item in existing):
+            record = record.model_copy(update={"record_id": public_id})
+    return protect_diary(record, client, directory)
 
 
 def _matching_record(store, record):
@@ -147,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
             if len({record.record_id for record in records}) != len(records):
                 raise ValueError("Identificadores duplicados no arquivo de importação")
             if privacy:
-                records = [protect_diary(record, privacy, directory) for record in records]
+                records = [_protect_for_storage(record, privacy, directory, store) for record in records]
             saved, skipped, errors = 0, 0, 0
             for record in records:
                 if _matching_record(store, record) is not None:
@@ -186,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
                 fields["record_id"] = args.record_id
             record = DiaryRecord.model_validate(fields)
             if privacy:
-                record = protect_diary(record, privacy, directory)
+                record = _protect_for_storage(record, privacy, directory, store)
             previous = _matching_record(store, record) if privacy else None
             record = previous if previous is not None else _classify(record, args)
             if previous is None:

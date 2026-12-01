@@ -134,6 +134,20 @@ capacidade, `404` para paciente ou diário ausente, `409` para conflito,
 usa timeout de 10 segundos e recusa uma resposta incompatível com o paciente
 ou o diário solicitado. Esses erros interrompem a operação.
 
+## Identificadores de registros
+
+O painel web usa UUID aleatório para cada diário. A importação e a ingestão CLI
+em modo protegido convertem chaves legadas, como `ana_1863164789832`, em
+UUIDs estáveis por paciente antes de gravar. O identificador devolvido pela CLI
+é o que o Copiloto usa nas citações e o operador usa na consulta ao cofre.
+A mesma importação pode ser repetida com segurança. Registros gravados em bases
+antigas conservam suas referências. Para demonstrar só IDs opacos, use uma base
+de demonstração recém-preparada.
+
+O endpoint de pseudonimização mantém o identificador enviado pelo cliente para
+correlação e idempotência. Os clientes integrados fornecem o ID opaco. O cofre
+cifra nomes e relatos originais e usa uma chave derivada para indexar o registro.
+
 ## Armazenamento e acesso
 
 O serviço detecta CPF, telefone e e-mail por regras e usa Presidio com spaCy

@@ -261,3 +261,50 @@ def test_invalid_segment_configuration_rejected(predictor):
         predictor.destrinchar_diario("desempenho", min_segment_chars=0)
     with pytest.raises(ValueError, match="segment_threshold"):
         predictor.destrinchar_diario("desempenho", segment_threshold=2)
+
+
+def test_short_clinical_segments_kept_by_default_and_multi_theme_resolved(predictor):
+    # "desempenho." (11 chars) and "vinculos." (9 chars) would be dropped with old default=15.
+    text = "desempenho. vinculos."
+    result = predictor.destrinchar_diario(text)
+    assert len(result.segments) == 2
+    assert [s.theme for s in result.segments] == ["desempenho", "vinculos"]
+    assert result.composition_percentages is not None
+    assert sum(result.composition_percentages.values()) == pytest.approx(100, abs=0.1)
+
+
+def test_multi_theme_global_abstention_resolves_from_confident_segments(predictor):
+    # Mixed unknown + clear segments: if global abstains, segments still resolve global_theme.
+    text = "desempenho. vinculos vinculos. palavras desconhecidas."
+    result = predictor.destrinchar_diario(text, threshold=0.99, segment_threshold=0.50)
+    assert result.global_theme == "vinculos"
+    assert result.global_abstention_reason is None
+
+
+def test_destrinchar_ignores_non_textual_input_and_segments(predictor):
+    only_nums = predictor.destrinchar_diario("1234567890")
+    assert only_nums.segments == []
+    assert only_nums.analyzed_chars == 0
+    assert only_nums.global_abstention_reason == "non_textual_input"
+
+    mixed = predictor.destrinchar_diario("desempenho desempenho. 1234567890.")
+    assert len(mixed.segments) == 1
+    assert mixed.segments[0].theme == "desempenho"
+    assert mixed.topic_weights["desempenho"] == pytest.approx(100.0)
+
+
+def test_margin_based_abstention_triggers_low_margin_fallback(predictor):
+    # "desempenho vinculos" creates a near-tie between two clinical classes.
+    res = predictor.predict_text("desempenho vinculos", threshold=0.20, min_margin=0.25)
+    assert res.is_fallback
+    assert res.primary_theme == "outros"
+    assert res.abstention_reason == "low_margin"
+
+
+def test_conjunction_splitting_separates_multi_theme_long_sentence(predictor):
+    text = "desempenho desempenho desempenho e vinculos vinculos vinculos"
+    breakdown = predictor.destrinchar_diario(text, threshold=0.35, segment_threshold=0.35)
+    assert len(breakdown.segments) == 2
+    assert [s.theme for s in breakdown.segments] == ["desempenho", "vinculos"]
+    for seg in breakdown.segments:
+        assert text[seg.start_char : seg.end_char] == seg.quote

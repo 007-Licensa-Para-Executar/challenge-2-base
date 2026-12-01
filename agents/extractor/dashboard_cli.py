@@ -30,7 +30,7 @@ from agents.extractor.contracts import (
 )
 from agents.extractor.service import Agent1Service, analyze_polarity, validate_polarity
 from agents.extractor.wheel import SubtopicWheelTracker
-from data.taxonomy import CLASSES, LEGACY_TO_NEW
+from data.taxonomy import SAFEGUARD_CLASS, remap_legacy_label
 
 _PT_POSITIVE = {
     "feliz", "alegre", "alegria", "bem", "calmo", "calma", "tranquilo", "tranquila",
@@ -53,68 +53,44 @@ _PT_RISK = {
 }
 
 _THEME_SUBTOPIC_RULES: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {
-    "trabalho": [
-        ("Sobrecarga e prazos", "Menções a excesso de demandas, pressão por metas ou prazos.", ("prazo", "meta", "chefe", "cobranca", "cobrança", "hora extra", "sobrecarga", "reuniao", "reunião")),
-        ("Esgotamento profissional", "Sinais de cansaço extremo ou desgaste ligado à rotina laboral.", ("exaust", "burnout", "esgot", "cansad", "cansac", "trabalho")),
-        ("Reconhecimento e carreira", "Reflexões sobre crescimento, feedback ou realizações no trabalho.", ("elogio", "promoc", "promov", "salario", "salário", "carreira", "projeto", "conquista")),
-    ],
-    "familia": [
-        ("Conflito e tensão familiar", "Atritos, cobranças ou discussões no convívio familiar.", ("briga", "discuss", "pai", "mae", "mãe", "irmao", "irmão", "filho", "casa", "cobranca")),
-        ("Saudade e vínculo afetivo", "Relatos de apoio, acolhimento ou saudade entre familiares.", ("saudade", "abraco", "abraço", "apoio", "familia", "família", "junto", "carinho")),
-    ],
-    "relacionamentos": [
-        ("Impulsos e conflito interpessoal", "Reações de raiva, frustração intensa ou conflito com outra pessoa.", ("raiva", "explodir", "briga", "ciume", "ciúme", "termino", "término", "distanci", "irritad")),
-        ("Afeto e reciprocidade", "Vivências de alegria, conexão, amizade ou cuidado mútuo.", ("feliz", "amor", "namor", "amigo", "amiga", "carinho", "acolh", "junto", "convers")),
-    ],
-    "estudos": [
-        ("Ansiedade com provas e notas", "Preocupação, medo ou desgaste ligados a exames e entregas acadêmicas.", ("prova", "exame", "nota", "faculdade", "escola", "tcc", "reprovar", "estudar", "materia", "matéria")),
-        ("Progresso e aprendizado", "Senso de evolução, foco ou conclusão de tarefas acadêmicas.", ("aprendi", "passei", "consegui", "estudo", "livro", "aula", "pesquisa")),
-    ],
-    "saude_sono": [
-        ("Insônia e privação de sono", "Dificuldade para dormir, despertares ou cansaço ao acordar.", ("insonia", "insônia", "dormir", "sono", "madrugada", "pesadelo", "acord")),
-        ("Sintomas físicos e fadiga", "Mal-estar corporal, aperto no peito, dores ou falta de energia.", ("peito", "dor", "cabeca", "cabeça", "corpo", "cans", "remedio", "remédio", "medico", "médico", "terapia")),
-    ],
-    "financas": [
-        ("Preocupação financeira", "Insegurança com contas, dívidas, orçamento ou renda.", ("divida", "dívida", "boleto", "conta", "dinheiro", "pagar", "aluguel", "gasto", "caro")),
-        ("Organização e estabilidade", "Planejamento financeiro ou alívio em relação a gastos.", ("economi", "poup", "renda", "comprei", "salario", "salário")),
-    ],
-    "luto": [
-        ("Luto e dor da perda", "Sofrimento profundo por ausência, perda, choro ou aperto emocional.", ("luto", "perda", "morreu", "falec", "chorei", "choro", "aperto", "saudade", "ausencia", "ausência")),
-        ("Elaboração emocional e sobrecarga", "Abalo intenso frente a frustrações ou dias emocionalmente pesados.", ("pessimo", "péssimo", "triste", "vazio", "pesado", "dificil", "difícil", "nao aguento")),
-    ],
-    "autoestima": [
-        ("Autocrítica e insegurança", "Dúvidas sobre o próprio valor, culpa ou sentimento de incapacidade.", ("culpa", "incapaz", "feio", "inutil", "inútil", "vergonha", "compare", "erro", "fracass")),
+    "autopercepcao": [
+        ("Autocrítica e insegurança", "Dúvidas sobre o próprio valor, culpa ou sentimento de incapacidade.", ("culpa", "incapaz", "feio", "inutil", "inútil", "vergonha", "compare", "erro", "fracass", "fraude")),
+        ("Autoimagem e identidade", "Percepções sobre aparência, postura, identidade e aceitação pessoal.", ("espelho", "imagem", "corpo", "identidade", "insuficien")),
         ("Autoconfiança e autovalorização", "Reconhecimento das próprias conquistas e limites saudáveis.", ("orgulho", "consegui", "capaz", "limites", "merec", "cuidei")),
     ],
-    "outros_indeterminado": [
+    "vinculos": [
+        ("Conflito e tensão familiar", "Atritos, cobranças ou discussões no convívio familiar.", ("briga", "discuss", "pai", "mae", "mãe", "irmao", "irmão", "filho", "casa", "cobranca")),
+        ("Saudade e vínculo afetivo", "Relatos de apoio, acolhimento ou saudade entre familiares.", ("saudade", "abraco", "abraço", "apoio", "familia", "família", "junto", "carinho")),
+        ("Impulsos e conflito interpessoal", "Reações de raiva, ciúme, término ou conflito com outra pessoa.", ("raiva", "explodir", "ciume", "ciúme", "termino", "término", "distanci", "irritad", "traic", "traiç")),
+        ("Afeto e reciprocidade", "Vivências de alegria, conexão, amizade ou cuidado mútuo.", ("feliz", "amor", "namor", "amigo", "amiga", "acolh", "convers")),
+    ],
+    "desempenho": [
+        ("Sobrecarga e prazos", "Menções a excesso de demandas, pressão por metas ou prazos no trabalho.", ("prazo", "meta", "chefe", "cobranca", "cobrança", "hora extra", "sobrecarga", "reuniao", "reunião", "trabalho", "emprego")),
+        ("Ansiedade com provas e notas", "Preocupação, medo ou desgaste ligados a exames e entregas acadêmicas.", ("prova", "exame", "nota", "faculdade", "escola", "tcc", "reprovar", "estudar", "materia", "matéria")),
+        ("Preocupação financeira", "Insegurança com contas, dívidas, orçamento ou renda.", ("divida", "dívida", "boleto", "conta", "dinheiro", "pagar", "aluguel", "gasto", "caro", "salario", "salário")),
+        ("Reconhecimento e progresso", "Senso de evolução, foco, aprendizado ou realização profissional/acadêmica.", ("elogio", "promoc", "promov", "carreira", "projeto", "conquista", "aprendi", "passei", "consegui")),
+    ],
+    "fisico": [
+        ("Insônia e privação de sono", "Dificuldade para dormir, despertares ou cansaço ao acordar.", ("insonia", "insônia", "dormir", "sono", "madrugada", "pesadelo", "acord")),
+        ("Sintomas físicos e fadiga", "Mal-estar corporal, aperto no peito, dores ou falta de energia.", ("peito", "dor", "cabeca", "cabeça", "corpo", "cans", "exaust", "fadiga", "taquicardia", "estomago", "estômago")),
+        ("Cuidado médico e tratamento", "Referências a consultas, medicação, terapia ou hábitos corporais.", ("remedio", "remédio", "medico", "médico", "terapia", "exame", "caminh")),
+    ],
+    "rupturas": [
+        ("Luto e dor da perda", "Sofrimento profundo por ausência, morte, choro ou aperto emocional.", ("luto", "perda", "morreu", "falec", "velorio", "velório", "enterro", "chorei", "choro", "saudade", "ausencia", "ausência")),
+        ("Elaboração emocional da ausência", "Abalo intenso frente a perdas irreparáveis ou memórias afetivas.", ("pessimo", "péssimo", "triste", "vazio", "pesado", "dificil", "difícil", "cicatriz")),
+    ],
+    "outros": [
         ("Vivência cotidiana", "Registro geral de humor, rotina ou percepção do dia.", ()),
     ],
 }
 
-_CANONICAL_TOPIC_RULES = {
-    theme: [
-        rule for legacy, rules in _THEME_SUBTOPIC_RULES.items()
-        if LEGACY_TO_NEW[legacy] == theme
-        for rule in rules
-    ]
-    for theme in CLASSES
-}
-
 _THEME_DEFAULT_SUBTOPIC: dict[str, tuple[str, str]] = {
-    "autopercepcao": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal e confiança."),
-    "vinculos": ("Vínculos e relações", "Experiências interpessoais e reações afetivas relatadas."),
-    "desempenho": ("Demandas e rotina", "Aspectos da rotina de trabalho, estudos ou finanças."),
-    "fisico": ("Saúde, corpo e sono", "Percepções sobre energia, descanso ou sintomas físicos."),
-    "rupturas": ("Vivência de perda", "Percepções e sentimentos relatados em torno de uma perda."),
-    "trabalho": ("Vivências no trabalho", "Aspectos emocionais e rotina profissional relatados no diário."),
-    "familia": ("Convivência familiar", "Dinâmicas, afetos e tensões no ambiente familiar."),
-    "relacionamentos": ("Vínculos e relações", "Experiências interpessoais e reações afetivas com outras pessoas."),
-    "estudos": ("Rotina e desempenho acadêmico", "Demandas de estudo, avaliações e aprendizado."),
-    "saude_sono": ("Saúde, corpo e sono", "Percepções sobre bem-estar físico, energia e descanso."),
-    "financas": ("Questões financeiras", "Impacto do orçamento, gastos ou estabilidade material."),
-    "luto": ("Sofrimento, perda e abatimento", "Momentos de choro, tristeza intensa, perda ou desgaste agudo."),
-    "autoestima": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal, culpa ou confiança."),
-    "outros_indeterminado": ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
+    "autopercepcao": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal, culpa, identidade ou confiança."),
+    "vinculos": ("Vínculos e relações", "Dinâmicas familiares, afetivas, amizades e conflitos interpessoais."),
+    "desempenho": ("Trabalho, estudos e finanças", "Demandas profissionais, acadêmicas, metas ou preocupações financeiras."),
+    "fisico": ("Saúde, corpo e sono", "Percepções sobre bem-estar físico, sintomas, energia e descanso."),
+    "rupturas": ("Perdas e luto", "Elaboração de perdas por morte, saudade intensa e ausência."),
+    "outros": ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
 }
 
 
@@ -122,7 +98,7 @@ def _to_macro_enum(raw_theme: str) -> MacroTema:
     try:
         return MacroTema(raw_theme)
     except ValueError:
-        return MacroTema.OUTROS_INDETERMINADO
+        return MacroTema.OUTROS
 
 
 def _map_emotion_to_sentimento(primary_emotion: str | None, polarity: float) -> Sentimento:
@@ -210,7 +186,11 @@ def _detect_subtopics_structural(
     clauses: list[tuple[str, int, int]],
     audio_segments: list[dict[str, Any]] | None = None,
 ) -> list[SubTemaItem]:
-    rules = _THEME_SUBTOPIC_RULES.get(macro_tema) or _CANONICAL_TOPIC_RULES.get(macro_tema, [])
+    try:
+        canonical_macro = remap_legacy_label(macro_tema)
+    except ValueError:
+        canonical_macro = SAFEGUARD_CLASS
+    rules = _THEME_SUBTOPIC_RULES[canonical_macro]
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
 
     for clause_text, start, end in clauses:
@@ -222,7 +202,7 @@ def _detect_subtopics_structural(
                 break
         if not matched_rule:
             default_title, default_desc = _THEME_DEFAULT_SUBTOPIC.get(
-                macro_tema,
+                canonical_macro,
                 ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
             )
             matched_rule = (default_title, default_desc)
@@ -340,6 +320,9 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         dist = predictor.predict_text(text)
         breakdown = predictor.destrinchar_diario(text)
         macro_str, macro_conf = _resolve_macro_theme(dist)
+        if dist.is_fallback and breakdown.global_theme != SAFEGUARD_CLASS:
+            macro_str = breakdown.global_theme
+            macro_conf = float(breakdown.global_confidence)
 
         agent1_out: Agent1Output | None = None
         analysis_source = "theme_mlp_primary_v1+estrutural"
@@ -395,7 +378,10 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                 "macro_tema": agent1_out.macro_tema_validado.value,
                 "macro_confidence": float(agent1_out.confianca_macro_tema),
                 "theme_percentages": dist.percentages,
-                "theme_is_fallback": bool(dist.is_fallback),
+                "topic_weights": breakdown.topic_weights,
+                "composition_percentages": breakdown.composition_percentages,
+                "coverage_ratio": round(float(breakdown.coverage_ratio), 4),
+                "theme_is_fallback": bool(dist.is_fallback and macro_str == SAFEGUARD_CLASS),
                 "segments": [
                     {
                         "text": seg.quote,

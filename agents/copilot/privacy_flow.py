@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from privacy.client import PrivacyClient, PrivacyError
 
@@ -22,6 +22,17 @@ def map_patient(value: str, directory: Path) -> str:
     if patient.version != 4:
         raise PrivacyError("privacy_patient_not_registered")
     return str(patient)
+
+
+def opaque_record_id(record_id: str, patient_id: str) -> str:
+    """Derive a stable, patient-scoped reference for a legacy import key."""
+    try:
+        existing = UUID(record_id)
+    except ValueError:
+        existing = None
+    if existing is not None and existing.version in (4, 5):
+        return record_id
+    return str(uuid5(UUID(patient_id), record_id))
 
 
 def protect_diary(record: DiaryRecord, client: PrivacyClient, directory: Path) -> DiaryRecord:

@@ -54,6 +54,8 @@ def test_abstained_theme_stays_indeterminate_in_dashboard():
     ("desempenho", "Estou com medo da prova na faculdade.", "Ansiedade com provas e notas"),
     ("vinculos", "Tive uma briga com meu pai.", "Conflito e tensão familiar"),
     ("fisico", "Passei a madrugada com insônia.", "Insônia e privação de sono"),
+    ("desempenho", "Estou com sobrecarga de prazo e cobrança do chefe.", "Sobrecarga e prazos"),
+    ("fisico", "Tive insônia forte na madrugada.", "Insônia e privação de sono"),
 ])
 def test_six_theme_labels_keep_existing_structural_rules(theme, text, expected):
     result = cli._detect_subtopics_structural(theme, cli._split_clauses_with_spans(text))

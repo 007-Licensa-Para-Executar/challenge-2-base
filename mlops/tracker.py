@@ -10,6 +10,7 @@ from types import TracebackType
 from typing import Any, Self
 
 import mlflow
+import mlflow.exceptions
 import mlflow.sklearn
 import numpy as np
 from mlflow.tracking import MlflowClient
@@ -183,16 +184,16 @@ class MLOpsTracker:
         self.tracking_uri = tracking_uri
         self.experiment_name = experiment_name
         mlflow.set_tracking_uri(self.tracking_uri)
+        self.client = MlflowClient(tracking_uri=self.tracking_uri)
         self.artifact_uri = self._ensure_experiment()
         self.active_run: mlflow.ActiveRun | None = None
 
     def _ensure_experiment(self) -> str | None:
         """Cria o experimento com artefatos ao lado do SQLite, se ainda não existir."""
-        client = MlflowClient(tracking_uri=self.tracking_uri)
         artifact_uri = sqlite_artifact_uri(self.tracking_uri)
-        existing = client.get_experiment_by_name(self.experiment_name)
+        existing = self.client.get_experiment_by_name(self.experiment_name)
         if existing is None:
-            client.create_experiment(self.experiment_name, artifact_location=artifact_uri)
+            self.client.create_experiment(self.experiment_name, artifact_location=artifact_uri)
         mlflow.set_experiment(self.experiment_name)
         return artifact_uri
 
@@ -234,17 +235,51 @@ class MLOpsTracker:
         sk_model: Any,
         name: str = "sentiment-mlp",
         registered_model_name: str | None = None,
+        alias: str | None = None,
+        input_example: Any = None,
     ) -> mlflow.models.model.ModelInfo:
-        """Registra o pipeline scikit-learn e, se pedido, publica no Model Registry."""
-        return mlflow.sklearn.log_model(
+        """Registra o pipeline scikit-learn, publica no Model Registry e atribui alias."""
+        model_info = mlflow.sklearn.log_model(
             sk_model=sk_model,
             name=name,
             registered_model_name=registered_model_name,
+            input_example=input_example,
             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_SKOPS,
             skops_trusted_types=[
                 "sklearn.neural_network._stochastic_optimizers.AdamOptimizer",
             ],
         )
+        if registered_model_name and alias:
+            version = getattr(model_info, "registered_model_version", None)
+            if version is None:
+                versions = self.client.search_model_versions(f"name='{registered_model_name}'")
+                if versions:
+                    version = max(versions, key=lambda item: int(item.version)).version
+            if version is not None:
+                self.client.set_registered_model_alias(registered_model_name, alias, str(version))
+                mlflow.set_tag("model_version", str(version))
+                mlflow.set_tag("model_alias", alias)
+        return model_info
+
+    def get_champion_info(
+        self,
+        model_name: str,
+        alias: str = "champion",
+    ) -> dict[str, Any] | None:
+        """Retorna metadados e métricas do modelo atualmente promovido no Registry."""
+        try:
+            mv = self.client.get_model_version_by_alias(model_name, alias)
+        except mlflow.exceptions.MlflowException:
+            return None
+        run = self.client.get_run(mv.run_id)
+        return {
+            "model_name": model_name,
+            "version": str(mv.version),
+            "alias": alias,
+            "run_id": mv.run_id,
+            "val_f1_macro": run.data.metrics.get("val_f1_macro"),
+            "dataset_hash": run.data.params.get("dataset_hash"),
+        }
 
     def end_run(self, status: str = "FINISHED") -> None:
         """Encerra a execução ativa com o status informado."""

@@ -34,6 +34,69 @@ DEFAULT_VECTORIZER_PATH = Path("dist/theme_embedder.joblib")
 LEGACY_VECTORIZER_PATH = Path("dist/tfidf_vectorizer.joblib")
 
 
+_CLAUSE_CONJUNCTION_RE = re.compile(
+    r"(?:,\s+(?:e|mas|por[eé]m|contudo|entretanto|todavia|porque)\s+"
+    r"|\s+(?:mas|por[eé]m|contudo|entretanto|todavia)\s+"
+    r"|\s+e\s+)",
+    re.IGNORECASE,
+)
+
+
+def _split_clause_on_conjunctions(
+    text: str, base_offset: int, min_segment_chars: int
+) -> list[tuple[str, int, int]]:
+    """Divide uma sentença longa por conjunções quando ambos os lados têm substância."""
+    stripped = text.strip()
+    if len(stripped) < max(40, min_segment_chars * 2):
+        leading = len(text) - len(text.lstrip())
+        return [(stripped, base_offset + leading, base_offset + leading + len(stripped))]
+
+    for match in _CLAUSE_CONJUNCTION_RE.finditer(text):
+        left_raw = text[: match.start()]
+        right_raw = text[match.end() :]
+        left = left_raw.strip()
+        right = right_raw.strip()
+        is_bare_e = match.group().strip().lower() == "e" and not match.group().lstrip().startswith(",")
+        min_side = max(min_segment_chars, 18 if is_bare_e else 12)
+        if (
+            len(left) >= min_side
+            and len(right) >= min_side
+            and re.search(r"[A-Za-zÀ-ÿ]", left)
+            and re.search(r"[A-Za-zÀ-ÿ]", right)
+        ):
+            left_lead = len(left_raw) - len(left_raw.lstrip())
+            right_lead = len(right_raw) - len(right_raw.lstrip())
+            return _split_clause_on_conjunctions(
+                left, base_offset + left_lead, min_segment_chars
+            ) + _split_clause_on_conjunctions(
+                right, base_offset + match.end() + right_lead, min_segment_chars
+            )
+
+    leading = len(text) - len(text.lstrip())
+    return [(stripped, base_offset + leading, base_offset + leading + len(stripped))]
+
+
+def _split_text_clauses(full_text: str, min_segment_chars: int) -> list[tuple[str, int, int]]:
+    """Segmenta o texto por pontuação e conjunções em orações longas."""
+    sentence_pattern = re.compile(r"[^.!?\n;]+(?:[.!?\n;]+|$)")
+    spans: list[tuple[str, int, int]] = []
+    for match in sentence_pattern.finditer(full_text):
+        raw_quote = match.group()
+        stripped_quote = raw_quote.strip()
+        if len(stripped_quote) < min_segment_chars or not re.search(
+            r"[A-Za-zÀ-ÿ]", stripped_quote
+        ):
+            continue
+        leading_spaces = len(raw_quote) - len(raw_quote.lstrip())
+        base_offset = match.start() + leading_spaces
+        for clause_text, start_char, end_char in _split_clause_on_conjunctions(
+            stripped_quote, base_offset, min_segment_chars
+        ):
+            if len(clause_text) >= min_segment_chars and re.search(r"[A-Za-zÀ-ÿ]", clause_text):
+                spans.append((clause_text, start_char, end_char))
+    return spans
+
+
 def _infer_score_semantics(model: ClinicalThemeMLP) -> str:
     temp_attr = getattr(model, "temperature", None)
     if temp_attr is not None:
@@ -112,6 +175,7 @@ class DiaryTopicBreakdown:
     global_abstention_reason: str | None
     weight_basis: str = "analyzed_characters"
     theme_score_semantics: str = "uncalibrated_softmax"
+    composition_percentages: dict[str, float] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -194,8 +258,10 @@ class ClinicalThemePredictor:
                 vocab_size=vocab_size,
                 norm_type=norm_type,  # type: ignore[arg-type]
             )
-            # Older checkpoints predate temperature scaling (identity temperature).
+            # Older checkpoints predate temperature scaling / optimal threshold / min margin.
             state_dict.setdefault("temperature", torch.ones(1))
+            state_dict.setdefault("optimal_threshold", torch.tensor([0.50]))
+            state_dict.setdefault("min_margin", torch.zeros(1))
             self.model.load_state_dict(state_dict, strict=True)
             self.model.to(self.device)
 
@@ -203,6 +269,14 @@ class ClinicalThemePredictor:
             raise ValueError("Pesos incompatíveis com a taxonomia atual de seis temas.")
         self.model.eval()
         self.score_semantics = _infer_score_semantics(self.model)
+        th_attr = getattr(self.model, "optimal_threshold", None)
+        self.default_threshold = (
+            round(float(th_attr.detach().cpu().item()), 4) if th_attr is not None else 0.50
+        )
+        margin_attr = getattr(self.model, "min_margin", None)
+        self.default_min_margin = (
+            round(float(margin_attr.detach().cpu().item()), 4) if margin_attr is not None else 0.0
+        )
 
     def _encode_texts(self, cleaned_texts: list[str]) -> np.ndarray:
         if isinstance(self.vectorizer, (ClinicalTextEmbedder, SBERTEmbedder)):
@@ -231,7 +305,9 @@ class ClinicalThemePredictor:
             score_semantics=self.score_semantics,
         )
 
-    def _build_distribution(self, probs_np: np.ndarray, threshold: float) -> TopicDistribution:
+    def _build_distribution(
+        self, probs_np: np.ndarray, threshold: float, min_margin: float = 0.0
+    ) -> TopicDistribution:
         probabilities = {THEME_CLASSES[i]: float(probs_np[i]) for i in range(len(THEME_CLASSES))}
         percentages = {
             THEME_CLASSES[i]: round(float(probs_np[i]) * 100.0, 2)
@@ -241,16 +317,22 @@ class ClinicalThemePredictor:
         max_idx = int(np.argmax(probs_np))
         max_prob = float(probs_np[max_idx])
         predicted_theme = THEME_CLASSES[max_idx]
+        sorted_probs = np.sort(probs_np)[::-1]
+        margin = float(sorted_probs[0] - sorted_probs[1]) if len(sorted_probs) > 1 else max_prob
 
-        is_fallback = max_prob < threshold
+        below_threshold = max_prob < threshold
+        low_margin = (not below_threshold) and (min_margin > 0.0) and (margin < min_margin)
+        is_fallback = below_threshold or low_margin
         if is_fallback:
             primary_theme = SAFEGUARD_CLASS
             confidence = max_prob
             primary_pct = percentages.get(primary_theme, 0.0)
+            abstention_reason = "below_threshold" if below_threshold else "low_margin"
         else:
             primary_theme = predicted_theme
             confidence = max_prob
             primary_pct = percentages[primary_theme]
+            abstention_reason = None
 
         ranking = sorted(
             [
@@ -278,19 +360,29 @@ class ClinicalThemePredictor:
             top_topics=top_topics,
             is_fallback=is_fallback,
             candidate_theme=predicted_theme,
-            abstention_reason="below_threshold" if is_fallback else None,
+            abstention_reason=abstention_reason,
             score_semantics=self.score_semantics,
         )
 
-    def predict_text(self, text: str, threshold: float = 0.50) -> TopicDistribution:
+    def predict_text(
+        self,
+        text: str,
+        threshold: float | None = None,
+        min_margin: float | None = None,
+    ) -> TopicDistribution:
         """Classifica o diário entre os 6 temas e devolve percentuais (%).
 
         ``confidence`` é o maior score do candidato antes da abstenção.
-        Quando ``confidence < threshold``, a decisão operacional recai em ``outros``.
+        Quando ``confidence < threshold`` ou a margem entre as duas maiores classes
+        for menor que ``min_margin``, a decisão operacional recai em ``outros``.
         Entrada vazia não aciona a rede.
         """
-        if not 0.0 <= threshold <= 1.0:
+        eff_threshold = self.default_threshold if threshold is None else threshold
+        eff_margin = self.default_min_margin if min_margin is None else min_margin
+        if not 0.0 <= eff_threshold <= 1.0:
             raise ValueError("threshold deve estar entre 0 e 1")
+        if not 0.0 <= eff_margin <= 1.0:
+            raise ValueError("min_margin deve estar entre 0 e 1")
         cleaned = text.strip() if isinstance(text, str) else ""
         if not cleaned or not re.search(r"[A-Za-zÀ-ÿ]", cleaned):
             reason = "empty_input" if not cleaned else "non_textual_input"
@@ -302,12 +394,21 @@ class ClinicalThemePredictor:
         with torch.no_grad():
             probs_np = self.model.predict_proba(t_features)[0].cpu().numpy()
 
-        return self._build_distribution(probs_np, threshold=threshold)
+        return self._build_distribution(probs_np, threshold=eff_threshold, min_margin=eff_margin)
 
-    def predict_batch(self, texts: list[str], threshold: float = 0.50) -> list[TopicDistribution]:
+    def predict_batch(
+        self,
+        texts: list[str],
+        threshold: float | None = None,
+        min_margin: float | None = None,
+    ) -> list[TopicDistribution]:
         """Executa a inferência vetorizada em lote para uma lista de relatos."""
-        if not 0.0 <= threshold <= 1.0:
+        eff_threshold = self.default_threshold if threshold is None else threshold
+        eff_margin = self.default_min_margin if min_margin is None else min_margin
+        if not 0.0 <= eff_threshold <= 1.0:
             raise ValueError("threshold deve estar entre 0 e 1")
+        if not 0.0 <= eff_margin <= 1.0:
+            raise ValueError("min_margin deve estar entre 0 e 1")
         if not texts:
             return []
 
@@ -330,30 +431,44 @@ class ClinicalThemePredictor:
             with torch.no_grad():
                 probs_batch = self.model.predict_proba(t_features).cpu().numpy()
             for idx, probs_np in zip(valid_indices, probs_batch, strict=True):
-                results[idx] = self._build_distribution(probs_np, threshold=threshold)
+                results[idx] = self._build_distribution(
+                    probs_np, threshold=eff_threshold, min_margin=eff_margin
+                )
 
         return [r for r in results if r is not None]
 
     def destrinchar_diario(
         self,
         text: str,
-        threshold: float = 0.50,
-        segment_threshold: float = 0.50,
-        min_segment_chars: int = 15,
+        threshold: float | None = None,
+        segment_threshold: float | None = None,
+        min_segment_chars: int = 8,
+        min_margin: float | None = None,
     ) -> DiaryTopicBreakdown:
-        """Classifica sentenças e calcula sua fração dos caracteres analisados.
+        """Classifica sentenças e orações e calcula sua fração dos caracteres analisados.
 
         Segmentos curtos e espaços externos são omitidos da contagem. A cobertura
         explicita essa omissão. Um mesmo segmento recebe somente um tema.
         """
+        eff_threshold = self.default_threshold if threshold is None else threshold
+        eff_seg_threshold = (
+            self.default_threshold if segment_threshold is None else segment_threshold
+        )
+        eff_margin = self.default_min_margin if min_margin is None else min_margin
         if min_segment_chars < 1:
             raise ValueError("min_segment_chars deve ser positivo")
-        if not 0.0 <= segment_threshold <= 1.0:
+        if not 0.0 <= eff_threshold <= 1.0:
+            raise ValueError("threshold deve estar entre 0 e 1")
+        if not 0.0 <= eff_seg_threshold <= 1.0:
             raise ValueError("segment_threshold deve estar entre 0 e 1")
+        if not 0.0 <= eff_margin <= 1.0:
+            raise ValueError("min_margin deve estar entre 0 e 1")
         full_text = text if isinstance(text, str) else ""
-        global_dist = self.predict_text(full_text, threshold=threshold)
+        global_dist = self.predict_text(
+            full_text, threshold=eff_threshold, min_margin=eff_margin
+        )
 
-        if not full_text.strip():
+        if not full_text.strip() or not re.search(r"[A-Za-zÀ-ÿ]", full_text):
             return DiaryTopicBreakdown(
                 text=full_text,
                 global_theme=SAFEGUARD_CLASS,
@@ -370,26 +485,30 @@ class ClinicalThemePredictor:
                 global_candidate_theme=global_dist.candidate_theme,
                 global_abstention_reason=global_dist.abstention_reason,
                 theme_score_semantics=self.score_semantics,
+                composition_percentages=global_dist.percentages,
             )
 
-        sentence_pattern = re.compile(r"[^.!?\n]+(?:[.!?\n]+|$)")
+        seg_spans = _split_text_clauses(full_text, min_segment_chars=min_segment_chars)
+
+        seg_dists = (
+            self.predict_batch(
+                [q for q, _, _ in seg_spans],
+                threshold=eff_seg_threshold,
+                min_margin=eff_margin,
+            )
+            if seg_spans
+            else []
+        )
+
         segments: list[DiaryTopicSegment] = []
         topic_char_counts: dict[str, int] = {theme: 0 for theme in THEME_CLASSES}
+        weighted_prob_sums: dict[str, float] = {theme: 0.0 for theme in THEME_CLASSES}
         total_analyzed_chars = 0
 
-        for match in sentence_pattern.finditer(full_text):
-            raw_quote = match.group()
-            stripped_quote = raw_quote.strip()
-            if len(stripped_quote) < min_segment_chars:
-                continue
-
-            leading_spaces = len(raw_quote) - len(raw_quote.lstrip())
-            start_char = match.start() + leading_spaces
-            end_char = start_char + len(stripped_quote)
-
-            seg_dist = self.predict_text(stripped_quote, threshold=segment_threshold)
+        for (stripped_quote, start_char, end_char), seg_dist in zip(
+            seg_spans, seg_dists, strict=True
+        ):
             seg_theme = seg_dist.primary_theme
-
             segment = DiaryTopicSegment(
                 quote=stripped_quote,
                 start_char=start_char,
@@ -406,6 +525,8 @@ class ClinicalThemePredictor:
 
             seg_len = len(stripped_quote)
             topic_char_counts[seg_theme] = topic_char_counts.get(seg_theme, 0) + seg_len
+            for theme in THEME_CLASSES:
+                weighted_prob_sums[theme] += seg_dist.probabilities.get(theme, 0.0) * seg_len
             total_analyzed_chars += seg_len
 
         if total_analyzed_chars > 0:
@@ -413,8 +534,36 @@ class ClinicalThemePredictor:
                 theme: round((topic_char_counts.get(theme, 0) / total_analyzed_chars) * 100.0, 2)
                 for theme in THEME_CLASSES
             }
+            composition_percentages = {
+                theme: round((weighted_prob_sums.get(theme, 0.0) / total_analyzed_chars) * 100.0, 2)
+                for theme in THEME_CLASSES
+            }
         else:
             topic_weights = {theme: 0.0 for theme in THEME_CLASSES}
+            composition_percentages = dict(global_dist.percentages)
+
+        # Em diários multi-tema, a média global de embeddings pode diluir os temas e causar
+        # abstenção indevida; se houver segmentos clínicos confiantes, preserva o tema dominante.
+        resolved_global_theme = global_dist.primary_theme
+        resolved_global_confidence = global_dist.confidence
+        resolved_abstention_reason = global_dist.abstention_reason
+        if global_dist.is_fallback and segments:
+            clinical_chars: dict[str, int] = {}
+            clinical_conf_sum: dict[str, float] = {}
+            for seg in segments:
+                if not seg.is_fallback and seg.theme != SAFEGUARD_CLASS:
+                    seg_len = len(seg.quote)
+                    clinical_chars[seg.theme] = clinical_chars.get(seg.theme, 0) + seg_len
+                    clinical_conf_sum[seg.theme] = (
+                        clinical_conf_sum.get(seg.theme, 0.0) + seg.confidence * seg_len
+                    )
+            if clinical_chars:
+                best_seg_theme = max(clinical_chars, key=lambda t: clinical_chars[t])
+                resolved_global_theme = best_seg_theme
+                resolved_global_confidence = round(
+                    clinical_conf_sum[best_seg_theme] / clinical_chars[best_seg_theme], 4
+                )
+                resolved_abstention_reason = None
 
         detected = [
             theme
@@ -432,8 +581,8 @@ class ClinicalThemePredictor:
             if weight > 0.0
         ]
         resumo = (
-            f"Tema preponderante global: {global_dist.primary_theme} "
-            f"(score máximo do candidato: {global_dist.confidence:.4f}). "
+            f"Tema preponderante global: {resolved_global_theme} "
+            f"(score máximo do candidato: {resolved_global_confidence:.4f}). "
             "Fração dos caracteres analisados por tema: " + ", ".join(summary_parts)
             if summary_parts
             else "Nenhum segmento atingiu o comprimento mínimo; pesos textuais indisponíveis."
@@ -441,8 +590,8 @@ class ClinicalThemePredictor:
 
         return DiaryTopicBreakdown(
             text=full_text,
-            global_theme=global_dist.primary_theme,
-            global_confidence=global_dist.confidence,
+            global_theme=resolved_global_theme,
+            global_confidence=resolved_global_confidence,
             theme_percentages=global_dist.percentages,
             topic_weights=topic_weights,
             segments=segments,
@@ -453,8 +602,9 @@ class ClinicalThemePredictor:
             omitted_chars=len(full_text) - total_analyzed_chars,
             coverage_ratio=total_analyzed_chars / len(full_text),
             global_candidate_theme=global_dist.candidate_theme,
-            global_abstention_reason=global_dist.abstention_reason,
+            global_abstention_reason=resolved_abstention_reason,
             theme_score_semantics=self.score_semantics,
+            composition_percentages=composition_percentages,
         )
 
 

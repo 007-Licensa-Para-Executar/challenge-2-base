@@ -12,7 +12,7 @@ Quais são as principais queixas de Bruno?
 Procure artigos sobre agentes conversacionais e bem-estar.
 /historico
 Mostre o histórico deste paciente.
-/reprocessar ana_05
-Reprocesse o diário ana_05.
+/reprocessar ID_DO_DIARIO
+Reprocesse o diário ID_DO_DIARIO.
 /limpar
 Limpe a conversa.

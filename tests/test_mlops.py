@@ -8,9 +8,12 @@ import pytest
 from mlflow.tracking import MlflowClient
 
 from mlops.config import MLOpsConfig
+from mlops.continuous import run_continuous_cycle
 from mlops.data import compute_file_sha256, load_dataset
 from mlops.gate import should_promote
+from mlops.monitoring import build_reference_profile, check_drift
 from mlops.pipeline import run_mlops_pipeline
+from mlops.registry import load_champion_model
 from mlops.store import sqlite_artifact_uri
 from mlops.tracker import MLOpsTracker
 from models.baseline import SentimentBaselineClassifier
@@ -214,3 +217,88 @@ def test_same_seed_reproduces_validation_f1(tmp_path: Path):
     assert first["val_f1_macro"] == second["val_f1_macro"]
     assert first["val_accuracy"] == second["val_accuracy"]
     assert first["dataset_hash"] == second["dataset_hash"]
+
+
+def test_should_promote_respects_champion_f1():
+    assert should_promote(0.45, 0.20, 0.25, champion_f1=0.40) is True
+    assert should_promote(0.35, 0.20, 0.25, champion_f1=0.40) is False
+
+
+def test_promoted_model_sets_champion_alias_and_can_be_loaded(tmp_path: Path):
+    config = _pipeline_config(
+        tmp_path,
+        "registry-serving",
+        min_f1_macro=0.0,
+        model_name="mlp-serving-test",
+    )
+    result = run_mlops_pipeline(config)
+    assert result["promoted"] is True
+    assert result["promote_alias"] == "champion"
+
+    loaded = load_champion_model(
+        model_name="mlp-serving-test",
+        tracking_uri=config.tracking_uri,
+        alias="champion",
+    )
+    preds = loaded.predict(["Hoje me senti muito feliz e tranquilo."])
+    probs = loaded.predict_proba(["Hoje me senti muito feliz e tranquilo."])
+    assert len(preds) == 1
+    assert len(probs) == 1
+    assert pytest.approx(sum(probs[0].values()), abs=1e-3) == 1.0
+
+    artifact_dir = tmp_path / "registry-serving-artifacts"
+    assert list(artifact_dir.rglob("reference_profile.json"))
+
+
+def test_drift_detection_flags_oov_and_passes_in_domain():
+    texts = [
+        "Hoje me senti feliz e tranquilo no trabalho",
+        "Acordei animado para conversar com amigos",
+    ]
+    labels = ["alegria", "alegria"]
+    profile = build_reference_profile(texts, labels, ["alegria"])
+
+    clean = check_drift(profile, ["Estou feliz e tranquilo hoje"], oov_threshold=0.5)
+    assert clean["drift_detected"] is False
+
+    drifted = check_drift(
+        profile,
+        ["xyzabc qwertz mnbvcx asdfgh"],
+        oov_threshold=0.4,
+    )
+    assert drifted["drift_detected"] is True
+    assert "high_oov_rate" in drifted["reasons"]
+
+
+def test_continuous_cycle_trains_skips_and_retrains_on_drift(tmp_path: Path):
+    in_domain_texts, _, _ = load_dataset(split="dev")
+    config = _pipeline_config(
+        tmp_path,
+        "continuous-ct",
+        min_f1_macro=0.0,
+        model_name="mlp-ct-test",
+        drift_oov_threshold=0.4,
+        drift_low_conf_threshold=1.0,
+    )
+
+    first = run_continuous_cycle(config)
+    assert first["retrained"] is True
+    assert first["trigger_reasons"] == ["no_champion"]
+    assert first["serving_ready"] is True
+    assert first["champion"] is not None
+
+    second = run_continuous_cycle(
+        config,
+        recent_texts=in_domain_texts[:5],
+    )
+    assert second["retrained"] is False
+    assert second["trigger_reasons"] == []
+    assert second["serving_ready"] is True
+
+    third = run_continuous_cycle(
+        config,
+        recent_texts=["xpto1234 qwerty999 zzzzz888 kkkkk777"],
+    )
+    assert third["retrained"] is True
+    assert "drift_detected" in third["trigger_reasons"]
+    assert third["serving_ready"] is True

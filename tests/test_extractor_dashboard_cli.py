@@ -5,8 +5,32 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import agents.extractor.dashboard_cli as cli
+
+
+def test_abstained_theme_stays_indeterminate_in_dashboard():
+    dist = SimpleNamespace(
+        primary_theme="outros_indeterminado",
+        confidence=0.31,
+        candidate_theme="trabalho",
+        probabilities={"outros_indeterminado": 0.08, "trabalho": 0.31},
+        ranking=[{"tema": "trabalho", "percentual": 31.0}],
+    )
+
+    assert cli._resolve_macro_theme(dist) == ("outros_indeterminado", 0.31)
+
+
+def test_structural_subtopics_support_six_class_taxonomy():
+    clauses = [("Estou com sobrecarga de prazo e cobrança do chefe.", 0, 50)]
+    subs = cli._detect_subtopics_structural("desempenho", clauses)
+    assert subs
+    assert subs[0].nome == "Sobrecarga e prazos"
+
+    clauses_fisico = [("Tive insônia forte na madrugada.", 0, 32)]
+    subs_fisico = cli._detect_subtopics_structural("fisico", clauses_fisico)
+    assert subs_fisico[0].nome == "Insônia e privação de sono"
 
 
 def test_analyze_batch_extracts_neural_themes_and_agent1_subtopics():
@@ -148,6 +172,7 @@ def test_cli_subprocess_json_roundtrip():
             }
         ),
         text=True,
+        encoding="utf-8",
         capture_output=True,
         check=False,
     )
@@ -166,6 +191,7 @@ def test_cli_subprocess_json_roundtrip():
             }
         ),
         text=True,
+        encoding="utf-8",
         capture_output=True,
         check=False,
     )

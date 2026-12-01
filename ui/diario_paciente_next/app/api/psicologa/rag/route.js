@@ -1,26 +1,47 @@
-import { NextResponse } from "next/server";
-import { listarDiarios } from "../../auth/_backend.js";
+import { listarDiarios, obterPacientePorId } from "../../auth/_backend.js";
 import { runDashboardCli } from "../../../lib/dashboardBridge.js";
 import { getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
+import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
+const MAX_QUESTION_LENGTH = 2000;
+
 export async function POST(request) {
-  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true") {
-    return NextResponse.json({ message: "Acesso profissional requerido." }, { status: 403 });
-  }
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
-    const body = await request.json().catch(() => ({}));
-    const patientId = String(body.patientId || "").trim();
-    const question = String(body.question || "").trim();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { message: "Corpo JSON inválido." },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    const patientId = typeof body.patientId === "string" ? body.patientId.trim() : "";
+    const question = typeof body.question === "string" ? body.question.trim() : "";
     const days = body.days || "all";
     const generationMode = body.generationMode === "ollama" ? "ollama" : "extractive";
 
     if (!patientId || !question) {
-      return NextResponse.json(
+      return Response.json(
         { message: "Informe paciente e pergunta para consultar o Copiloto RAG." },
-        { status: 400 },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (question.length > MAX_QUESTION_LENGTH) {
+      return Response.json(
+        { message: `A pergunta deve ter no máximo ${MAX_QUESTION_LENGTH} caracteres.` },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    if (!isDemoPatientId(patientId) && !obterPacientePorId(patientId)) {
+      return Response.json(
+        { message: "Paciente não encontrado." },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
       );
     }
 
@@ -38,7 +59,7 @@ export async function POST(request) {
     }
 
     if (filtered.length === 0) {
-      return NextResponse.json(
+      return Response.json(
         {
           status: "insufficient_evidence",
           patient_id: patientId,
@@ -71,10 +92,10 @@ export async function POST(request) {
       generationMode === "ollama" ? 150000 : 25000,
     );
 
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Erro em POST /api/psicologa/rag:", error);
-    return NextResponse.json(
+    return Response.json(
       { message: "Falha ao consultar o Copiloto RAG.", detail: error.message },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   Send,
   Sprout,
 } from "lucide-react";
+import DiaryEntryCard from "./DiaryEntryCard";
 import VoiceMicButton from "./VoiceMicButton";
 import PatientSelfProfileEditor from "./PatientSelfProfileEditor";
 import {
@@ -118,6 +120,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
   const [aviso, setAviso] = useState(null);
   const [audioAttachment, setAudioAttachment] = useState(null);
   const [audioBusy, setAudioBusy] = useState(false);
+  const [emotionFilter, setEmotionFilter] = useState("todos");
 
   async function handleSalvar(event) {
     event.preventDefault();
@@ -152,7 +155,10 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
         return;
       }
 
-      setRelatos((previous) => [data.entry, ...previous]);
+      if (data?.entry) {
+        setRelatos((previous) => [data.entry, ...previous]);
+      }
+      setEmotionFilter("todos");
       setTexto("");
       setTranscricao("");
       setAudioAttachment(null);
@@ -165,6 +171,21 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
       setSalvando(false);
     }
   }
+
+  const emotionCounts = new Map();
+  relatos.forEach((entry) => {
+    const profile = getEmotionProfile(entry.primary_emotion);
+    emotionCounts.set(profile.id, (emotionCounts.get(profile.id) || 0) + 1);
+  });
+  const emotionFilters = Object.values(EMOTIONS_DIVERTIDAMENTE).filter(
+    (profile) => (emotionCounts.get(profile.id) || 0) > 0,
+  );
+  const activeFilter = emotionFilter === "todos" || emotionCounts.has(emotionFilter)
+    ? emotionFilter
+    : "todos";
+  const filteredRelatos = activeFilter === "todos"
+    ? relatos
+    : relatos.filter((entry) => getEmotionProfile(entry.primary_emotion).id === activeFilter);
 
   const now = new Date();
   const monthDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -432,6 +453,84 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos }) {
             </div>
           </section>
         </div>
+
+        <section
+          className={[styles.card, styles.historyCard].join(" ")}
+          aria-labelledby="history-title"
+          style={{ marginTop: 20 }}
+        >
+          <div className={styles.historyHeading}>
+            <div className={styles.sectionHeader}>
+              <span className={styles.stepNumber}>03</span>
+              <div>
+                <h2 id="history-title">Seus relatos</h2>
+                <p>Acompanhe seus registros com emoção, sub-emoção, tema, sentimento e polaridade.</p>
+              </div>
+            </div>
+            <span className={styles.entryCount}>
+              {filteredRelatos.length} {filteredRelatos.length === 1 ? "relato" : "relatos"}
+            </span>
+          </div>
+
+          <div className={styles.filterRow} role="group" aria-label="Filtrar relatos por emoção">
+            <button
+              type="button"
+              className={styles.filterChip}
+              data-active={activeFilter === "todos"}
+              aria-pressed={activeFilter === "todos"}
+              onClick={() => setEmotionFilter("todos")}
+            >
+              <span>Todas</span>
+              <span>{relatos.length}</span>
+            </button>
+            {emotionFilters.map((profile) => {
+              const count = emotionCounts.get(profile.id) || 0;
+              const isSelected = activeFilter === profile.id;
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  className={styles.filterChip}
+                  data-active={isSelected}
+                  aria-pressed={isSelected}
+                  onClick={() => setEmotionFilter(profile.id)}
+                >
+                  <span
+                    className={styles.filterDot}
+                    style={{ "--emotion-color": profile.corHex }}
+                    aria-hidden="true"
+                  />
+                  <span>{profile.personagem}</span>
+                  <span>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredRelatos.length > 0 ? (
+            <div className={styles.entryList} aria-live="polite">
+              {filteredRelatos.map((entry) => (
+                <DiaryEntryCard key={entry.id} entry={entry} />
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptyState}>
+              <span className={styles.emptySymbol} aria-hidden="true">
+                <BookOpen size={22} />
+              </span>
+              <strong>
+                {relatos.length === 0
+                  ? "Nenhum relato salvo ainda"
+                  : "Nenhum relato com essa emoção"}
+              </strong>
+              <p>
+                {relatos.length === 0
+                  ? "Escreva ou grave seu primeiro relato acima para ver a emoção e o tema analisados."
+                  : "Escolha outro filtro para visualizar seus registros anteriores."}
+              </p>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );

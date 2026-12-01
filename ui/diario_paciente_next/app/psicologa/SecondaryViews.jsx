@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getMacroMeta, getValenceStatus } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
@@ -208,6 +208,26 @@ export function CopilotRagView({ patient, days }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const activePatientIdRef = useRef(patient?.id || "");
+  activePatientIdRef.current = patient?.id || "";
+  const ragRequestIdRef = useRef(0);
+  const ragAbortRef = useRef(null);
+
+  useEffect(() => {
+    ragRequestIdRef.current += 1;
+    ragAbortRef.current?.abort();
+    ragAbortRef.current = null;
+    setQuestion("");
+    setResult(null);
+    setError("");
+    setLoading(false);
+  }, [patient?.id]);
+
+  useEffect(() => {
+    return () => {
+      ragAbortRef.current?.abort();
+    };
+  }, []);
 
   const suggestions = [
     "Quais relatos mencionam estresse ou sobrecarga no trabalho?",
@@ -217,8 +237,15 @@ export function CopilotRagView({ patient, days }) {
   ];
 
   async function submitRag(qText) {
+    const targetPatientId = patient?.id;
     const q = (qText || question).trim();
-    if (!q || !patient?.id) return;
+    if (!q || !targetPatientId) return;
+
+    const requestId = ++ragRequestIdRef.current;
+    ragAbortRef.current?.abort();
+    const controller = new AbortController();
+    ragAbortRef.current = controller;
+
     setQuestion(q);
     setLoading(true);
     setError("");
@@ -226,8 +253,9 @@ export function CopilotRagView({ patient, days }) {
       const res = await fetch("/api/psicologa/rag", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
-          patientId: patient.id,
+          patientId: targetPatientId,
           question: q,
           days,
           generationMode: mode,
@@ -235,11 +263,32 @@ export function CopilotRagView({ patient, days }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Falha ao executar consulta RAG.");
+      if (
+        controller.signal.aborted ||
+        ragRequestIdRef.current !== requestId ||
+        activePatientIdRef.current !== targetPatientId
+      ) {
+        return;
+      }
       setResult(data);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        err?.name === "AbortError" ||
+        ragRequestIdRef.current !== requestId ||
+        activePatientIdRef.current !== targetPatientId
+      ) {
+        return;
+      }
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (
+        !controller.signal.aborted &&
+        ragRequestIdRef.current === requestId &&
+        activePatientIdRef.current === targetPatientId
+      ) {
+        setLoading(false);
+      }
     }
   }
 

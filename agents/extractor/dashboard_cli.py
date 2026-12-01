@@ -10,6 +10,7 @@ import tempfile
 import unicodedata
 from dataclasses import asdict
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -305,16 +306,55 @@ def _resolve_macro_theme(dist: Any) -> tuple[str, float]:
     return str(dist.primary_theme), float(dist.confidence)
 
 
-def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
-    from models.predictor import ClinicalThemePredictor
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_DIST_DIR = _REPO_ROOT / "dist"
+_EMOTION_MODEL_PATH = _DIST_DIR / "emotion_classifier.joblib"
+_THEME_MODEL_PATH = _DIST_DIR / "best_theme_mlp.pt"
+_THEME_EMBEDDER_PATH = _DIST_DIR / "theme_embedder.joblib"
+_LEGACY_VECTORIZER_PATH = _DIST_DIR / "tfidf_vectorizer.joblib"
 
+_EMOTION_PREDICTOR: Any = None
+_THEME_PREDICTOR: Any = None
+
+
+def _get_emotion_predictor() -> Any:
+    global _EMOTION_PREDICTOR
+    if _EMOTION_PREDICTOR is None:
+        from models.emotion_predictor import EmotionDiaryPredictor
+
+        _EMOTION_PREDICTOR = EmotionDiaryPredictor(model_path=_EMOTION_MODEL_PATH)
+    return _EMOTION_PREDICTOR
+
+
+def _get_theme_predictor() -> Any:
+    global _THEME_PREDICTOR
+    if _THEME_PREDICTOR is None:
+        from models.predictor import ClinicalThemePredictor
+
+        vectorizer_path = (
+            _THEME_EMBEDDER_PATH
+            if _THEME_EMBEDDER_PATH.exists()
+            else (
+                _LEGACY_VECTORIZER_PATH
+                if _LEGACY_VECTORIZER_PATH.exists()
+                else _THEME_EMBEDDER_PATH
+            )
+        )
+        _THEME_PREDICTOR = ClinicalThemePredictor(
+            model_path=_THEME_MODEL_PATH,
+            vectorizer_path=vectorizer_path,
+        )
+    return _THEME_PREDICTOR
+
+
+def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
     patient_id = str(payload.get("patient_id") or "PACIENTE")
     entries = payload.get("entries") or []
     use_ollama = bool(payload.get("use_ollama", False))
     requested_model = payload.get("model_name")
     max_subtemas = int(payload.get("max_subtemas") or 24)
 
-    predictor = ClinicalThemePredictor()
+    predictor = _get_theme_predictor()
     settings = Settings()
     selected_ollama_model = (
         _detect_ollama_model(settings.host, requested_model) if use_ollama else None
@@ -466,7 +506,8 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
     safe_pid = re.sub(r"[^A-Za-z0-9_-]", "_", raw_pid)[:80] or "PACIENTE"
     question = str(payload.get("question") or "").strip()
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
-    top_k = max(1, min(8, int(payload.get("top_k") or 4)))
+    raw_top_k = payload.get("top_k")
+    top_k = max(1, min(5, int(4 if raw_top_k in (None, "") else raw_top_k)))
     entries = payload.get("entries") or []
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -510,6 +551,46 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
         return ans.model_dump(mode="json")
 
 
+def _emotion(payload: Any) -> dict[str, Any]:
+    if isinstance(payload, str):
+        text = payload
+    elif isinstance(payload, dict):
+        text = str(payload.get("text") or "")
+    else:
+        raise TypeError("Payload inválido para emotion; esperado objeto com 'text'.")
+    return _get_emotion_predictor().predict(text).to_dict()
+
+
+def _warmup() -> dict[str, Any]:
+    _get_emotion_predictor()
+    theme_predictor = _get_theme_predictor()
+    load_fn = getattr(theme_predictor.vectorizer, "_load", None)
+    if callable(load_fn):
+        load_fn()
+    return {"warm": True}
+
+
+def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
+    if cmd == "ping":
+        return {
+            "pong": True,
+            "warm": _EMOTION_PREDICTOR is not None and _THEME_PREDICTOR is not None,
+        }
+    if cmd == "warmup":
+        return _warmup()
+    if cmd == "emotion":
+        return _emotion(payload)
+    if not isinstance(payload, dict):
+        raise TypeError(f"Payload inválido para '{cmd}'; esperado objeto JSON.")
+    if cmd == "analyze-batch":
+        return _analyze_batch(payload)
+    if cmd == "build-wheel":
+        return _build_wheel(payload)
+    if cmd == "rag-query":
+        return _rag_query(payload)
+    raise ValueError(f"Comando desconhecido: {cmd}")
+
+
 def _json_default(obj: Any) -> Any:
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json")
@@ -517,29 +598,83 @@ def _json_default(obj: Any) -> Any:
         return obj.isoformat()
     if isinstance(obj, UUID):
         return str(obj)
+    if hasattr(obj, "item") and callable(obj.item):
+        return obj.item()
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def _serve() -> int:
+    real_stdout = sys.stdout
+    while True:
+        line = sys.stdin.readline()
+        if line == "":
+            break
+        stripped = line.strip()
+        if not stripped:
+            continue
+
+        req_id: Any = None
+        try:
+            req = json.loads(stripped)
+            if not isinstance(req, dict):
+                raise TypeError("Requisição NDJSON deve ser um objeto JSON.")
+            req_id = req.get("id")
+            cmd = req.get("command")
+            if not isinstance(cmd, str) or not cmd.strip():
+                raise ValueError("Campo 'command' inválido.")
+            payload = req.get("payload")
+            if payload is None:
+                payload = {}
+
+            sys.stdout = sys.stderr
+            try:
+                result = _dispatch(cmd, payload)
+            finally:
+                sys.stdout = real_stdout
+            response: dict[str, Any] = {"id": req_id, "ok": True, "result": result}
+        except Exception as exc:  # noqa: BLE001
+            sys.stdout = real_stdout
+            msg = re.sub(r"\s+", " ", str(exc)).strip()[:500] or type(exc).__name__
+            response = {"id": req_id, "ok": False, "error": msg}
+
+        real_stdout.write(json.dumps(response, ensure_ascii=False, default=_json_default) + "\n")
+        real_stdout.flush()
+    return 0
 
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
 
     cmd = sys.argv[1] if len(sys.argv) > 1 else "analyze-batch"
+    if cmd == "serve":
+        return _serve()
+
     raw_in = sys.stdin.read().strip()
-    payload = json.loads(raw_in) if raw_in else {}
-
-    if cmd == "analyze-batch":
-        result = _analyze_batch(payload)
-    elif cmd == "build-wheel":
-        result = _build_wheel(payload)
-    elif cmd == "rag-query":
-        result = _rag_query(payload)
+    if not raw_in:
+        payload: Any = {}
     else:
-        raise ValueError(f"Comando desconhecido: {cmd}")
+        try:
+            payload = json.loads(raw_in)
+        except json.JSONDecodeError:
+            if cmd == "emotion":
+                payload = {"text": raw_in}
+            else:
+                raise
 
-    sys.stdout.write(json.dumps(result, ensure_ascii=False, default=_json_default))
+    real_stdout = sys.stdout
+    sys.stdout = sys.stderr
+    try:
+        result = _dispatch(cmd, payload)
+    finally:
+        sys.stdout = real_stdout
+
+    real_stdout.write(json.dumps(result, ensure_ascii=False, default=_json_default))
+    real_stdout.flush()
     return 0
 
 

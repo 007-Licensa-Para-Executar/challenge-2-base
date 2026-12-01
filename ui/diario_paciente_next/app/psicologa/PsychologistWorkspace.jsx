@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
 import { CopilotRagView, TimelineAndReportsView } from "./SecondaryViews";
@@ -23,6 +23,8 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
   const [selectedThemeId, setSelectedThemeId] = useState(null);
   const [selectedSubtopicKey, setSelectedSubtopicKey] = useState(null);
   const [selectedOccurrence, setSelectedOccurrence] = useState(null);
+  const detailRequestIdRef = useRef(0);
+  const detailAbortRef = useRef(null);
 
   const loadPatients = useCallback(async () => {
     try {
@@ -40,20 +42,35 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
   const loadPatientDetail = useCallback(
     async (pid, daysVal, valenceVal) => {
       if (!pid) return;
+      const requestId = ++detailRequestIdRef.current;
+      detailAbortRef.current?.abort();
+      const controller = new AbortController();
+      detailAbortRef.current = controller;
       setLoadingDetail(true);
       setErrorMsg("");
       try {
         const params = new URLSearchParams({ days: daysVal, valence: valenceVal });
         const res = await fetch(`/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Falha ao carregar dados do paciente.");
+        if (controller.signal.aborted || detailRequestIdRef.current !== requestId) return;
         setPatientData(data);
       } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.name === "AbortError" ||
+          detailRequestIdRef.current !== requestId
+        ) {
+          return;
+        }
         setErrorMsg(err.message);
       } finally {
-        setLoadingDetail(false);
+        if (!controller.signal.aborted && detailRequestIdRef.current === requestId) {
+          setLoadingDetail(false);
+        }
       }
     },
     [],
@@ -79,6 +96,9 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
     setSelectedSubtopicKey(null);
     setSelectedOccurrence(null);
     void loadPatientDetail(selectedPatientId, days, valenceFilter);
+    return () => {
+      detailAbortRef.current?.abort();
+    };
   }, [selectedPatientId, days, valenceFilter, loadPatientDetail]);
 
   const geometry = useMemo(() => {

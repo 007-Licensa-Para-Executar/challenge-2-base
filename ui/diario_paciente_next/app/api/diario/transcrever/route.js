@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { obterPacienteLogado } from "../../auth/_backend";
+import { obterPacienteLogado } from "../../auth/_backend.js";
+import { runPythonOneShot } from "../../../lib/pythonRuntime.js";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
@@ -22,62 +22,38 @@ const EXTENSION_MIMES = Object.fromEntries(
   Object.entries(MIME_EXTENSIONS).map(([mime, extension]) => [extension, mime]),
 );
 
-function runTranscriber(pythonExec, rootDir, audioPath) {
-  return new Promise((resolve) => {
-    let child;
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      resolve(result);
-    };
-    const timeout = setTimeout(() => {
-      child?.kill();
-      finish({ ok: false, timedOut: true });
-    }, 180_000);
+async function runTranscriber(audioPath) {
+  const { code, stdout, stderr, timedOut, error } = await runPythonOneShot(
+    "models.audio_transcribe_cli",
+    ["--file", audioPath],
+    { timeoutMs: 180_000 },
+  );
 
-    try {
-      child = spawn(pythonExec, ["-m", "models.audio_transcribe_cli", "--file", audioPath], {
-        cwd: rootDir,
-        env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
-      });
-      child.stdout.setEncoding("utf-8");
-      child.stderr.setEncoding("utf-8");
-      child.stdout.on("data", (chunk) => { stdout += chunk; });
-      child.stderr.on("data", (chunk) => { stderr += chunk; });
-      child.on("error", () => finish({ ok: false }));
-      child.on("close", (code) => {
-        if (code !== 0 || !stdout.trim()) {
-          console.error("Falha na transcrição local:", stderr.trim());
-          return finish({ ok: false });
-        }
-        try {
-          const result = JSON.parse(stdout.trim());
-          if (result.status === "empty") {
-            return finish({ ok: false, empty: true, message: result.message });
-          }
-          if (result.status !== "ok" || !String(result.text || "").trim()) {
-            console.error("Modelo de transcrição indisponível:", result.message || stderr.trim());
-            return finish({ ok: false });
-          }
-          finish({ ok: true, result });
-        } catch {
-          finish({ ok: false });
-        }
-      });
-    } catch {
-      finish({ ok: false });
+  if (timedOut) return { ok: false, timedOut: true };
+  if (error || code !== 0 || !stdout.trim()) {
+    console.error("Falha na transcrição local:", stderr.trim() || error?.message || "");
+    return { ok: false };
+  }
+
+  try {
+    const result = JSON.parse(stdout.trim());
+    if (result.status === "empty") {
+      return { ok: false, empty: true, message: result.message };
     }
-  });
+    if (result.status !== "ok" || !String(result.text || "").trim()) {
+      console.error("Modelo de transcrição indisponível:", result.message || stderr.trim());
+      return { ok: false };
+    }
+    return { ok: true, result };
+  } catch {
+    return { ok: false };
+  }
 }
 
 export async function POST(request) {
   const paciente = obterPacienteLogado(request);
   if (!paciente) {
-    return NextResponse.json(
+    return Response.json(
       { message: "Acesso não autorizado. Faça login para continuar." },
       { status: 401 },
     );
@@ -94,10 +70,10 @@ export async function POST(request) {
       const formData = await request.formData();
       const file = formData.get("audio") || formData.get("file");
       if (!file || typeof file === "string") {
-        return NextResponse.json({ message: "Nenhum arquivo de áudio foi enviado." }, { status: 400 });
+        return Response.json({ message: "Nenhum arquivo de áudio foi enviado." }, { status: 400 });
       }
       if (file.size > MAX_AUDIO_BYTES) {
-        return NextResponse.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
+        return Response.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
       }
 
       fileName = path.basename(file.name || fileName);
@@ -107,47 +83,42 @@ export async function POST(request) {
       }
       audioBuffer = Buffer.from(await file.arrayBuffer());
     } else {
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return Response.json({ message: "Corpo JSON inválido." }, { status: 400 });
+      }
       const encoded = typeof body.audioBase64 === "string" ? body.audioBase64 : "";
       if (encoded.length > Math.ceil(MAX_AUDIO_BYTES * 1.4)) {
-        return NextResponse.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
+        return Response.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
       }
       fileName = path.basename(String(body.fileName || fileName));
-      const dataUrl = encoded.match(/^data:(audio\/[\w.+-]+);base64,/i);
+      const dataUrl = encoded.match(/^data:(audio\/[\w.+-]+)(?:;[^;,]+)*;base64,/i);
       mimeType = (dataUrl?.[1] || "").toLowerCase();
       if (!MIME_EXTENSIONS[mimeType]) {
         mimeType = EXTENSION_MIMES[path.extname(fileName).toLowerCase()] || "";
       }
-      audioBuffer = Buffer.from(encoded.replace(/^data:audio\/[^;]+;base64,/i, ""), "base64");
+      audioBuffer = Buffer.from(encoded.replace(/^data:audio\/[\w.+-]+(?:;[^;,]+)*;base64,/i, ""), "base64");
     }
 
     if (!mimeType) {
-      return NextResponse.json(
+      return Response.json(
         { message: "Formato de áudio não compatível. Grave novamente pelo diário." },
         { status: 415 },
       );
     }
     if (!audioBuffer?.length) {
-      return NextResponse.json({ message: "O áudio gravado está vazio." }, { status: 400 });
+      return Response.json({ message: "O áudio gravado está vazio." }, { status: 400 });
     }
     if (audioBuffer.length > MAX_AUDIO_BYTES) {
-      return NextResponse.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
+      return Response.json({ message: "O arquivo de áudio excede o limite máximo de 25 MB." }, { status: 413 });
     }
 
-    const rootDir = path.resolve(process.cwd(), "..", "..");
-    const windowsPython = path.join(rootDir, ".venv", "Scripts", "python.exe");
-    const unixPython = path.join(rootDir, ".venv", "bin", "python");
-    const pythonExec = fs.existsSync(windowsPython)
-      ? windowsPython
-      : fs.existsSync(unixPython)
-        ? unixPython
-        : "python";
     tempFilePath = path.join(os.tmpdir(), `diary-audio-${randomUUID()}${MIME_EXTENSIONS[mimeType]}`);
     fs.writeFileSync(tempFilePath, audioBuffer);
 
-    const transcription = await runTranscriber(pythonExec, rootDir, tempFilePath);
+    const transcription = await runTranscriber(tempFilePath);
     if (!transcription.ok) {
-      return NextResponse.json(
+      return Response.json(
         {
           message: transcription.timedOut
             ? "A transcrição demorou demais. Tente novamente com uma gravação mais curta."
@@ -159,7 +130,7 @@ export async function POST(request) {
       );
     }
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       text: transcription.result.text.trim(),
       fileName,
@@ -167,7 +138,7 @@ export async function POST(request) {
       model: transcription.result.model,
     });
   } catch {
-    return NextResponse.json(
+    return Response.json(
       { message: "Falha ao processar áudio. Tente gravar novamente." },
       { status: 500 },
     );

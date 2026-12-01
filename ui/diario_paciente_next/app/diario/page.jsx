@@ -4,6 +4,8 @@ import { listarDiarios, obterPacienteLogado } from "../api/auth/_backend";
 import { getPatientProfile } from "../api/auth/_database";
 import DiaryWorkspace from "./DiaryWorkspace";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Meu Diário | Registro de Emoções Divertidamente",
   description: "Espaço de cuidado e reflexão emocional para pacientes.",

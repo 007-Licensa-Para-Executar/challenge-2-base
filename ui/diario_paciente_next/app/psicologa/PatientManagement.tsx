@@ -11,6 +11,7 @@ import PsychologistProfileEditor, {
   getPsychologistInitials,
   type PsychologistProfile,
 } from "./PsychologistProfileEditor";
+import { getMacroMeta } from "./wheelMath";
 import type {
   PatientHistoryItem,
   PortalPatient,
@@ -96,6 +97,107 @@ function toPortalPatient(record: PortalPatientRecord): PortalPatient {
   };
 }
 
+interface ApiPatientReport {
+  id: string;
+  patientId?: string;
+  fileName: string;
+  fileSize?: number;
+  mimeType?: string;
+  notes?: string;
+  uploadedAt: string;
+  status?: string;
+  progress?: number;
+}
+
+interface ApiPatientDiaryEntry {
+  id: string;
+  text?: string;
+  primary_emotion?: string;
+  character?: string;
+  sub_emotion_name?: string;
+  is_risk_emotion?: boolean;
+  created_at?: number;
+  theme_macro?: string | null;
+  polarity_score?: number | null;
+  agent1?: {
+    macro_tema_validado?: string | null;
+    sentimento_predominante?: string | null;
+  } | null;
+}
+
+function toSafeIsoDate(value: unknown): string {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return new Date(parsed).toISOString();
+  }
+  return new Date().toISOString();
+}
+
+function isApiPatientReport(value: unknown): value is ApiPatientReport {
+  if (typeof value !== "object" || value === null) return false;
+  const report = value as Record<string, unknown>;
+  return (
+    typeof report.id === "string" &&
+    typeof report.fileName === "string" &&
+    typeof report.uploadedAt === "string"
+  );
+}
+
+function isApiPatientDiaryEntry(value: unknown): value is ApiPatientDiaryEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  return typeof entry.id === "string";
+}
+
+function mapApiReport(report: ApiPatientReport): UploadedReport {
+  return {
+    id: report.id,
+    fileName: report.fileName,
+    uploadedAt: toSafeIsoDate(report.uploadedAt),
+    status: report.status === "enviando" ? "enviando" : "concluido",
+    progress: typeof report.progress === "number" ? report.progress : 100,
+  };
+}
+
+function buildReportHistoryItem(report: ApiPatientReport): PatientHistoryItem {
+  return {
+    id: `evento-${report.id}`,
+    type: "relatorio",
+    title: report.fileName,
+    description: report.notes?.trim()
+      ? report.notes.trim()
+      : "Relatório pós-consulta enviado.",
+    date: toSafeIsoDate(report.uploadedAt),
+    reportId: report.id,
+  };
+}
+
+function buildDiaryHistoryItem(entry: ApiPatientDiaryEntry): PatientHistoryItem {
+  const emotion = entry.character || entry.primary_emotion || "Registro";
+  const subEmotion = entry.sub_emotion_name ? ` (${entry.sub_emotion_name})` : "";
+  const macroKey = entry.theme_macro || entry.agent1?.macro_tema_validado || null;
+  const macroLabel = macroKey ? getMacroMeta(macroKey).label : "";
+  const title = macroLabel
+    ? `${emotion}${subEmotion} · ${macroLabel}`
+    : `${emotion}${subEmotion}`;
+  const cleanText = String(entry.text || "").trim();
+  const description = cleanText.length > 180
+    ? `${cleanText.slice(0, 180).trimEnd()}…`
+    : cleanText || "Relato registrado no diário.";
+
+  return {
+    id: `diario-${entry.id}`,
+    type: "diario",
+    title,
+    description,
+    date: toSafeIsoDate(entry.created_at),
+  };
+}
+
 // A lista vem do mesmo banco que recebe os cadastros do portal.
 export default function PatientManagement({ initialSection }: { initialSection?: string }) {
   const [patients, setPatients] = useState<PortalPatient[]>([]);
@@ -106,11 +208,21 @@ export default function PatientManagement({ initialSection }: { initialSection?:
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [detailLoadingPatientId, setDetailLoadingPatientId] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [uploadingPatientId, setUploadingPatientId] = useState("");
+  const [removingReportIds, setRemovingReportIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<SectionId>(
     initialSection && sectionIds.has(initialSection) ? (initialSection as SectionId) : "gestao",
   );
-  const uploadTimers = useRef<Map<string, number>>(new Map());
+  const activePatientIdRef = useRef("");
+  const detailRequestIdRef = useRef(0);
+  const addedReportsDuringLoadRef = useRef<Map<string, ApiPatientReport[]>>(new Map());
+  const removedReportIdsDuringLoadRef = useRef<Map<string, Set<string>>>(new Map());
   const selectedPatient = patients.find((patient) => patient.id === selectedPatientId) ?? null;
+  const selectedIsDemo = selectedPatient?.isDemo === true;
+  activePatientIdRef.current = selectedPatientId;
 
   useEffect(() => {
     setActiveSection(
@@ -138,11 +250,121 @@ export default function PatientManagement({ initialSection }: { initialSection?:
   }, []);
 
   useEffect(() => {
+    setDetailError("");
+    setReportError("");
+
+    if (activeSection !== "gestao" || !selectedPatientId || selectedIsDemo) {
+      setDetailLoadingPatientId("");
+      return;
+    }
+
+    const targetPatientId = selectedPatientId;
+    const requestId = ++detailRequestIdRef.current;
+    const controller = new AbortController();
+    addedReportsDuringLoadRef.current.set(targetPatientId, []);
+    removedReportIdsDuringLoadRef.current.set(targetPatientId, new Set());
+
+    async function loadPatientRecords() {
+      setDetailLoadingPatientId(targetPatientId);
+      try {
+        const response = await fetch(
+          `/api/psicologa/paciente/${encodeURIComponent(targetPatientId)}`,
+          { cache: "no-store", signal: controller.signal },
+        );
+        const payload: unknown = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          const message =
+            typeof payload === "object" &&
+            payload !== null &&
+            "message" in payload &&
+            typeof (payload as { message?: unknown }).message === "string"
+              ? (payload as { message: string }).message
+              : "Não foi possível carregar os registros do paciente.";
+          throw new Error(message);
+        }
+
+        if (
+          controller.signal.aborted ||
+          detailRequestIdRef.current !== requestId ||
+          activePatientIdRef.current !== targetPatientId
+        ) {
+          return;
+        }
+
+        const record =
+          typeof payload === "object" && payload !== null
+            ? (payload as { reports?: unknown; entries?: unknown })
+            : {};
+        const validReports = Array.isArray(record.reports)
+          ? record.reports.filter(isApiPatientReport)
+          : [];
+        const validEntries = Array.isArray(record.entries)
+          ? record.entries.filter(isApiPatientDiaryEntry)
+          : [];
+
+        const addedDuringLoad = addedReportsDuringLoadRef.current.get(targetPatientId) || [];
+        const removedDuringLoad = removedReportIdsDuringLoadRef.current.get(targetPatientId) || new Set<string>();
+        const mergedApiReports = [
+          ...addedDuringLoad.filter((added) => !removedDuringLoad.has(added.id)),
+          ...validReports.filter(
+            (report) =>
+              !removedDuringLoad.has(report.id) &&
+              !addedDuringLoad.some((added) => added.id === report.id),
+          ),
+        ];
+
+        const mappedReports = mergedApiReports.map(mapApiReport);
+        const mappedHistory: PatientHistoryItem[] = [
+          ...mergedApiReports.map(buildReportHistoryItem),
+          ...validEntries.map(buildDiaryHistoryItem),
+        ];
+
+        setPatients((currentPatients) =>
+          currentPatients.map((patient) => {
+            if (patient.id !== targetPatientId) return patient;
+            const pendingTempReports = patient.reports.filter((report) =>
+              report.id.startsWith("temp-relatorio-"),
+            );
+            return {
+              ...patient,
+              reports: [...pendingTempReports, ...mappedReports],
+              history: mappedHistory,
+            };
+          }),
+        );
+        setDetailError("");
+      } catch (error) {
+        if (
+          controller.signal.aborted ||
+          (error instanceof DOMException && error.name === "AbortError") ||
+          detailRequestIdRef.current !== requestId ||
+          activePatientIdRef.current !== targetPatientId
+        ) {
+          return;
+        }
+        setDetailError(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar os registros do paciente.",
+        );
+      } finally {
+        if (
+          !controller.signal.aborted &&
+          detailRequestIdRef.current === requestId &&
+          activePatientIdRef.current === targetPatientId
+        ) {
+          setDetailLoadingPatientId("");
+        }
+      }
+    }
+
+    void loadPatientRecords();
+
     return () => {
-      uploadTimers.current.forEach((timer) => window.clearInterval(timer));
-      uploadTimers.current.clear();
+      controller.abort();
     };
-  }, []);
+  }, [activeSection, selectedPatientId, selectedIsDemo]);
 
   useEffect(() => {
     let isMounted = true;
@@ -225,100 +447,175 @@ export default function PatientManagement({ initialSection }: { initialSection?:
     };
   }, [retryCount]);
 
-  function handleReportUpload(file: File) {
+  async function handleReportUpload(file: File) {
     if (!selectedPatient || selectedPatient.isDemo) return;
 
     const patientId = selectedPatient.id;
-    const reportId = `relatorio-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const tempId = `temp-relatorio-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const uploadedAt = new Date().toISOString();
-    let progress = 0;
 
-    const newReport: UploadedReport = {
-      id: reportId,
+    setReportError("");
+    setUploadingPatientId(patientId);
+
+    const optimisticReport: UploadedReport = {
+      id: tempId,
       fileName: file.name,
       uploadedAt,
       status: "enviando",
-      progress,
+      progress: 50,
     };
 
     setPatients((currentPatients) =>
       currentPatients.map((patient) =>
         patient.id === patientId
-          ? { ...patient, reports: [newReport, ...patient.reports] }
+          ? { ...patient, reports: [optimisticReport, ...patient.reports] }
           : patient,
       ),
     );
 
-    const timer = window.setInterval(() => {
-      progress = Math.min(progress + 20, 100);
+    try {
+      const response = await fetch(
+        `/api/psicologa/paciente/${encodeURIComponent(patientId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "add_report",
+            fileName: file.name,
+            fileSize: file.size,
+            mimeType: file.type || "",
+          }),
+        },
+      );
+
+      const payload: unknown = await response.json().catch(() => ({}));
+      const savedReport =
+        typeof payload === "object" &&
+        payload !== null &&
+        "report" in payload &&
+        isApiPatientReport((payload as { report?: unknown }).report)
+          ? (payload as { report: ApiPatientReport }).report
+          : null;
+
+      if (!response.ok || !savedReport) {
+        const message =
+          typeof payload === "object" &&
+          payload !== null &&
+          "message" in payload &&
+          typeof (payload as { message?: unknown }).message === "string"
+            ? (payload as { message: string }).message
+            : "Não foi possível salvar o relatório.";
+        throw new Error(message);
+      }
+
+      const addedList = addedReportsDuringLoadRef.current.get(patientId) || [];
+      addedReportsDuringLoadRef.current.set(patientId, [savedReport, ...addedList]);
+      const removedSet = removedReportIdsDuringLoadRef.current.get(patientId);
+      removedSet?.delete(savedReport.id);
+
+      const persistedReport = mapApiReport(savedReport);
+      const historyItem = buildReportHistoryItem(savedReport);
+
+      setPatients((currentPatients) =>
+        currentPatients.map((patient) => {
+          if (patient.id !== patientId) return patient;
+          const remainingReports = patient.reports.filter(
+            (report) => report.id !== tempId && report.id !== persistedReport.id,
+          );
+          const remainingHistory = patient.history.filter(
+            (item) => item.id !== historyItem.id && item.reportId !== persistedReport.id,
+          );
+          return {
+            ...patient,
+            reports: [persistedReport, ...remainingReports],
+            history: [historyItem, ...remainingHistory],
+          };
+        }),
+      );
+    } catch (error) {
+      setPatients((currentPatients) =>
+        currentPatients.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                reports: patient.reports.filter((report) => report.id !== tempId),
+              }
+            : patient,
+        ),
+      );
+      if (activePatientIdRef.current === patientId) {
+        setReportError(
+          error instanceof Error ? error.message : "Não foi possível salvar o relatório.",
+        );
+      }
+    } finally {
+      setUploadingPatientId((current) => (current === patientId ? "" : current));
+    }
+  }
+
+  async function handleReportRemove(reportId: string) {
+    if (!selectedPatient || selectedPatient.isDemo) return;
+
+    const patientId = selectedPatient.id;
+    setReportError("");
+    setRemovingReportIds((current) => (current.includes(reportId) ? current : [...current, reportId]));
+
+    try {
+      const response = await fetch(
+        `/api/psicologa/paciente/${encodeURIComponent(patientId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "remove_report",
+            reportId,
+          }),
+        },
+      );
+
+      const payload: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message =
+          typeof payload === "object" &&
+          payload !== null &&
+          "message" in payload &&
+          typeof (payload as { message?: unknown }).message === "string"
+            ? (payload as { message: string }).message
+            : "Não foi possível remover o relatório.";
+        throw new Error(message);
+      }
+
+      const removedSet = removedReportIdsDuringLoadRef.current.get(patientId) || new Set<string>();
+      removedSet.add(reportId);
+      removedReportIdsDuringLoadRef.current.set(patientId, removedSet);
+      const addedList = addedReportsDuringLoadRef.current.get(patientId);
+      if (addedList) {
+        addedReportsDuringLoadRef.current.set(
+          patientId,
+          addedList.filter((report) => report.id !== reportId),
+        );
+      }
 
       setPatients((currentPatients) =>
         currentPatients.map((patient) =>
           patient.id === patientId
             ? {
                 ...patient,
-                reports: patient.reports.map((report) =>
-                  report.id === reportId ? { ...report, progress } : report,
-                ),
+                reports: patient.reports.filter((report) => report.id !== reportId),
+                history: patient.history.filter((item) => item.reportId !== reportId),
               }
             : patient,
         ),
       );
-
-      if (progress === 100) {
-        window.clearInterval(timer);
-        uploadTimers.current.delete(reportId);
-
-        const historyItem: PatientHistoryItem = {
-          id: `evento-${reportId}`,
-          type: "relatorio",
-          title: file.name,
-          description: "Relatório pós-consulta enviado.",
-          date: uploadedAt,
-          reportId,
-        };
-
-        setPatients((currentPatients) =>
-          currentPatients.map((patient) => {
-            if (patient.id !== patientId || !patient.reports.some((report) => report.id === reportId)) {
-              return patient;
-            }
-
-            return {
-              ...patient,
-              reports: patient.reports.map((report) =>
-                report.id === reportId ? { ...report, status: "concluido", progress: 100 } : report,
-              ),
-              history: [historyItem, ...patient.history],
-            };
-          }),
+    } catch (error) {
+      if (activePatientIdRef.current === patientId) {
+        setReportError(
+          error instanceof Error ? error.message : "Não foi possível remover o relatório.",
         );
       }
-    }, 180);
-
-    uploadTimers.current.set(reportId, timer);
-  }
-
-  function handleReportRemove(reportId: string) {
-    const timer = uploadTimers.current.get(reportId);
-    if (timer !== undefined) {
-      window.clearInterval(timer);
-      uploadTimers.current.delete(reportId);
+    } finally {
+      setRemovingReportIds((current) => current.filter((id) => id !== reportId));
     }
-
-    if (!selectedPatient || selectedPatient.isDemo) return;
-
-    setPatients((currentPatients) =>
-      currentPatients.map((patient) =>
-        patient.id === selectedPatient.id
-          ? {
-              ...patient,
-              reports: patient.reports.filter((report) => report.id !== reportId),
-              history: patient.history.filter((item) => item.reportId !== reportId),
-            }
-          : patient,
-      ),
-    );
   }
 
   return (
@@ -411,6 +708,10 @@ export default function PatientManagement({ initialSection }: { initialSection?:
               <ReportUpload
                 key={selectedPatient.id}
                 reports={selectedPatient.reports}
+                isLoading={detailLoadingPatientId === selectedPatient.id}
+                isUploading={uploadingPatientId === selectedPatient.id}
+                removingReportIds={removingReportIds}
+                serverError={reportError || detailError}
                 onUpload={handleReportUpload}
                 onRemove={handleReportRemove}
               />
@@ -428,6 +729,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           </section>
         ) : selectedPatient ? (
           <PsychologistWorkspace
+            key={selectedPatient.id}
             activeNav={activeSection === "explorar" ? "explore" : activeSection === "timeline" ? "timeline" : "rag"}
             selectedPatientId={selectedPatient.id}
           />

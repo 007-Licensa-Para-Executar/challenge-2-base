@@ -100,12 +100,12 @@ export const EMOTIONS_DIVERTIDAMENTE = {
     corHex: "#FB8C00",
     corSecundariaHex: "#FFE0B2",
     corTexto: "#7A4300",
-    descricao: "ReaÃ§Ã£o de impacto ou quebra de expectativa diante do inesperado.",
+    descricao: "Reação de impacto ou quebra de expectativa diante do inesperado.",
     isRiskEmotion: false,
     subSentimentos: [
       { id: "espanto", nome: "Espanto", simbolo: "😮", descricao: "Sobressalto diante de um acontecimento inesperado." },
       { id: "curiosidade", nome: "Curiosidade", simbolo: "🔍", descricao: "Interesse desperto para compreender uma novidade." },
-      { id: "descoberta", nome: "Descoberta", simbolo: "💡", descricao: "Clareza repentina diante de uma nova percepÃ§Ã£o." },
+      { id: "descoberta", nome: "Descoberta", simbolo: "💡", descricao: "Clareza repentina diante de uma nova percepção." },
     ],
   },
 };

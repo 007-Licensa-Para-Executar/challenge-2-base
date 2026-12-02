@@ -24,5 +24,23 @@ export async function runOrchestratorCli(command, payload, timeoutMs = 45000) {
   if (result.code !== 0) {
     throw new Error("Falha no fluxo protegido; nenhum resultado foi inventado.");
   }
-  return JSON.parse(result.stdout.trim());
+  try {
+    return JSON.parse(result.stdout.trim());
+  } catch {
+    throw new Error("O fluxo protegido retornou uma resposta inválida.");
+  }
+}
+
+export async function runIntegration(command, payload) {
+  const result = await runPythonOneShot("agents.copilot.integration_cli", [command], {
+    stdinText: JSON.stringify(payload ?? {}),
+  });
+  if (result.error || result.timedOut || result.code !== 0) {
+    throw new Error("O serviço de integração não concluiu a operação.");
+  }
+  try {
+    return JSON.parse(result.stdout);
+  } catch {
+    throw new Error("O serviço de integração retornou uma resposta inválida.");
+  }
 }

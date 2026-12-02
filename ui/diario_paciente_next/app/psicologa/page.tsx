@@ -1,3 +1,4 @@
+import { integrationEnabled } from "../lib/integrationDemo.js";
 import PatientManagement from "./PatientManagement";
 
 export const metadata = {
@@ -13,5 +14,5 @@ export default async function PsychologistPage({
 }) {
   const section = (await searchParams).secao;
   const initialSection = Array.isArray(section) ? section[0] : section;
-  return <PatientManagement initialSection={initialSection} />;
+  return <PatientManagement initialSection={initialSection} integrated={integrationEnabled()} />;
 }

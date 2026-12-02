@@ -2,32 +2,32 @@
 
 export const MACRO_THEME_META = {
   autopercepcao: {
-    label: "Autopercepção",
-    shortLabel: "AUTOPERCEPÇÃO",
+    label: "Autoestima e Identidade",
+    shortLabel: "IDENTIDADE",
     description: "Autoestima, identidade, imagem corporal e sensação de incapacidade ou inadequação.",
   },
   vinculos: {
-    label: "Vínculos",
+    label: "Relacionamentos e Família",
     shortLabel: "VÍNCULOS",
     description: "Relacionamentos amorosos, amizades, família, términos, traições e separações.",
   },
   desempenho: {
-    label: "Desempenho",
+    label: "Trabalho, Estudos e Finanças",
     shortLabel: "DESEMPENHO",
     description: "Trabalho, estudos e finanças (cobranças, metas, provas, dívidas).",
   },
   fisico: {
-    label: "Físico",
-    shortLabel: "FÍSICO",
+    label: "Saúde, Sono e Rotina",
+    shortLabel: "SAÚDE",
     description: "Saúde física e mental em sintomas, sono, tratamento médico, dores e sonhos.",
   },
   rupturas: {
-    label: "Rupturas",
+    label: "Perdas, Luto e Rupturas",
     shortLabel: "RUPTURAS",
     description: "Perdas por morte e luto.",
   },
   outros: {
-    label: "Outros",
+    label: "Outros / Indeterminado",
     shortLabel: "OUTROS",
     description: "Relatos sem tema clínico claro ou relato neutro.",
   },

@@ -215,6 +215,8 @@ class ClinicalThemePredictor:
                         "Execute 'python -m models.train' para treinar a rede."
                     )
             self.vectorizer = joblib.load(v_path)
+            if isinstance(self.vectorizer, SBERTEmbedder):
+                self.vectorizer.local_files_only = True
 
         if model is not None:
             self.model = model.to(self.device)
@@ -263,6 +265,8 @@ class ClinicalThemePredictor:
             self.model.load_state_dict(state_dict, strict=True)
             self.model.to(self.device)
 
+        if self.model.fc3.out_features != len(THEME_CLASSES):
+            raise ValueError("Pesos incompatíveis com a taxonomia atual de seis temas.")
         self.model.eval()
         self.score_semantics = _infer_score_semantics(self.model)
         th_attr = getattr(self.model, "optimal_threshold", None)

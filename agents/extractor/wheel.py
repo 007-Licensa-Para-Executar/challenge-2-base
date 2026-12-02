@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
-from data.taxonomy import CLASS_LABELS_PT, CLASSES
+from data.taxonomy import CLASS_LABELS_PT, CLASSES, remap_legacy_label
 
 from .contracts import Agent1Output, EvidenceSpan
 
@@ -50,6 +50,7 @@ class SubtopicNode:
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
+        d["evidencias"] = [span.model_dump(mode="json") for span in self.evidencias]
         if self.primeira_mencao:
             d["primeira_mencao"] = self.primeira_mencao.isoformat()
         if self.ultima_mencao:
@@ -162,14 +163,15 @@ class SubtopicWheelTracker:
         na frequência com que o paciente falou sobre cada tema.
         """
         # 1. Agrupa ocorrências de subtemas
-        sub_stats: dict[str, dict[str, Any]] = {}
+        sub_stats: dict[tuple[str, str], dict[str, Any]] = {}
+        legacy_codes = {code for code, _ in self.DEFAULT_MACROTHEMES}
+        used_codes = {entry.macro_tema_validado.value for entry in entries if entry.subtemas}
+        uses_legacy_only = bool(used_codes) and used_codes <= legacy_codes
 
         for entry in entries:
-            macro_val = (
-                entry.macro_tema_validado.value
-                if hasattr(entry.macro_tema_validado, "value")
-                else str(entry.macro_tema_validado)
-            )
+            macro_val = entry.macro_tema_validado.value
+            if not uses_legacy_only:
+                macro_val = remap_legacy_label(macro_val)
             created_at = entry.created_at or datetime.now(UTC)
 
             for sub in entry.subtemas:
@@ -222,10 +224,6 @@ class SubtopicWheelTracker:
             macro_to_subs[stat["macro_tema"]].append(node)
 
         # 4. Constrói os nós do anel interno (usa taxonomia de 6 classes quando aplicável)
-        legacy_codes = {code for code, _ in self.DEFAULT_MACROTHEMES}
-        uses_legacy_only = bool(macro_to_subs) and all(
-            code in legacy_codes and code not in CLASSES for code in macro_to_subs
-        )
         theme_specs = (
             self.DEFAULT_MACROTHEMES
             if uses_legacy_only

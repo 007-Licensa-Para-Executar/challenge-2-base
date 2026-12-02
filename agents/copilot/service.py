@@ -3,9 +3,10 @@
 import logging
 import sqlite3
 from collections import Counter
+from collections.abc import Callable
 from typing import Literal
 
-from .contracts import CopilotAnswer, Evidence, Query
+from .contracts import CopilotAnswer, DiaryRecord, Evidence, Query
 from .guardrails import contains_forbidden_clinical_claim
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,6 +28,8 @@ class CopilotService:
         query: Query,
         generation_mode: Literal["ollama", "extractive"] = "ollama",
         top_k: int = 3,
+        *,
+        select_evidence: Callable[[list[DiaryRecord], int], list[Evidence]] | None = None,
     ) -> CopilotAnswer:
         if generation_mode not in ("ollama", "extractive") or not 1 <= top_k <= 5:
             raise ValueError("Modo ou quantidade de trechos inválidos")
@@ -77,7 +80,10 @@ class CopilotService:
         from .retriever import RetrievalError
 
         try:
-            evidence = self.retriever.search(records, query.question, top_k=top_k)
+            evidence = (
+                select_evidence(records, top_k) if select_evidence
+                else self.retriever.search(records, query.question, top_k=top_k)
+            )
         except RetrievalError as error:
             return failure(error.code)
         if not evidence:
@@ -87,7 +93,15 @@ class CopilotService:
                 **common,
             )
         originals = {r.record_id: r for r in records}
-        if not all(self._valid_evidence(ev, originals, query) for ev in evidence):
+        if not all(
+            self._valid_evidence(
+                ev,
+                originals,
+                query,
+                allow_separate_analysis=select_evidence is not None,
+            )
+            for ev in evidence
+        ):
             return failure("invalid_evidence")
         if generation_mode == "extractive":
             answer = "Trechos recuperados (sem síntese por LLM):\n" + "\n".join(
@@ -109,10 +123,13 @@ class CopilotService:
             return CopilotAnswer(status="ok", answer=answer, evidence=evidence, **common)
         if self.generator is None:
             return failure("generator_unavailable")
-        from .model import GenerationError
+        from .model import GenerationError, OllamaGenerator
 
         try:
-            draft = self.generator.generate(query, evidence)
+            if select_evidence and isinstance(self.generator, OllamaGenerator):
+                draft = self.generator.generate(query, evidence, compact_references=True)
+            else:
+                draft = self.generator.generate(query, evidence)
         except GenerationError as error:
             if error.code == "insufficient_evidence":
                 return CopilotAnswer(
@@ -158,13 +175,26 @@ class CopilotService:
         )
 
     @staticmethod
-    def _valid_evidence(ev: Evidence, records, query: Query) -> bool:
+    def _valid_evidence(
+        ev: Evidence,
+        records,
+        query: Query,
+        *,
+        allow_separate_analysis: bool = False,
+    ) -> bool:
         record = records.get(ev.record_id)
         return bool(
             record is not None
             and ev.patient_id == query.patient_id
-            and ev.entry_id
-            == (record.agent1_output.entry_id if record.agent1_output is not None else None)
+            and (
+                ev.entry_id
+                == (record.agent1_output.entry_id if record.agent1_output is not None else None)
+                or (
+                    allow_separate_analysis
+                    and record.agent1_output is None
+                    and ev.entry_id is not None
+                )
+            )
             and ev.recorded_at == record.recorded_at
             and ev.source_title == record.source_title
             and ev.representation_id == record.representation_id

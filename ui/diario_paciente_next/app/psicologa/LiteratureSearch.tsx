@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import styles from "./patient-management.module.css";
+import styles from "./literature-search.module.css";
+import panelStyles from "./patient-management.module.css";
 
 type Passage = {
   title: string;
@@ -16,19 +17,20 @@ type Passage = {
 
 type Consultation = {
   status: string;
-  evidence_sufficient: boolean;
-  answer_extractive: string;
+  answer?: string;
+  answer_extractive?: string;
   sources: Passage[];
   error_code: string | null;
   limitations: string[];
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  evidence: "Trechos recuperados. Isto não é diagnóstico nem conclusão clínica.",
+  evidence: "Trechos encontrados na literatura autorizada.",
   insufficient_evidence: "Evidência insuficiente na literatura autorizada.",
   empty_corpus: "A base científica não tem texto utilizável.",
   configuration_error: "A base científica não está configurada neste servidor.",
-  error: "Falha operacional. Nenhum trecho foi usado como resposta.",
+  error: "A consulta não pôde ser concluída.",
+  clarification: "Informe o assunto da literatura.",
 };
 
 const ERROR_LABEL: Record<string, string> = {
@@ -39,10 +41,16 @@ const ERROR_LABEL: Record<string, string> = {
 
 function sourceHref(passage: Passage) {
   if (passage.doi) return `https://doi.org/${passage.doi}`;
-  return passage.source_url;
+  if (!passage.source_url) return null;
+  try {
+    const { protocol } = new URL(passage.source_url);
+    return protocol === "https:" || protocol === "http:" ? passage.source_url : null;
+  } catch {
+    return null;
+  }
 }
 
-export default function LiteratureSearch() {
+export default function LiteratureSearch({ integrated }: { integrated: boolean }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -50,6 +58,7 @@ export default function LiteratureSearch() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading || !query.trim()) return;
     setLoading(true);
     setError("");
     setResult(null);
@@ -57,7 +66,7 @@ export default function LiteratureSearch() {
       const response = await fetch("/api/psicologa/literatura", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, top_k: 5 }),
+        body: JSON.stringify(integrated ? { question: query.trim() } : { query: query.trim(), top_k: 5 }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -73,11 +82,11 @@ export default function LiteratureSearch() {
   }
 
   return (
-    <section className={`${styles.card} ${styles.literatureSearch}`} aria-labelledby="literature-search-title">
+    <section className={`${panelStyles.card} ${styles.literatureSearch}`} aria-labelledby="literature-search-title">
       <div>
         <h2 id="literature-search-title">Consulta à literatura científica</h2>
         <p className={styles.literatureNote}>
-          A busca usa somente os artigos autorizados. O relato de um paciente não entra nesta consulta.
+          Consulte artigos autorizados sobre um tema geral. Escreva a pergunta sem dados de pacientes.
         </p>
       </div>
       <form className={styles.literatureForm} onSubmit={onSubmit}>
@@ -97,14 +106,14 @@ export default function LiteratureSearch() {
       {result ? (
         <div>
           <p className={styles.literatureStatus} role="status">
-            {(result.error_code && ERROR_LABEL[result.error_code]) || STATUS_LABEL[result.status] || "Resposta recebida."}
+            {(result.error_code && ERROR_LABEL[result.error_code]) ||
+              (result.status === "error" && result.answer) || STATUS_LABEL[result.status] || result.answer || result.answer_extractive}
           </p>
           {result.limitations?.length ? (
             <ul className={styles.literatureNote}>
               {result.limitations.map((item) => <li key={item}>{item}</li>)}
             </ul>
           ) : null}
-          {result.evidence_sufficient ? <p>{result.answer_extractive}</p> : null}
           {result.sources?.map((source) => {
             const href = sourceHref(source);
             return (
@@ -115,7 +124,7 @@ export default function LiteratureSearch() {
                   {source.year ? `. ${source.year}` : ""}
                   {source.license ? `. ${source.license}` : ""}
                 </span>
-                {href ? <a href={href}>{source.doi || href}</a> : null}
+                {href ? <a href={href} target="_blank" rel="noreferrer">{source.doi || href}</a> : null}
                 <blockquote className={styles.literatureQuote}>{source.quote_text}</blockquote>
               </article>
             );

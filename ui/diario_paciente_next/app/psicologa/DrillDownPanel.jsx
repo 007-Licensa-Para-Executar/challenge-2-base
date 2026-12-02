@@ -35,6 +35,16 @@ function renderHighlightedText(text, span) {
   const full = String(text || "");
   if (!span) return full;
 
+  const characters = Array.from(full);
+  const literal = characters.slice(span.start_char, span.end_char).join("");
+  if (literal === span.quote_text) {
+    return <>
+      {characters.slice(0, span.start_char).join("")}
+      <mark className={styles.literalHighlight}>{literal}</mark>
+      {characters.slice(span.end_char).join("")}
+    </>;
+  }
+
   let start = Number(span.start_char);
   let end = Number(span.end_char);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > full.length) {
@@ -54,7 +64,6 @@ function renderHighlightedText(text, span) {
 }
 
 export default function DrillDownPanel({
-  patient,
   geometry,
   wheel,
   longitudinal,
@@ -62,7 +71,7 @@ export default function DrillDownPanel({
   selectedSubtopicKey,
   selectedOccurrence,
   isDemo,
-  days,
+  onShowEvidence,
   onSelectTheme,
   onSelectSubtopic,
   onSelectOccurrence,
@@ -490,6 +499,14 @@ export default function DrillDownPanel({
               </div>
             )}
 
+            {selectedOccurrence.entry.representation_id && selectedOccurrence.entry.agent1?.entry_id &&
+              selectedOccurrence.primarySpan && (
+              <div className={styles.ragQuickChips}>
+                <button type="button" onClick={() => onShowEvidence(selectedOccurrence)}>
+                  Mostrar trecho selecionado
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

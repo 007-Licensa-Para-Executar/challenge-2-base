@@ -55,3 +55,10 @@ O workflow de integração contínua é [`.github/workflows/ci.yml`](../.github/
 1. [Documentação do MLflow](https://mlflow.org/docs/latest/index.html)
 2. [Documentação do uv](https://docs.astral.sh/uv/)
 3. [GitHub Actions para Python](https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python)
+
+
+O GitHub Actions usa um banco SQLite novo a cada execução. Os artefatos
+publicados registram aquela rodada. A comparação com um champion anterior
+requer reutilizar o mesmo backend MLflow. O monitoramento de drift é
+exercitado pela função Python que recebe `recent_texts`. O workflow atual
+aciona o treino pela disponibilidade do champion e pela versão do dataset.

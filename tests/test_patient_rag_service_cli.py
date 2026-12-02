@@ -132,6 +132,23 @@ def test_evidence_from_another_agent1_entry_is_rejected(store):
     generator.generate.assert_not_called()
 
 
+def test_selected_evidence_can_reference_a_separate_analysis(store):
+    query = Query(patient_id="ana", question="avós")
+    record = store.list_records(query)[0]
+    evidence = Retriever().search([record], query.question)[0].model_copy(
+        update={"entry_id": uuid4()},
+    )
+
+    result = CopilotService(store, Retriever()).answer(
+        query,
+        "extractive",
+        select_evidence=lambda _records, _limit: [evidence],
+    )
+
+    assert result.status == "ok"
+    assert result.evidence[0].entry_id == evidence.entry_id
+
+
 def test_generation_preserves_backend_counts_and_sources(store):
     query = Query(patient_id="ana", question="avós", start_at="2026-11-01T00:00:00Z")
     generator = Mock(model="fake")

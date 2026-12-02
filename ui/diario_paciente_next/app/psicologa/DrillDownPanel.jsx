@@ -114,22 +114,34 @@ export default function DrillDownPanel({
     }
   }
 
-  async function runQuickRag(customQuestion, mode = "extractive") {
+  async function runQuickRag(customQuestion, mode = "extractive", useSelectedEvidence = false) {
     const q = (customQuestion || ragQuestion || "").trim();
     if (!q || !patient?.id) return;
     setRagQuestion(q);
     setRagLoading(true);
     setRagError("");
     try {
+      const body = {
+        patientId: patient.id,
+        question: q,
+        days,
+        generationMode: mode,
+      };
+      if (useSelectedEvidence && selectedOccurrence?.entry.protected) {
+        const span = selectedOccurrence.primarySpan;
+        body.selectedEvidence = {
+          record_id: selectedOccurrence.entry.record_id,
+          entry_id: selectedOccurrence.entry.entry_id,
+          representation_id: selectedOccurrence.entry.representation_id,
+          quote: span.quote_text,
+          start_char: span.start_char,
+          end_char: span.end_char,
+        };
+      }
       const res = await fetch("/api/psicologa/rag", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patientId: patient.id,
-          question: q,
-          days,
-          generationMode: mode,
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Falha ao consultar Copiloto RAG.");
@@ -486,21 +498,32 @@ export default function DrillDownPanel({
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>
-                <span>Texto completo do paciente com trecho literal destacado</span>
+                <span>
+                  {selectedOccurrence.entry.protected
+                    ? "Citação literal do texto tratado"
+                    : "Texto completo do paciente com trecho literal destacado"}
+                </span>
                 <span className={styles.sourceTag}>
                   {selectedOccurrence.entry.analysis_source || "mlp+agent1"}
                 </span>
               </div>
               <p className={styles.fullEntryText}>
-                {renderHighlightedText(
-                  selectedOccurrence.entry.text,
-                  selectedOccurrence.primarySpan,
+                {selectedOccurrence.entry.protected ? (
+                  <mark className={styles.literalHighlight}>
+                    {selectedOccurrence.primarySpan?.quote_text || ""}
+                  </mark>
+                ) : (
+                  renderHighlightedText(
+                    selectedOccurrence.entry.text,
+                    selectedOccurrence.primarySpan,
+                  )
                 )}
               </p>
               {selectedOccurrence.primarySpan && (
                 <p className={styles.spanCoords}>
-                  Span literal verificado: caracteres {selectedOccurrence.primarySpan.start_char}–
-                  {selectedOccurrence.primarySpan.end_char}
+                  {selectedOccurrence.entry.protected
+                    ? `Trecho validado no texto tratado: caracteres [${selectedOccurrence.primarySpan.start_char}, ${selectedOccurrence.primarySpan.end_char}) · Diário ${selectedOccurrence.entry.record_id} · Análise ${selectedOccurrence.entry.entry_id} · Representação ${selectedOccurrence.entry.representation_id}`
+                    : `Span literal verificado: caracteres ${selectedOccurrence.primarySpan.start_char}–${selectedOccurrence.primarySpan.end_char}`}
                 </p>
               )}
             </div>
@@ -525,6 +548,20 @@ export default function DrillDownPanel({
               </div>
 
               <div className={styles.ragQuickChips}>
+                {selectedOccurrence.entry.protected && selectedOccurrence.primarySpan && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runQuickRag(
+                        `Consulte esta evidência: "${selectedOccurrence.primarySpan.quote_text}"`,
+                        "extractive",
+                        true,
+                      )
+                    }
+                  >
+                    Consultar este trecho validado
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => runQuickRag(ragQuestion, "extractive")}
@@ -569,6 +606,11 @@ export default function DrillDownPanel({
                           <blockquote>“{ev.quote}”</blockquote>
                           <small>
                             {formatDateTime(ev.recorded_at)} · score {Number(ev.score).toFixed(2)}
+                            {ev.record_id && ` · Diário ${ev.record_id}`}
+                            {ev.entry_id && ` · Análise ${ev.entry_id}`}
+                            {ev.representation_id && ` · Representação ${ev.representation_id}`}
+                            {Number.isInteger(ev.start_char) && Number.isInteger(ev.end_char) &&
+                              ` · caracteres [${ev.start_char}, ${ev.end_char})`}
                           </small>
                         </li>
                       ))}

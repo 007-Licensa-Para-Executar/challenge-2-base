@@ -33,6 +33,7 @@ export interface PortalPatientRecord {
   age: number | null;
   treatmentDurationMonths: number | null;
   psychiatricTreatment: boolean;
+  isDemo?: boolean;
 }
 
 export interface EditablePatientProfile {
@@ -74,7 +75,8 @@ export interface PortalPatient {
   psychiatricTreatment: boolean;
   initials: string;
   registeredAt: string;
-  source: "portal_cadastro";
+  source: "portal_cadastro" | "sintetico_demo";
+  isDemo: boolean;
   linkStatus: LinkStatus;
   psychologistId: string | null;
   reports: UploadedReport[];

@@ -1812,6 +1812,155 @@
   font-size: 10px;
 }
 
+.protectedAnalysis {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.protectedAnalysisHeader,
+.protectedRecord > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.protectedAnalysisHeader h2,
+.protectedRecord h3 {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.protectedAnalysisHeader > div > p:last-child,
+.protectedRecord header p,
+.protectedSubtopic > p {
+  margin: 5px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.protectedPeriod {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 5px;
+  color: var(--cor-texto-suave);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.protectedPeriod select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.protectedPending {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 12px;
+}
+
+.protectedRecordList {
+  display: grid;
+  gap: 12px;
+}
+
+.protectedRecord {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(49, 92, 80, 0.13);
+  border-radius: 15px;
+  background: #ffffff;
+}
+
+.protectedRecord > header {
+  align-items: center;
+}
+
+.protectedRecord h3 {
+  font-size: 15px;
+  text-transform: capitalize;
+}
+
+.protectedSubtopic {
+  display: grid;
+  gap: 7px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(49, 92, 80, 0.1);
+}
+
+.protectedSubtopic > strong {
+  color: var(--cor-primaria);
+  font-size: 13px;
+}
+
+.protectedSubtopic ul,
+.patientChatCitations {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.protectedSubtopic li,
+.patientChatCitations li {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 11px;
+  background: #f5f8f5;
+}
+
+.protectedSubtopic blockquote,
+.patientChatCitations blockquote {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.protectedEvidenceButton {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cor-primaria);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.protectedEvidenceButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.patientChatStatus {
+  color: var(--cor-texto-suave);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.patientChatCitations small {
+  color: var(--cor-texto-suave);
+  font-size: 9px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* Em tablet, a lista sobe para o topo; em telas estreitas, os cartões viram uma coluna. */
 @media (max-width: 1120px) {
   .workspace {
@@ -2107,6 +2256,14 @@
 
   .patientChatComposer {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 620px) {
+  .protectedAnalysisHeader,
+  .protectedRecord > header {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 

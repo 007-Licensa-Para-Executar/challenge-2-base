@@ -16,8 +16,18 @@ export async function GET(request) {
       ...p,
       isDemo: false,
     }));
-    if (new URL(request.url).searchParams.get("includeDemo") === "true") {
-      patients.push(getDemoPatientSummary());
+    if (
+      process.env.DIARY_INTEGRATION_DEMO === "1" &&
+      new URL(request.url).searchParams.get("includeDemo") === "true"
+    ) {
+      const demo = getDemoPatientSummary();
+      patients.push({
+        ...demo,
+        address: "",
+        age: null,
+        treatmentDurationMonths: null,
+        psychiatricTreatment: false,
+      });
     }
     return Response.json(
       { patients },

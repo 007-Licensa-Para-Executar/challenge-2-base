@@ -6,6 +6,7 @@ import PatientDashboard from "./PatientDashboard";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
 import PatientChatbot from "./PatientChatbot";
+import ProtectedAnalysisPanel from "./ProtectedAnalysisPanel";
 import PatientProfileEditor from "./PatientProfileEditor";
 import ExternalSupervisors from "./ExternalSupervisors";
 import ReportUpload from "./ReportUpload";
@@ -21,6 +22,7 @@ import type {
   ThemeDistribution,
   UploadedReport,
 } from "./types";
+import type { AnalysisPeriod, SelectedEvidence } from "./patientChatService";
 import { DASHBOARD_THEMES } from "./types";
 import styles from "./patient-management.module.css";
 
@@ -56,6 +58,7 @@ function isPortalPatientRecord(value: unknown): value is PortalPatientRecord {
     typeof record.email === "string" &&
     typeof record.createdAt === "string" &&
     !Number.isNaN(Date.parse(record.createdAt)) &&
+    (record.isDemo === undefined || typeof record.isDemo === "boolean") &&
     typeof record.address === "string" &&
     (record.age === null ||
       (typeof record.age === "number" && Number.isSafeInteger(record.age) && record.age >= 0)) &&
@@ -105,7 +108,8 @@ function toPortalPatient(record: PortalPatientRecord): PortalPatient {
     psychiatricTreatment: record.psychiatricTreatment,
     initials: initials.toLocaleUpperCase("pt-BR"),
     registeredAt: record.createdAt,
-    source: "portal_cadastro",
+    source: record.isDemo ? "sintetico_demo" : "portal_cadastro",
+    isDemo: record.isDemo === true,
     linkStatus: "aguardando_vinculo",
     psychologistId: null,
     reports: [],
@@ -126,7 +130,14 @@ export default function PatientManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [analysisPeriod, setAnalysisPeriod] = useState<AnalysisPeriod>("all");
+  const [chatPromptSeed, setChatPromptSeed] = useState<{
+    id: number;
+    question: string;
+    evidence: SelectedEvidence;
+  } | null>(null);
   const uploadTimers = useRef<Map<string, number>>(new Map());
+  const chatPromptSequence = useRef(0);
   const selectedPatient = patients.find((patient) => patient.id === selectedPatientId) ?? null;
   const professionalSummaryFacts = [
     psychologistProfile.age !== null ? `${psychologistProfile.age} anos` : "",
@@ -176,7 +187,7 @@ export default function PatientManagement() {
       if (showLoading) setIsLoading(true);
 
       try {
-        const response = await fetch("/api/psicologa/pacientes", { cache: "no-store" });
+        const response = await fetch("/api/psicologa/pacientes?includeDemo=true", { cache: "no-store" });
         if (!response.ok) throw new Error("Não foi possível carregar os pacientes do portal.");
 
         const payload: unknown = await response.json();
@@ -361,6 +372,21 @@ export default function PatientManagement() {
     );
   }
 
+  function handlePatientSelect(patientId: string) {
+    setSelectedPatientId(patientId);
+    setAnalysisPeriod("all");
+    setChatPromptSeed(null);
+  }
+
+  function handleAskAboutEvidence(question: string, evidence: SelectedEvidence) {
+    chatPromptSequence.current += 1;
+    setChatPromptSeed({
+      id: chatPromptSequence.current,
+      question,
+      evidence,
+    });
+  }
+
   return (
     <div className={styles.workspace}>
       <PatientList
@@ -371,7 +397,7 @@ export default function PatientManagement() {
         loadError={loadError}
         onRetry={() => setRetryCount((count) => count + 1)}
         onSearchChange={setSearchTerm}
-        onSelectPatient={setSelectedPatientId}
+        onSelectPatient={handlePatientSelect}
       />
 
       <main className={styles.mainContent}>
@@ -470,7 +496,11 @@ export default function PatientManagement() {
                       className={`${styles.profileStatus} ${selectedPatient.linkStatus === "vinculado" ? styles.linked : styles.pending}`}
                     >
                       <span className={styles.statusDot} aria-hidden="true" />
-                      {selectedPatient.linkStatus === "vinculado" ? "Vinculado" : "Aguardando vínculo"}
+                      {selectedPatient.isDemo
+                        ? "Demonstração sintética"
+                        : selectedPatient.linkStatus === "vinculado"
+                          ? "Vinculado"
+                          : "Aguardando vínculo"}
                     </span>
                   </div>
                   <p>{selectedPatient.email}</p>
@@ -515,7 +545,17 @@ export default function PatientManagement() {
               </dl>
             </section>
 
-            <PatientDashboard patient={selectedPatient} />
+            {selectedPatient.isDemo ? (
+              <ProtectedAnalysisPanel
+                key={`${selectedPatient.id}-${analysisPeriod}`}
+                patientId={selectedPatient.id}
+                days={analysisPeriod}
+                onDaysChange={setAnalysisPeriod}
+                onAskAboutEvidence={handleAskAboutEvidence}
+              />
+            ) : (
+              <PatientDashboard patient={selectedPatient} />
+            )}
 
             <div className={styles.recordsGrid}>
               <ReportUpload
@@ -530,6 +570,9 @@ export default function PatientManagement() {
               key={selectedPatient.id}
               patientId={selectedPatient.id}
               patientName={selectedPatient.fullName}
+              isDemo={selectedPatient.isDemo}
+              days={analysisPeriod}
+              promptSeed={chatPromptSeed}
             />
           </>
         ) : (

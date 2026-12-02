@@ -12,11 +12,29 @@ export function resolvePythonExecutable() {
   return { pythonExec: "python", rootDir };
 }
 
-export async function runDashboardCli(command, payload, timeoutMs = 45000) {
+export function runDashboardCli(command, payload, timeoutMs = 45000) {
+  return runPythonJsonCli(
+    "agents.extractor.dashboard_cli",
+    [command],
+    payload,
+    timeoutMs,
+  );
+}
+
+export function runOrchestratorCli(command, payload, timeoutMs = 45000) {
+  return runPythonJsonCli(
+    "agents.orchestrator.integration_cli",
+    [command],
+    payload,
+    timeoutMs,
+  );
+}
+
+function runPythonJsonCli(module, args, payload, timeoutMs) {
   const { pythonExec, rootDir } = resolvePythonExecutable();
 
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonExec, ["-m", "agents.extractor.dashboard_cli", command], {
+    const child = spawn(pythonExec, ["-m", module, ...args], {
       cwd: rootDir,
       env: { ...process.env, PYTHONIOENCODING: "utf-8" },
     });
@@ -31,7 +49,7 @@ export async function runDashboardCli(command, payload, timeoutMs = 45000) {
       try {
         child.kill();
       } catch {}
-      reject(new Error(`Timeout ao executar dashboard_cli (${command}) após ${timeoutMs}ms.`));
+      reject(new Error(`Timeout ao executar ${module} após ${timeoutMs}ms.`));
     }, timeoutMs);
 
     child.stdout.on("data", (chunk) => {
@@ -54,13 +72,13 @@ export async function runDashboardCli(command, payload, timeoutMs = 45000) {
       settled = true;
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new Error(stderr.trim() || `dashboard_cli (${command}) retornou código ${code}.`));
+        reject(new Error(stderr.trim() || `${module} retornou código ${code}.`));
         return;
       }
       try {
         resolve(JSON.parse(stdout.trim() || "{}"));
       } catch (err) {
-        reject(new Error(`JSON inválido retornado por dashboard_cli (${command}): ${err.message}`));
+        reject(new Error(`JSON inválido retornado por ${module}: ${err.message}`));
       }
     });
 

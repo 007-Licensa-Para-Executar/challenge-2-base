@@ -179,7 +179,11 @@ export function TimelineAndReportsView({
                       </div>
                       <time>{formatDate(entry.created_at)}</time>
                     </div>
-                    <p className={styles.timelineText}>{entry.text}</p>
+                    <p className={styles.timelineText}>
+                      {entry.protected
+                        ? `Trechos citados no texto tratado: ${entry.text || "Sem citação disponível."}`
+                        : entry.text}
+                    </p>
                     {entry.audio_data && (
                       <audio controls src={entry.audio_data} className={styles.audioPlayer} />
                     )}
@@ -315,6 +319,12 @@ export function CopilotRagView({ patient, days }) {
                       <span>{ev.source_title}</span>
                       <time>{formatDate(ev.recorded_at)}</time>
                       <span>Relevância {Number(ev.score).toFixed(2)}</span>
+                      {ev.record_id && <span>Diário {ev.record_id}</span>}
+                      {ev.entry_id && <span>Análise {ev.entry_id}</span>}
+                      {ev.representation_id && <span>Representação {ev.representation_id}</span>}
+                      {Number.isInteger(ev.start_char) && Number.isInteger(ev.end_char) && (
+                        <span>Caracteres [{ev.start_char}, {ev.end_char})</span>
+                      )}
                     </footer>
                   </article>
                 ))}

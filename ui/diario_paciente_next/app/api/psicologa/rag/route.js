@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
-import { listarDiarios } from "../../auth/_backend.js";
-import { runDashboardCli } from "../../../lib/dashboardBridge.js";
-import { DEMO_PATIENT_ID, getDemoPatientEntries } from "../../../lib/demoPatient.js";
+import { runOrchestratorCli } from "../../../lib/dashboardBridge.js";
+import { DEMO_PATIENT_ID } from "../../../lib/demoPatient.js";
 
 export const runtime = "nodejs";
+const noStore = { "Cache-Control": "no-store" };
 
 export async function POST(request) {
   if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true") {
-    return NextResponse.json({ message: "Acesso profissional requerido." }, { status: 403 });
+    return NextResponse.json(
+      { message: "Acesso profissional requerido." },
+      { status: 403, headers: noStore },
+    );
+  }
+  if (process.env.DIARY_INTEGRATION_DEMO !== "1") {
+    return NextResponse.json(
+      { message: "A consulta protegida está desabilitada fora da demonstração local." },
+      { status: 404, headers: noStore },
+    );
   }
 
   try {
@@ -15,67 +24,64 @@ export async function POST(request) {
     const patientId = String(body.patientId || "").trim();
     const question = String(body.question || "").trim();
     const days = body.days || "all";
-    const generationMode = body.generationMode === "ollama" ? "ollama" : "extractive";
+    const generationMode = body.generationMode || "extractive";
+    const selectedEvidence = body.selectedEvidence;
 
-    if (!patientId || !question) {
+    if (patientId !== DEMO_PATIENT_ID || !question || question.length > 2000) {
       return NextResponse.json(
-        { message: "Informe paciente e pergunta para consultar o Copiloto RAG." },
-        { status: 400 },
+        { message: "Informe a paciente sintética e uma pergunta válida." },
+        { status: 400, headers: noStore },
+      );
+    }
+    if (!["extractive", "ollama"].includes(generationMode)) {
+      return NextResponse.json(
+        { message: "Modo de geração inválido." },
+        { status: 400, headers: noStore },
+      );
+    }
+    if (selectedEvidence !== undefined && (
+      generationMode !== "extractive" ||
+      typeof selectedEvidence !== "object" ||
+      selectedEvidence === null ||
+      Array.isArray(selectedEvidence)
+    )) {
+      return NextResponse.json(
+        { message: "A evidência selecionada não é válida para este modo." },
+        { status: 400, headers: noStore },
+      );
+    }
+    if (!(days === "all" || [7, 14, 30].includes(Number(days)))) {
+      return NextResponse.json(
+        { message: "Período inválido." },
+        { status: 400, headers: noStore },
       );
     }
 
-    const rawEntries =
-      patientId === DEMO_PATIENT_ID ? getDemoPatientEntries() : listarDiarios(patientId);
-
-    let filtered = rawEntries;
-    if (days !== "all") {
-      const daysNum = Number(days);
-      if (Number.isFinite(daysNum) && daysNum > 0) {
-        const cutoff = Date.now() - daysNum * 86400000;
-        filtered = rawEntries.filter((r) => Number(r.created_at) >= cutoff);
-      }
-    }
-
-    if (filtered.length === 0) {
-      return NextResponse.json(
-        {
-          status: "insufficient_evidence",
-          patient_id: patientId,
-          question,
-          answer: "Não há registros no período selecionado para embasar uma resposta.",
-          evidence: [],
-          eligible_records: 0,
-          generation_mode: generationMode,
-          retriever: "bm25",
-        },
-        { headers: { "Cache-Control": "no-store" } },
-      );
-    }
-
-    const result = await runDashboardCli(
-      "rag-query",
+    const numericDays = days === "all" ? "all" : Number(days);
+    const endAt = new Date();
+    const startAt = numericDays === "all"
+      ? null
+      : new Date(endAt.getTime() - numericDays * 86400000);
+    const result = await runOrchestratorCli(
+      "answer",
       {
+        patient_key: "patient_clara",
         patient_id: patientId,
         question,
+        start_at: startAt?.toISOString() ?? null,
+        end_at: endAt.toISOString(),
         generation_mode: generationMode,
-        top_k: 4,
-        entries: filtered.map((r) => ({
-          id: r.id,
-          text: r.text,
-          created_at: r.created_at,
-          input_type: r.input_type || "text",
-          macro_tema: r.theme_macro || null,
-        })),
+        selected_evidence: selectedEvidence,
       },
-      generationMode === "ollama" ? 150000 : 25000,
+      generationMode === "ollama" ? 150000 : 45000,
     );
 
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(result, { headers: noStore });
   } catch (error) {
     console.error("Erro em POST /api/psicologa/rag:", error);
     return NextResponse.json(
-      { message: "Falha ao consultar o Copiloto RAG.", detail: error.message },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
+      { message: "Falha ao consultar a base sintética protegida." },
+      { status: 503, headers: noStore },
     );
   }
 }

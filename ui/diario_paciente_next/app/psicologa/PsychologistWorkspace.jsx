@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
 import { CopilotRagView, TimelineAndReportsView } from "./SecondaryViews";
+import { DEMO_PATIENT_ID } from "../lib/demoPatientConstants.js";
+import { protectedAnalysisToDashboard } from "./protectedWheelData.js";
 import { buildSunburstGeometry } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
@@ -31,6 +33,7 @@ export default function PsychologistWorkspace() {
   const [selectedThemeId, setSelectedThemeId] = useState(null);
   const [selectedSubtopicKey, setSelectedSubtopicKey] = useState(null);
   const [selectedOccurrence, setSelectedOccurrence] = useState(null);
+  const detailRequestRef = useRef(0);
 
   const loadPatients = useCallback(async (selectFallback = true) => {
     try {
@@ -56,22 +59,44 @@ export default function PsychologistWorkspace() {
   }, []);
 
   const loadPatientDetail = useCallback(
-    async (pid, daysVal, valenceVal) => {
+    async (pid, daysVal, valenceVal, signal) => {
       if (!pid) return;
+      const requestId = ++detailRequestRef.current;
       setLoadingDetail(true);
       setErrorMsg("");
       try {
-        const params = new URLSearchParams({ days: daysVal, valence: valenceVal });
-        const res = await fetch(`/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`, {
-          cache: "no-store",
-        });
+        const requestOptions = { cache: "no-store", signal };
+        let res;
+        if (pid === DEMO_PATIENT_ID) {
+          const params = new URLSearchParams({ patientId: pid, days: daysVal });
+          res = await fetch(`/api/psicologa/protected-analysis?${params}`, requestOptions);
+        } else {
+          const params = new URLSearchParams({ days: daysVal, valence: valenceVal });
+          res = await fetch(
+            `/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`,
+            requestOptions,
+          );
+        }
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Falha ao carregar dados do paciente.");
-        setPatientData(data);
+        const dashboardData =
+          pid === DEMO_PATIENT_ID
+            ? protectedAnalysisToDashboard(data, {
+                patientId: pid,
+                days: daysVal,
+                valence: valenceVal,
+              })
+            : data;
+        if (signal?.aborted || requestId !== detailRequestRef.current) return;
+        setPatientData(dashboardData);
       } catch (err) {
+        if (signal?.aborted || requestId !== detailRequestRef.current) return;
+        setPatientData(null);
         setErrorMsg(err.message);
       } finally {
-        setLoadingDetail(false);
+        if (!signal?.aborted && requestId === detailRequestRef.current) {
+          setLoadingDetail(false);
+        }
       }
     },
     [],
@@ -91,11 +116,20 @@ export default function PsychologistWorkspace() {
   }, [loadPatients]);
 
   useEffect(() => {
-    if (!selectedPatientId) return;
+    if (!selectedPatientId) {
+      setPatientData(null);
+      setLoadingDetail(false);
+      return;
+    }
+    const controller = new AbortController();
+    setPatientData(null);
+    setLoadingDetail(true);
+    setErrorMsg("");
     setSelectedThemeId(null);
     setSelectedSubtopicKey(null);
     setSelectedOccurrence(null);
-    void loadPatientDetail(selectedPatientId, days, valenceFilter);
+    void loadPatientDetail(selectedPatientId, days, valenceFilter, controller.signal);
+    return () => controller.abort();
   }, [selectedPatientId, days, valenceFilter, loadPatientDetail]);
 
   const geometry = useMemo(() => {
@@ -277,6 +311,12 @@ export default function PsychologistWorkspace() {
             </select>
           </label>
 
+          {selectedPatientSummary?.isDemo && patientData?.pending > 0 && (
+            <span className={styles.countPill} role="status">
+              {patientData.pending} análise(s) pendente(s)
+            </span>
+          )}
+
           {selectedPatientSummary && !selectedPatientSummary.isDemo && (
             <button
               type="button"
@@ -400,6 +440,19 @@ export default function PsychologistWorkspace() {
                     aria-pressed={isSelected}
                     className={`${styles.patientCard} ${isSelected ? styles.patientCardSelected : ""}`}
                     onClick={() => {
+                      if (p.id === selectedPatientId) {
+                        if (!patientData && !loadingDetail) {
+                          void loadPatientDetail(p.id, days, valenceFilter);
+                        }
+                        setMobilePanel("wheel");
+                        return;
+                      }
+                      setPatientData(null);
+                      setLoadingDetail(true);
+                      setErrorMsg("");
+                      setSelectedThemeId(null);
+                      setSelectedSubtopicKey(null);
+                      setSelectedOccurrence(null);
                       setSelectedPatientId(p.id);
                       setMobilePanel("wheel");
                     }}
@@ -465,6 +518,7 @@ export default function PsychologistWorkspace() {
               }`}
             >
               <DrillDownPanel
+                key={`${selectedPatientId}:${days}:${valenceFilter}`}
                 patient={selectedPatientSummary}
                 geometry={geometry}
                 wheel={patientData?.wheel}
@@ -487,6 +541,7 @@ export default function PsychologistWorkspace() {
         {activeNav === "timeline" && (
           <main className={styles.secondaryMain}>
             <TimelineAndReportsView
+              key={`${selectedPatientId}:${days}`}
               patient={selectedPatientSummary}
               entries={patientData?.entries || []}
               reports={patientData?.reports || []}
@@ -500,7 +555,11 @@ export default function PsychologistWorkspace() {
 
         {activeNav === "rag" && (
           <main className={styles.secondaryMain}>
-            <CopilotRagView patient={selectedPatientSummary} days={days} />
+            <CopilotRagView
+              key={`${selectedPatientId}:${days}`}
+              patient={selectedPatientSummary}
+              days={days}
+            />
           </main>
         )}
       </div>

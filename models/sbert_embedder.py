@@ -34,6 +34,7 @@ class SBERTEmbedder:
         max_seq_length: int | None = None,
         device: str | None = None,
         normalize_default: bool = True,
+        local_files_only: bool = False,
     ) -> None:
         self.model_name = model_name
         self.batch_size = batch_size
@@ -42,8 +43,9 @@ class SBERTEmbedder:
             text_prefix = "query: "
         self.text_prefix = text_prefix or ""
         self.max_seq_length = max_seq_length
-        self.device = device
+        self.device = device or "cpu"
         self.normalize_default = normalize_default
+        self.local_files_only = local_files_only
         self._model: Any = None
         self._embedding_dim: int | None = None
 
@@ -52,20 +54,16 @@ class SBERTEmbedder:
             try:
                 from sentence_transformers import SentenceTransformer
             except ImportError as exc:  # pragma: no cover
-                raise ImportError("sentence-transformers não instalado. Rode: uv sync") from exc
-            try:
-                self._model = SentenceTransformer(
-                    self.model_name, device=self.device, local_files_only=True
-                )
-            except OSError:
-                self._model = SentenceTransformer(self.model_name, device=self.device)
+                raise ImportError("sentence-transformers não instalado. Rode: uv sync --extra rag") from exc
+            self._model = SentenceTransformer(
+                self.model_name, device=self.device or "cpu",
+                local_files_only=getattr(self, "local_files_only", False),
+            )
             if self.max_seq_length:
                 self._model.max_seq_length = self.max_seq_length
-            get_dim = getattr(
-                self._model,
-                "get_embedding_dimension",
-                self._model.get_sentence_embedding_dimension,
-            )
+            get_dim = getattr(self._model, "get_embedding_dimension", None)
+            if get_dim is None:
+                get_dim = self._model.get_sentence_embedding_dimension
             self._embedding_dim = int(get_dim())
         return self._model
 

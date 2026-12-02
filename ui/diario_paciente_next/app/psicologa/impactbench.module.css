@@ -248,41 +248,6 @@
   flex-direction: column;
 }
 
-.workspaceCopilotFull {
-  overflow-y: auto;
-}
-
-.copilotDock {
-  flex: 0 0 auto;
-  max-height: 46%;
-  overflow-y: auto;
-  padding: 10px 16px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
-}
-
-.copilotDockFull {
-  flex: 1 0 auto;
-  max-height: none;
-  padding: 20px;
-  border-bottom: 0;
-  background: transparent;
-}
-
-.copilotComposer {
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.copilotComposerCompact {
-  padding: 12px 14px;
-  gap: 8px;
-}
-
-.copilotComposerCompact .ragFullResult {
-  gap: 8px;
-}
-
 .ragCancelButton {
   padding: 10px 14px;
   border: 1px solid #cbd5e1;
@@ -1339,6 +1304,12 @@
   background: #f3f4f6;
 }
 
+.ragQuickChips button[aria-selected="true"] {
+  background: #2f594e;
+  border-color: #2f594e;
+  color: #fff;
+}
+
 .ragInputRow {
   display: flex;
   gap: 6px;
@@ -1661,6 +1632,82 @@
   color: #1f2937;
 }
 
+.ragFormLarge {
+  display: flex;
+  gap: 8px;
+}
+
+.ragFormLarge input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  font-size: 13.5px;
+}
+
+.ragFormLarge button[type="submit"] {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #111827;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ragFullResult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ragResultMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.ragAnswerBanner {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.ragAnswerBanner p {
+  margin: 6px 0 0;
+  line-height: 1.6;
+  font-size: 13.5px;
+}
+
+.ragEvidenceCards {
+  display: grid;
+  gap: 8px;
+}
+
+.ragEvCard {
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+}
+
+.ragEvCard blockquote {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ragEvCard footer {
+  margin-top: 6px;
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
 /* RESPONSIVE TABLET & MOBILE */
 @media (max-width: 1120px) {
   .prototypeBadge {
@@ -1786,4 +1833,133 @@
   .secondaryGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.copilotDock {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  gap: 8px;
+}
+
+.copilotControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+
+.copilotControls strong {
+  margin-right: auto;
+}
+
+.copilotControls select {
+  padding: 4px 6px;
+  border: 1px solid rgba(49, 92, 80, 0.22);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: inherit;
+}
+
+.copilotResponses {
+  max-height: min(34dvh, 320px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.copilotResponses:empty {
+  display: none;
+}
+
+.copilotModeField {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.copilotModeField legend {
+  margin-bottom: 2px;
+  padding: 0 2px;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.copilotModes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d7e2dd;
+  border-radius: 11px;
+  background: #e9f0ec;
+}
+
+.copilotModeOption {
+  position: relative;
+  cursor: pointer;
+}
+
+.copilotModeOption input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.copilotModeOption > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--cor-primaria);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.copilotModeOption > span > span {
+  visibility: hidden;
+}
+
+.copilotModeOption input:checked + span {
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.copilotModeOption input:checked + span > span {
+  visibility: visible;
+}
+
+.copilotModeOption input:focus-visible + span {
+  outline: 2px solid var(--cor-secundaria);
+  outline-offset: 2px;
+}
+
+.copilotResponseBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.copilotResponseBar button {
+  appearance: none;
+  padding: 4px 9px;
+  border: 1px solid #d7e2dd;
+  border-radius: 7px;
+  background: var(--cor-superficie);
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.copilotResponseBar button:hover {
+  background: #e9f0ec;
 }

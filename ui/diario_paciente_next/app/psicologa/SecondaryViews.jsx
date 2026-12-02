@@ -28,7 +28,7 @@ export function TimelineAndReportsView({
 }) {
   const [filterType, setFilterType] = useState("todos");
   const [reportError, setReportError] = useState("");
-  const isDemo = Boolean(patient?.isDemo);
+  const canEditReports = Boolean(patient && (!patient.isDemo || patient.canEditPresentation));
 
   const visibleEntries = (entries || []).filter((e) => {
     if (filterType === "audio") return e.input_type === "audio";
@@ -95,7 +95,7 @@ export function TimelineAndReportsView({
               <span className={styles.provenanceTag}>ARQUIVOS CLÍNICOS</span>
               <h2>Relatórios pós-consulta ({reports.length})</h2>
             </div>
-            {!isDemo && (
+            {canEditReports && (
               <label className={styles.uploadLabelBtn}>
                 Selecionar arquivo
                 <input
@@ -107,8 +107,8 @@ export function TimelineAndReportsView({
               </label>
             )}
           </div>
-          {isDemo && (
-            <p className={styles.mutedText}>Anexos ficam habilitados apenas para pacientes reais cadastrados.</p>
+          {!canEditReports && (
+            <p className={styles.mutedText}>Anexos indisponíveis para este caso de exemplo.</p>
           )}
           {reportError && <p className={styles.ragErr}>{reportError}</p>}
 
@@ -120,7 +120,7 @@ export function TimelineAndReportsView({
                     <strong>{rep.fileName}</strong>
                     <small>{formatDate(rep.uploadedAt)}</small>
                   </div>
-                  {!isDemo && (
+                  {canEditReports && (
                     <button type="button" onClick={() => onRemoveReport(rep.id)}>
                       Remover
                     </button>
@@ -218,7 +218,7 @@ function createSeededRandom(words) {
   };
 }
 
-export function WordCloudView({ patient, days }) {
+export function WordCloudView({ patient, days, analysisRevision }) {
   const [wordCloud, setWordCloud] = useState(null);
   const [placedWords, setPlacedWords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -258,7 +258,7 @@ export function WordCloudView({ patient, days }) {
 
     void loadWordCloud();
     return () => controller.abort();
-  }, [patient?.id, days]);
+  }, [patient?.id, days, analysisRevision]);
 
   const words = wordCloud?.words || EMPTY_WORDS;
   const entryCount = wordCloud?.entryCount || 0;

@@ -215,7 +215,7 @@ def _detect_subtopics_structural(
         canonical_macro = remap_legacy_label(macro_tema)
     except ValueError:
         canonical_macro = SAFEGUARD_CLASS
-    rules = _THEME_SUBTOPIC_RULES.get(canonical_macro, _THEME_SUBTOPIC_RULES[SAFEGUARD_CLASS])
+    rules = _THEME_SUBTOPIC_RULES[canonical_macro]
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
     fallback_spans: list[EvidenceSpan] = []
 
@@ -551,52 +551,86 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
         return ans.model_dump(mode="json")
 
 
-def _word_cloud(payload: dict[str, Any]) -> dict[str, Any]:
-    from agents.extractor.wordcloud import extract_word_cloud
+def _agent2_query(payload: dict[str, Any]) -> dict[str, Any]:
+    from agents.copilot.tcc_rag import TCC_ROOT, TCCRetriever, TCCStore, load_tcc_directory
+    from agents.correlator import Agent2Orchestrator, Agent2Request, OllamaAgent2LLM
+    from agents.extractor.tools import Agent1Store, Agent1StoredEntry, Agent1Toolbox
 
-    return extract_word_cloud(payload.get("entries") or [])
+    raw_pid = payload.get("patient_id")
+    safe_pid = re.sub(r"[^A-Za-z0-9_-]", "_", str(raw_pid))[:80] if raw_pid else None
+    question = str(payload.get("question") or "").strip()
+    mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
+    top_k = max(1, min(5, int(payload.get("top_k") or 4)))
+    entries = payload.get("entries") or []
+    use_dense = bool(payload.get("use_dense", True))
+    ref_time = _parse_datetime(payload["reference_time"]) if payload.get("reference_time") else None
 
+    with tempfile.TemporaryDirectory() as tmpdir:
+        agent1_db = payload.get("agent1_db") or os.path.join(tmpdir, "agent1.sqlite3")
+        store = Agent1Store(agent1_db)
+        if safe_pid and entries:
+            for idx, raw in enumerate(entries):
+                text = str(raw.get("text") or "").strip()
+                if not text:
+                    continue
+                rec_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(raw.get("id") or idx))[:80]
+                created_dt = _parse_datetime(raw.get("created_at"))
+                if isinstance(raw.get("agent1"), dict):
+                    agent1_out = Agent1Output.model_validate(
+                        {**raw["agent1"], "patient_id": safe_pid}
+                    )
+                else:
+                    macro_str = str(raw.get("macro_tema") or SAFEGUARD_CLASS)
+                    subtemas = _detect_subtopics_structural(
+                        macro_str, _split_clauses_with_spans(text)
+                    )
+                    agent1_out = Agent1Output(
+                        entry_id=_entry_uuid(rec_id),
+                        patient_id=safe_pid,
+                        created_at=created_dt,
+                        macro_tema_validado=_to_macro_enum(macro_str),
+                        confianca_macro_tema=float(raw.get("macro_confidence") or 0.5),
+                        subtemas=subtemas,
+                        sentimento_predominante=Sentimento.NAO_IDENTIFICADO,
+                        score_polaridade=float(raw.get("polarity_score") or 0.0),
+                        indicio_textual_risco=IndicioRisco.NAO_IDENTIFICADO,
+                        modalidade=_modalidade(raw.get("input_type")),
+                    )
+                store.save(
+                    Agent1StoredEntry(
+                        record_id=rec_id,
+                        patient_id=safe_pid,
+                        recorded_at=created_dt,
+                        treated_text=text[:19500],
+                        anonymized=bool(raw.get("anonymized", True)),
+                        source_title=f"Diário ({raw.get('input_type') or 'texto'})",
+                        agent1=agent1_out,
+                    )
+                )
 
-def _emotion(payload: Any) -> dict[str, Any]:
-    if isinstance(payload, str):
-        text = payload
-    elif isinstance(payload, dict):
-        text = str(payload.get("text") or "")
-    else:
-        raise TypeError("Payload inválido para emotion; esperado objeto com 'text'.")
-    return _get_emotion_predictor().predict(text).to_dict()
+        tcc_db = payload.get("tcc_db") or os.path.join(tmpdir, "tcc.sqlite3")
+        tcc_store = TCCStore(tcc_db)
+        if not payload.get("tcc_db"):
+            load_tcc_directory(tcc_store, TCC_ROOT)
+        tcc_retriever = TCCRetriever(tcc_store, use_dense=use_dense)
 
+        llm = None
+        if mode == "ollama":
+            settings = Settings()
+            model_name = _detect_ollama_model(settings.host, payload.get("model_name")) or settings.model
+            llm = OllamaAgent2LLM(model=model_name, host=settings.host, timeout=120)
 
-def _warmup() -> dict[str, Any]:
-    _get_emotion_predictor()
-    theme_predictor = _get_theme_predictor()
-    load_fn = getattr(theme_predictor.vectorizer, "_load", None)
-    if callable(load_fn):
-        load_fn()
-    return {"warm": True}
-
-
-def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
-    if cmd == "ping":
-        return {
-            "pong": True,
-            "warm": _EMOTION_PREDICTOR is not None and _THEME_PREDICTOR is not None,
-        }
-    if cmd == "warmup":
-        return _warmup()
-    if cmd == "emotion":
-        return _emotion(payload)
-    if not isinstance(payload, dict):
-        raise TypeError(f"Payload inválido para '{cmd}'; esperado objeto JSON.")
-    if cmd == "analyze-batch":
-        return _analyze_batch(payload)
-    if cmd == "build-wheel":
-        return _build_wheel(payload)
-    if cmd == "rag-query":
-        return _rag_query(payload)
-    if cmd == "word-cloud":
-        return _word_cloud(payload)
-    raise ValueError(f"Comando desconhecido: {cmd}")
+        orchestrator = Agent2Orchestrator(Agent1Toolbox(store), tcc_retriever, llm=llm)
+        ans = orchestrator.answer(
+            Agent2Request(
+                patient_id=safe_pid,
+                question=question,
+                reference_time=ref_time,
+                generation_mode=mode,
+                top_k=top_k,
+            )
+        )
+        return ans.model_dump(mode="json")
 
 
 def _json_default(obj: Any) -> Any:
@@ -662,9 +696,14 @@ def main() -> int:
     if cmd == "serve":
         return _serve()
 
-    raw_in = sys.stdin.read().strip()
-    if not raw_in:
-        payload: Any = {}
+    if cmd == "analyze-batch":
+        result = _analyze_batch(payload)
+    elif cmd == "build-wheel":
+        result = _build_wheel(payload)
+    elif cmd == "rag-query":
+        result = _rag_query(payload)
+    elif cmd == "agent2-query":
+        result = _agent2_query(payload)
     else:
         try:
             payload = json.loads(raw_in)

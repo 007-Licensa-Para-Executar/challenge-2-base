@@ -10,8 +10,9 @@ import pytest
 import uvicorn
 from cryptography.fernet import Fernet
 
-from agents.copilot import cli
+from agents.copilot import cli, integration_cli
 from agents.copilot.contracts import DraftAnswer, Statement, ThemePrediction
+from agents.copilot.literature import LiteratureConsultation, LiteraturePassage
 from privacy.client import PrivacyClient, PrivacyError
 from privacy.detector import FixtureDetector
 from privacy.server import create_app
@@ -50,6 +51,8 @@ def service(tmp_path):
 
 
 def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, capsys):
+    from uuid import UUID
+
     operator = PrivacyClient(tmp_path / "identity.token", service)
     client = PrivacyClient(tmp_path / "analysis.token", service)
     patient = operator.request("POST", "/v1/identity/patients", {
@@ -62,6 +65,7 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     with pytest.raises(PrivacyError, match="privacy_http_401"):
         operator.protect(patient_id=patient, text=NAME)
     text = f"Minha avó {NAME} recebeu a mensagem em pessoa@example.invalid."
+    legacy_id = "ana_1863164789832"
     time_args = ["--at", "2026-11-18T12:00:00Z"]
     flags = ["--privacy", "--privacy-dir", str(tmp_path), "--privacy-url", service,
              "--patient-id", patient]
@@ -98,21 +102,25 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
 
     monkeypatch.setattr(httpx.Client, "post", ollama_post)
     monkeypatch.setattr(cli, "classify_record", classify)
-    assert cli.main(["ingest", "--synthetic", "--classify", "--subtopics", "--record-id", "demo1",
+    assert cli.main(["ingest", "--synthetic", "--classify", "--subtopics", "--record-id", legacy_id,
                      "--text", text, "--title", NAME, *time_args, *flags]) == 0
     saved = json.loads(capsys.readouterr().out)
+    assert UUID(saved["record_id"]).version == 5
+    assert "ana" not in saved["record_id"]
     assert len(agent1_calls) == 1
     assert saved["agent1"]["patient_id"] == patient
     span = saved["agent1"]["subtemas"][0]["evidencias"][0]
     assert saved["treated_text"][span["start_char"]:span["end_char"]] == span["quote_text"]
-    assert cli.main(["ingest", "--synthetic", "--classify", "--record-id", "demo1",
+    assert cli.main(["ingest", "--synthetic", "--classify", "--record-id", legacy_id,
                      "--text", text, "--title", NAME, *time_args, *flags]) == 0
-    assert json.loads(capsys.readouterr().out)["representation_id"] == saved["representation_id"]
+    retried = json.loads(capsys.readouterr().out)
+    assert retried["representation_id"] == saved["representation_id"]
+    assert retried["record_id"] == saved["record_id"]
     assert len(received) == 1
     assert NAME not in received[0] and "example.invalid" not in received[0]
     assert "[PERSON_" in received[0] and "[EMAIL]" in received[0]
     assert NAME not in saved["source_title"]
-    assert operator.request("GET", path + "/records/demo1") == {"text": text, "title": NAME}
+    assert operator.request("GET", path + f"/records/{saved['record_id']}") == {"text": text, "title": NAME}
 
     class Generator:
         def __init__(self, **_):
@@ -132,6 +140,8 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     reply = json.loads(capsys.readouterr().out)
     assert NAME not in json.dumps(reply, ensure_ascii=False)
     assert reply["status"] == "ok"
+    assert reply["evidence"][0]["record_id"] == saved["record_id"]
+    assert legacy_id not in json.dumps(reply)
     assert all(NAME.encode() not in p.read_bytes() for p in tmp_path.glob("*.sqlite3"))
     assert text.encode() not in (tmp_path / "vault.sqlite3").read_bytes()
 
@@ -196,3 +206,44 @@ def test_protected_store_never_lists_legacy_records(tmp_path):
     assert protected.list_records(Query(patient_id=patient, question="listar")) == []
     with pytest.raises(ValueError, match="Representação incompatível"):
         protected.save(raw)
+
+
+def test_dedicated_literature_uses_redacted_topic_without_a_patient(
+    tmp_path, service, monkeypatch,
+):
+    monkeypatch.setattr(integration_cli, "DEFAULT_URL", service)
+    operator = PrivacyClient(tmp_path / "identity.token", service)
+    with pytest.raises(PrivacyError, match="privacy_http_401"):
+        operator.redact_topic("Agentes conversacionais")
+
+    calls = []
+
+    def search(query, *, db_path):
+        assert query == "Agentes conversacionais [PERSON] [EMAIL]"
+        assert db_path == tmp_path / "literature.sqlite3"
+        calls.append(query)
+        return LiteratureConsultation(
+            query_original=query, status="evidence", evidence_sufficient=True,
+            answer_extractive="Evidência sobre agentes conversacionais.",
+            sources=(LiteraturePassage(
+                document_id="study", chunk_id="part-1", title="Agentes conversacionais",
+                authors=("Autores",), doi="10.0000/exemplo", license="CC BY 4.0",
+                quote_text="Um trecho do artigo.", start_char=0, end_char=20,
+            ),),
+        )
+
+    monkeypatch.setattr(integration_cli, "search_literature", search)
+    query = f"Agentes conversacionais {NAME} pessoa@example.invalid"
+    response = integration_cli.dispatch("literature", {"question": query}, directory=tmp_path)
+    assert len(calls) == 1
+    assert response["status"] == "evidence"
+    assert response["sources"][0]["license"] == "CC BY 4.0"
+    assert response["sources"][0]["doi"] == "10.0000/exemplo"
+    assert not (tmp_path / "analytics.sqlite3").exists()
+    assert NAME not in json.dumps(response) and "example.invalid" not in json.dumps(response)
+
+    (tmp_path / "analysis.token").unlink()
+    response = integration_cli.dispatch("literature", {"question": query}, directory=tmp_path)
+    assert response["status"] == "error"
+    assert response["sources"] == []
+    assert len(calls) == 1

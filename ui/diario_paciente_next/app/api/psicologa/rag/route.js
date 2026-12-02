@@ -1,11 +1,26 @@
 import { listarDiarios, obterPacientePorId } from "../../auth/_backend.js";
-import { runDashboardCli } from "../../../lib/dashboardBridge.js";
+import { integrationEnabled, integrationPatient, localDemo } from "../../../lib/integrationDemo.js";
+import { runDashboardCli, runIntegration } from "../../../lib/dashboardBridge.js";
 import { getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
 import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
 const MAX_QUESTION_LENGTH = 2000;
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
+export async function GET(request) {
+  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
+      !localDemo(request)) {
+    return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers: NO_STORE_HEADERS });
+  }
+  try {
+    const result = integrationEnabled() ? await runIntegration("tools", {}) : { tools: [] };
+    return Response.json(result, { headers: NO_STORE_HEADERS });
+  } catch {
+    return Response.json({ message: "Catálogo indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+  }
+}
 
 export async function POST(request) {
   const authError = requirePsicologaAuth(request);
@@ -31,17 +46,31 @@ export async function POST(request) {
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
-    if (question.length > MAX_QUESTION_LENGTH) {
+    if ([...question].length > MAX_QUESTION_LENGTH) {
       return Response.json(
         { message: `A pergunta deve ter no máximo ${MAX_QUESTION_LENGTH} caracteres.` },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
     }
 
+    if (integrationEnabled()) {
+      if (!localDemo(request) || !integrationPatient(patientId)) {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+      const result = await runIntegration("chat", {
+        patient: patientId, question, days, generation_mode: generationMode,
+        topic: body.topic, record_id: body.recordId, representation_id: body.representationId,
+        entry_id: body.entryId,
+        start_char: body.startChar, end_char: body.endChar,
+        confirmed: body.confirmed === true,
+      });
+      return Response.json(result, { headers: NO_STORE_HEADERS });
+    }
+
     if (!isDemoPatientId(patientId) && !obterPacientePorId(patientId)) {
       return Response.json(
         { message: "Paciente não encontrado." },
-        { status: 404, headers: { "Cache-Control": "no-store" } },
+        { status: 404, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -94,6 +123,9 @@ export async function POST(request) {
 
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (integrationEnabled()) {
+      return Response.json({ message: "Consulta integrada indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
     console.error("Erro em POST /api/psicologa/rag:", error);
     return Response.json(
       { message: "Falha ao consultar o Copiloto RAG.", detail: error.message },

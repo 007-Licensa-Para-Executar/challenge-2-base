@@ -3,19 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
-import CopilotComposer from "./CopilotComposer";
 import { TimelineAndReportsView, WordCloudView } from "./SecondaryViews";
 import { buildSunburstGeometry } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
 const CADASTRO_SYNC_KEY = "meu-diario:cadastro-atualizado";
 
-export default function PsychologistWorkspace({ activeNav, selectedPatientId }) {
+export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence }) {
   const [patients, setPatients] = useState([]);
-  const [days, setDays] = useState("all"); // all | 7 | 14 | 30
   const [valenceFilter, setValenceFilter] = useState("all"); // all | negative | positive
 
-  const [patientData, setPatientData] = useState(null);
+  const [loadedPatientData, setPatientData] = useState(null);
+  const patientData = loadedPatientData?.patient?.id === selectedPatientId &&
+    loadedPatientData.filters?.days === days &&
+    loadedPatientData.filters?.valence === valenceFilter ? loadedPatientData : null;
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [reprocessing, setReprocessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -101,7 +102,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
     return () => {
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, shouldLoadDashboard, loadPatientDetail]);
+  }, [selectedPatientId, days, valenceFilter, shouldLoadDashboard, loadPatientDetail, analysisRevision]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);
@@ -171,9 +172,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
         mimeType: file.type,
       }),
     });
-    if (res.ok) {
-      await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.message || "Não foi possível atualizar o relatório.");
+      return;
     }
+    await loadPatientDetail(selectedPatientId, days, valenceFilter);
   }
 
   async function handleRemoveReport(reportId) {
@@ -183,9 +187,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "remove_report", reportId }),
     });
-    if (res.ok) {
-      await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data.message || "Não foi possível atualizar o relatório.");
+      return;
     }
+    await loadPatientDetail(selectedPatientId, days, valenceFilter);
   }
 
   function handleSelectTheme(macroId) {
@@ -210,19 +217,14 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
     <div className={`${styles.appShell} ${styles.embeddedShell}`}>
       <div className={styles.embeddedToolbar}>
         <label className={styles.periodSelectLabel}>
-          Período:
-          <select
-            aria-label="Janela temporal dos dados"
-            value={days}
-            onChange={(e) => setDays(e.target.value)}
-          >
+          Período{" "}
+          <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
             <option value="all">Todo o histórico</option>
             <option value="7">Últimos 7 dias</option>
             <option value="14">Últimos 14 dias</option>
             <option value="30">Últimos 30 dias</option>
           </select>
         </label>
-
         {selectedPatientSummary && !selectedPatientSummary.isDemo && (
           <button
             type="button"
@@ -234,6 +236,9 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
             {reprocessing ? "Analisando IA..." : "Reprocessar Agente 1"}
           </button>
         )}
+        {patientData?.pending > 0 && (
+          <span role="status">{patientData.pending} diário(s) sem análise de subtemas</span>
+        )}
         <span className={styles.prototypeBadge}>Protótipo · Não é diagnóstico</span>
       </div>
 
@@ -244,22 +249,14 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
         </div>
       )}
 
-      <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot} ${activeNav === "rag" ? styles.workspaceCopilotFull : ""}`}>
-        <div className={`${styles.copilotDock} ${activeNav === "rag" ? styles.copilotDockFull : ""}`}>
-          <CopilotComposer
-            key={`${selectedPatientSummary?.id || ""}:${days}`}
-            patient={selectedPatientSummary}
-            days={days}
-            compact={activeNav !== "rag"}
-          />
-        </div>
+      <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot}`}>
         {activeNav === "explore" && (
           <div className={styles.exploreContentArea}>
             <div className={styles.centerColumnWrap}>
               {loadingDetail && !patientData ? (
                 <div className={styles.loadingStage} role="status">
                   <div className={styles.spinner} />
-                  <p>Executando Rede Neural e Agente 1 sobre os relatos…</p>
+                  <p>Carregando os relatos e as análises salvas…</p>
                 </div>
               ) : (
                 <ImpactBenchSunburst
@@ -269,7 +266,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
                   valenceFilter={valenceFilter}
                   totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
                   maxSubtemas={24}
-                  isDemo={Boolean(selectedPatientSummary?.isDemo)}
+                  isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
                   onSelectTheme={handleSelectTheme}
                   onSelectSubtopic={handleSelectSubtopic}
                   onResetSelection={handleResetWheelSelection}
@@ -280,15 +277,15 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
 
             <div className={styles.rightColumnWrap}>
               <DrillDownPanel
-                patient={selectedPatientSummary}
+                key={`${selectedPatientSummary?.id}:${days}`}
                 geometry={geometry}
                 wheel={patientData?.wheel}
                 longitudinal={patientData?.longitudinal}
                 selectedThemeId={selectedThemeId}
                 selectedSubtopicKey={selectedSubtopicKey}
                 selectedOccurrence={selectedOccurrence}
-                isDemo={Boolean(selectedPatientSummary?.isDemo)}
-                days={days}
+                isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                onShowEvidence={onShowEvidence}
                 onSelectTheme={handleSelectTheme}
                 onSelectSubtopic={handleSelectSubtopic}
                 onSelectOccurrence={setSelectedOccurrence}
@@ -300,7 +297,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
         )}
 
         {activeNav === "timeline" && (
-          <main className={styles.secondaryMain}>
+          <section className={styles.secondaryMain} aria-label="Linha do tempo e relatórios">
             <TimelineAndReportsView
               patient={selectedPatientSummary}
               entries={patientData?.entries || []}
@@ -310,12 +307,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
               onUploadReport={handleUploadReport}
               onRemoveReport={handleRemoveReport}
             />
-          </main>
+          </section>
         )}
 
         {activeNav === "words" && (
           <main className={styles.secondaryMain}>
-            <WordCloudView patient={selectedPatientSummary} days={days} />
+            <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
           </main>
         )}
       </div>

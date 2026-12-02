@@ -11,7 +11,14 @@ from pydantic import UUID4, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
-from .contracts import PatientRegistration, ProtectedText, ProtectRequest, RecordId
+from .contracts import (
+    PatientRegistration,
+    ProtectedText,
+    ProtectRequest,
+    RecordId,
+    RedactedTopic,
+    TopicRequest,
+)
 from .vault import VaultError
 
 MAX_BODY_BYTES = 256_000
@@ -86,6 +93,28 @@ def create_app(vault, detector, *, analysis_token: str, identity_token: str):
             raise HTTPException(503, "privacy_unavailable") from None
         except ValueError:
             raise HTTPException(409, "privacy_conflict") from None
+        except Exception:  # noqa: BLE001 -- redact third-party detector errors
+            raise HTTPException(503, "privacy_unavailable") from None
+
+    def redact_topic(text: str) -> RedactedTopic:
+        # This operation intentionally has no patient or vault context.
+        chunks = []
+        cursor = 0
+        for span in detector.detect(text):
+            chunks.extend((text[cursor:span.start], f"[{span.kind}]"))
+            cursor = span.end
+        chunks.append(text[cursor:])
+        return RedactedTopic(text="".join(chunks))
+
+    @app.post("/v1/redact-topic")
+    async def redact(request: Request, authorization: Annotated[str | None, Header()] = None):
+        authorize(authorization, analysis_token)
+        payload = await read_body(request, TopicRequest)
+        text = payload.text.strip()
+        if not text:
+            raise HTTPException(422, "invalid_payload")
+        try:
+            return await run_in_threadpool(redact_topic, text)
         except Exception:  # noqa: BLE001 -- redact third-party detector errors
             raise HTTPException(503, "privacy_unavailable") from None
 

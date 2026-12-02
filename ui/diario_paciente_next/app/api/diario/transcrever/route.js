@@ -1,3 +1,4 @@
+import { integrationEnabled, localDemo, patientAlias } from "../../../lib/integrationDemo.js";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +24,7 @@ const EXTENSION_MIMES = Object.fromEntries(
 );
 
 async function runTranscriber(audioPath) {
-  const { code, stdout, stderr, timedOut, error } = await runPythonOneShot(
+  const { code, stdout, timedOut, error } = await runPythonOneShot(
     "models.audio_transcribe_cli",
     ["--file", audioPath],
     { timeoutMs: 180_000 },
@@ -31,7 +32,7 @@ async function runTranscriber(audioPath) {
 
   if (timedOut) return { ok: false, timedOut: true };
   if (error || code !== 0 || !stdout.trim()) {
-    console.error("Falha na transcrição local:", stderr.trim() || error?.message || "");
+    console.error("Falha na transcrição local.");
     return { ok: false };
   }
 
@@ -41,7 +42,7 @@ async function runTranscriber(audioPath) {
       return { ok: false, empty: true, message: result.message };
     }
     if (result.status !== "ok" || !String(result.text || "").trim()) {
-      console.error("Modelo de transcrição indisponível:", result.message || stderr.trim());
+      console.error("Modelo de transcrição indisponível.");
       return { ok: false };
     }
     return { ok: true, result };
@@ -59,6 +60,9 @@ export async function POST(request) {
     );
   }
 
+  if (integrationEnabled() && (!localDemo(request) || !patientAlias(paciente.email))) {
+    return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   let tempFilePath = null;
   try {
     const contentType = request.headers.get("content-type") || "";
@@ -114,7 +118,7 @@ export async function POST(request) {
     }
 
     tempFilePath = path.join(os.tmpdir(), `diary-audio-${randomUUID()}${MIME_EXTENSIONS[mimeType]}`);
-    fs.writeFileSync(tempFilePath, audioBuffer);
+    fs.writeFileSync(tempFilePath, audioBuffer, { mode: 0o600 });
 
     const transcription = await runTranscriber(tempFilePath);
     if (!transcription.ok) {
@@ -124,7 +128,7 @@ export async function POST(request) {
             ? "A transcrição demorou demais. Tente novamente com uma gravação mais curta."
             : transcription.empty
               ? transcription.message
-              : "Não foi possível transcrever o áudio. Confira sua conexão e tente novamente.",
+              : "Não foi possível transcrever o áudio. Confira se o modelo local está disponível.",
         },
         { status: transcription.empty ? 422 : 503 },
       );
@@ -136,7 +140,7 @@ export async function POST(request) {
       fileName,
       sizeBytes: audioBuffer.length,
       model: transcription.result.model,
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json(
       { message: "Falha ao processar áudio. Tente gravar novamente." },

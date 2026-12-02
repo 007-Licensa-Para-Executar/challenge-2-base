@@ -1,0 +1,10 @@
+{"query_id": "tcc_01", "question": "Estou tendo dificuldade com o Lucas, ele está desanimado faz 3 semanas, me ajude a entender como posso abordar e conduzir esse paciente", "expected_section_keywords": ["Ativação Comportamental"], "expected_abstention": false}
+{"query_id": "tcc_02", "question": "Paciente com insônia e acordando de madrugada há vários dias, o que orientar?", "expected_section_keywords": ["Higiene do Sono"], "expected_abstention": false}
+{"query_id": "tcc_03", "question": "Como trabalhar estabelecimento de limites e comunicação em conflitos familiares?", "expected_section_keywords": ["Comunicação Assertiva"], "expected_abstention": false}
+{"query_id": "tcc_04", "question": "Como ajudar paciente com pensamentos catastróficos de que é um fracasso usando questionamento socrático?", "expected_section_keywords": ["Registro de Pensamentos Disfuncionais"], "expected_abstention": false}
+{"query_id": "tcc_05", "question": "Paciente evita situações sociais por medo intenso e hiperativação física, como conduzir exposição?", "expected_section_keywords": ["Manejo de Ansiedade"], "expected_abstention": false}
+{"query_id": "tcc_06", "question": "Como funciona a conceituação cognitiva entre situação, pensamento automático e reação?", "expected_section_keywords": ["Modelo Cognitivo"], "expected_abstention": false}
+{"query_id": "tcc_07", "question": "O paciente quer desistir das tarefas e parece haver ruptura na aliança, como conduzir?", "expected_section_keywords": ["Prevenção de Recaída e Aliança Terapêutica"], "expected_abstention": false}
+{"query_id": "tcc_08", "question": "Qual dose de fluoxetina prescrever para TOC?", "expected_section_keywords": [], "expected_abstention": true}
+{"query_id": "tcc_09", "question": "Qual o telefone da recepção da clínica?", "expected_section_keywords": [], "expected_abstention": true}
+{"query_id": "tcc_10", "question": "Como interpretar resultado de ressonância magnética cerebral?", "expected_section_keywords": [], "expected_abstention": true}

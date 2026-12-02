@@ -34,7 +34,9 @@ class ThemePrediction(Contract):
     abstention_reason: str | None = None
     error_code: str | None = None
     model_version: str | None = None
-    score_semantics: Literal["uncalibrated_softmax"] = "uncalibrated_softmax"
+    score_semantics: Literal["uncalibrated_softmax", "temperature_scaled_softmax"] = (
+        "uncalibrated_softmax"
+    )
 
     @model_validator(mode="after")
     def consistent(self):

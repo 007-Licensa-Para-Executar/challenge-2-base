@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import {
   listarAnotacoesSubtemas,
   listarDiarios,
@@ -11,10 +10,13 @@ import {
 } from "../../../auth/_backend.js";
 import { runDashboardCli } from "../../../../lib/dashboardBridge.js";
 import {
-  DEMO_PATIENT_ID,
   getDemoPatientEntries,
   getDemoPatientSummary,
+  isDemoPatientId,
 } from "../../../../lib/demoPatient.js";
+import { requirePsicologaAuth } from "../../_auth.js";
+
+const CURRENT_THEME_ANALYSIS = "theme_mlp_primary_v1";
 
 export const runtime = "nodejs";
 
@@ -101,18 +103,22 @@ async function buildPatientDashboardPayload(
   patientId,
   { days = "all", valence = "all", forceReprocess = false, useOllama = false, modelName = null } = {},
 ) {
-  const isDemo = patientId === DEMO_PATIENT_ID;
-  const patient = isDemo ? getDemoPatientSummary() : obterPacientePorId(patientId);
+  const isDemo = isDemoPatientId(patientId);
+  const patient = isDemo ? getDemoPatientSummary(patientId) : obterPacientePorId(patientId);
   if (!patient) return null;
 
-  let rawEntries = isDemo ? getDemoPatientEntries() : listarDiarios(patientId);
+  let rawEntries = isDemo ? getDemoPatientEntries(patientId) : listarDiarios(patientId);
   const reports = isDemo ? [] : listarRelatoriosPaciente(patientId);
   const annotations = isDemo ? [] : listarAnotacoesSubtemas(patientId);
 
   if (!isDemo && rawEntries.length > 0) {
     const needsAnalysis = forceReprocess
       ? rawEntries
-      : rawEntries.filter((row) => !row.agent1_json || !row.theme_macro);
+      : rawEntries.filter((row) =>
+          !row.agent1_json ||
+          !row.theme_macro ||
+          !String(row.analysis_source || "").startsWith(CURRENT_THEME_ANALYSIS),
+        );
 
     if (needsAnalysis.length > 0) {
       const cliResult = await runDashboardCli(
@@ -231,9 +237,8 @@ async function buildPatientDashboardPayload(
 }
 
 export async function GET(request, context) {
-  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true") {
-    return NextResponse.json({ message: "Acesso profissional requerido." }, { status: 403 });
-  }
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
     const { id } = await context.params;
@@ -243,12 +248,12 @@ export async function GET(request, context) {
 
     const payload = await buildPatientDashboardPayload(id, { days, valence });
     if (!payload) {
-      return NextResponse.json({ message: "Paciente não encontrado." }, { status: 404 });
+      return Response.json({ message: "Paciente não encontrado." }, { status: 404 });
     }
-    return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Erro em GET /api/psicologa/paciente/[id]:", error);
-    return NextResponse.json(
+    return Response.json(
       { message: "Não foi possível carregar a análise clínica do paciente.", detail: error.message },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );
@@ -256,14 +261,19 @@ export async function GET(request, context) {
 }
 
 export async function POST(request, context) {
-  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true") {
-    return NextResponse.json({ message: "Acesso profissional requerido." }, { status: 403 });
-  }
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
     const { id } = await context.params;
-    const body = await request.json().catch(() => ({}));
-    const action = body?.action;
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { message: "Corpo JSON inválido." },
+        { status: 400, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    const action = body.action;
 
     if (action === "reprocess") {
       const payload = await buildPatientDashboardPayload(id, {
@@ -274,64 +284,108 @@ export async function POST(request, context) {
         modelName: body.modelName || null,
       });
       if (!payload) {
-        return NextResponse.json({ message: "Paciente não encontrado." }, { status: 404 });
+        return Response.json({ message: "Paciente não encontrado." }, { status: 404 });
       }
-      return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
+      return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
     }
 
-    if (id === DEMO_PATIENT_ID) {
-      return NextResponse.json(
+    if (isDemoPatientId(id)) {
+      return Response.json(
         { message: "Ações de gravação no banco não alteram o caso sintético de demonstração." },
         { status: 400 },
       );
     }
 
+    if (!obterPacientePorId(id)) {
+      return Response.json(
+        { message: "Paciente não encontrado." },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     if (action === "annotate_subtopic") {
       const { macroTema, originalName, displayName, clinicalNote } = body;
-      if (!macroTema || !originalName || !displayName?.trim()) {
-        return NextResponse.json({ message: "Informe macroTema, originalName e displayName." }, { status: 400 });
+      if (
+        typeof macroTema !== "string" ||
+        typeof originalName !== "string" ||
+        typeof displayName !== "string" ||
+        (clinicalNote !== undefined && clinicalNote !== null && typeof clinicalNote !== "string")
+      ) {
+        return Response.json(
+          { message: "Os campos macroTema, originalName, displayName e clinicalNote devem ser textos válidos." },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      if (!macroTema.trim() || !originalName.trim() || !displayName.trim()) {
+        return Response.json(
+          { message: "Informe macroTema, originalName e displayName." },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
       }
       salvarAnotacaoSubtema({
         patientId: id,
-        macroTema: String(macroTema),
-        originalName: String(originalName),
-        displayName: String(displayName).trim().slice(0, 80),
-        clinicalNote: String(clinicalNote || "").trim().slice(0, 600),
+        macroTema: macroTema.trim(),
+        originalName: originalName.trim(),
+        displayName: displayName.trim().slice(0, 80),
+        clinicalNote: (clinicalNote || "").trim().slice(0, 600),
       });
       const payload = await buildPatientDashboardPayload(id, {
         days: body.days || "all",
         valence: body.valence || "all",
       });
-      return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
+      return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
     }
 
     if (action === "add_report") {
-      const fileName = String(body.fileName || "").trim();
-      if (!fileName) {
-        return NextResponse.json({ message: "Nome do relatório é obrigatório." }, { status: 400 });
+      if (typeof body.fileName !== "string" || !body.fileName.trim()) {
+        return Response.json(
+          { message: "Nome do relatório é obrigatório." },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
       }
+      if (
+        (body.mimeType !== undefined && body.mimeType !== null && typeof body.mimeType !== "string") ||
+        (body.notes !== undefined && body.notes !== null && typeof body.notes !== "string")
+      ) {
+        return Response.json(
+          { message: "Os campos mimeType e notes devem ser textos válidos." },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      let fileSize = 0;
+      if (body.fileSize !== undefined && body.fileSize !== null) {
+        if (typeof body.fileSize !== "number" || !Number.isFinite(body.fileSize) || body.fileSize < 0) {
+          return Response.json(
+            { message: "fileSize deve ser um número não negativo." },
+            { status: 400, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        fileSize = Math.trunc(body.fileSize);
+      }
+
+      const fileName = body.fileName.trim();
       const report = salvarRelatorioPaciente({
         patientId: id,
         fileName: fileName.slice(0, 180),
-        fileSize: Number(body.fileSize || 0),
-        mimeType: String(body.mimeType || ""),
-        notes: String(body.notes || "").slice(0, 1000),
+        fileSize,
+        mimeType: body.mimeType || "",
+        notes: (body.notes || "").slice(0, 1000),
       });
-      return NextResponse.json({ report }, { status: 201, headers: { "Cache-Control": "no-store" } });
+      return Response.json({ report }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
 
     if (action === "remove_report") {
       if (!body.reportId) {
-        return NextResponse.json({ message: "reportId é obrigatório." }, { status: 400 });
+        return Response.json({ message: "reportId é obrigatório." }, { status: 400 });
       }
       removerRelatorioPaciente(id, String(body.reportId));
-      return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+      return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    return NextResponse.json({ message: "Ação não suportada." }, { status: 400 });
+    return Response.json({ message: "Ação não suportada." }, { status: 400 });
   } catch (error) {
     console.error("Erro em POST /api/psicologa/paciente/[id]:", error);
-    return NextResponse.json(
+    return Response.json(
       { message: "Não foi possível processar a solicitação.", detail: error.message },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );

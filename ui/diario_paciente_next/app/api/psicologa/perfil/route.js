@@ -1,22 +1,14 @@
 import {
   getPsychologistProfile,
   updatePsychologistProfile,
-} from "../../auth/_database";
+} from "../../auth/_database.js";
+import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
 const maxPhotoSize = 2 * 1024 * 1024;
 const maxRequestSize = maxPhotoSize + 64 * 1024;
 const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function unavailableInProduction() {
-  return process.env.NODE_ENV === "production"
-    ? Response.json(
-        { message: "A edição do perfil requer autenticação profissional." },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      )
-    : null;
-}
 
 function isMatchingImageType(bytes, mimeType) {
   if (mimeType === "image/jpeg") {
@@ -58,9 +50,9 @@ function readNumber(formData, name, label, integer = false) {
   return { value };
 }
 
-export async function GET() {
-  const unavailable = unavailableInProduction();
-  if (unavailable) return unavailable;
+export async function GET(request) {
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
     return Response.json(
@@ -77,8 +69,8 @@ export async function GET() {
 }
 
 export async function PATCH(request) {
-  const unavailable = unavailableInProduction();
-  if (unavailable) return unavailable;
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   const contentLength = request.headers.get("content-length");
   if (contentLength && Number(contentLength) > maxRequestSize) {

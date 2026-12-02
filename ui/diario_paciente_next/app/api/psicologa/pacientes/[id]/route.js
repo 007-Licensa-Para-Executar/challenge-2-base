@@ -1,15 +1,7 @@
-import { updatePatientProfile } from "../../../auth/_database";
+import { updatePatientProfile } from "../../../auth/_database.js";
+import { requirePsicologaAuth } from "../../_auth.js";
 
 export const runtime = "nodejs";
-
-function unavailableInProduction() {
-  return process.env.NODE_ENV === "production"
-    ? Response.json(
-        { message: "A edição de pacientes requer autenticação profissional." },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      )
-    : null;
-}
 
 function readOptionalInteger(value, label) {
   if (value === null) return { value: null };
@@ -20,13 +12,13 @@ function readOptionalInteger(value, label) {
 }
 
 export async function PATCH(request, context) {
-  const unavailable = unavailableInProduction();
-  if (unavailable) return unavailable;
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
     const { id } = await context.params;
     const body = await request.json().catch(() => null);
-    if (typeof body !== "object" || body === null) {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return Response.json(
         { message: "Os dados do paciente são inválidos." },
         { status: 400, headers: { "Cache-Control": "no-store" } },

@@ -6,9 +6,20 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import UUID4, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    UUID4,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    model_validator,
+)
+
+from agents.extractor.contracts import Agent1Output
 
 SCHEMA_VERSION = "1.0.0"
+_UUID4_ADAPTER = TypeAdapter(UUID4)
 
 
 class Contract(BaseModel):
@@ -48,47 +59,106 @@ class ThemePrediction(Contract):
 
 class DiaryRecord(Contract):
     record_id: str = Field(default_factory=lambda: uuid4().hex, pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    source_entry_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    source_version: str | None = Field(default=None, pattern=r"^(w|r[1-9][0-9]*)$")
     patient_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     recorded_at: AwareDatetime
     original_text: str | None = Field(default=None, min_length=1, max_length=20000)
     treated_text: str | None = Field(default=None, min_length=1, max_length=200000)
     representation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$")
     detector_version: str | None = Field(default=None, min_length=1, max_length=512)
+    agent1_output: Agent1Output | None = None
     source_title: str = Field(default="Diário sintético", min_length=1, max_length=4096)
     classification: ThemePrediction = Field(
         default_factory=lambda: ThemePrediction(status="not_requested")
     )
-    synthetic: Literal[True] = True
+    synthetic: bool = True
     schema_version: Literal["1.0.0", "2.0.0"] = SCHEMA_VERSION
 
     @model_validator(mode="after")
     def valid_representation(self):
         if self.schema_version == "2.0.0":
-            from pydantic import TypeAdapter
-
-            TypeAdapter(UUID4).validate_python(self.patient_id)
+            _UUID4_ADAPTER.validate_python(self.patient_id)
             if self.original_text is not None or not all(
                 (self.treated_text, self.representation_id, self.detector_version)
             ):
                 raise ValueError("Representação protegida inválida")
+            if self.agent1_output is not None and (
+                self.agent1_output.source_entry_id != self.source_entry_id
+                or (
+                    self.source_version is not None
+                    and self.agent1_output.source_version != self.source_version
+                )
+                or self.agent1_output.patient_id != self.patient_id
+                or self.agent1_output.representation_id != self.representation_id
+            ):
+                raise ValueError("Artefato do Agente 1 incompatível com o registro")
+            if self.agent1_output is not None and any(
+                self.treated_text[e.start_char : e.end_char] != e.quote_text
+                for subtopic in self.agent1_output.subtemas
+                for e in subtopic.evidencias
+            ):
+                raise ValueError("Evidência do Agente 1 não corresponde à representação tratada")
         elif (
-            self.original_text is None or len(self.source_title) > 200
+            self.original_text is None
+            or len(self.source_title) > 200
             or any((self.treated_text, self.representation_id, self.detector_version))
+            or self.agent1_output is not None
+            or self.source_entry_id is not None
+            or self.source_version is not None
         ):
             raise ValueError("Representação legada inválida")
-        if not self.analysis_text.strip():
+
+        base_text = self.treated_text if self.schema_version == "2.0.0" else self.original_text
+        if not base_text or not base_text.strip():
             raise ValueError("Texto não pode ser composto apenas por espaços")
         return self
 
     @property
     def analysis_text(self) -> str:
-        return self.treated_text if self.treated_text is not None else (self.original_text or "")
+        if self.schema_version == "2.0.0":
+            if not self.treated_text or not self.treated_text.strip():
+                raise ValueError("Texto tratado obrigatório para análise")
+            return self.treated_text
+        if not self.original_text or not self.original_text.strip():
+            raise ValueError("Texto ausente para análise")
+        return self.original_text
 
     @property
     def evidence_key(self) -> str:
         if self.representation_id:
             return f"{self.record_id}:{self.representation_id}"
         return self.record_id
+
+
+class StoredAnalysis(Contract):
+    schema_version: Literal["1.0.0"] = "1.0.0"
+    record_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    patient_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    entry_id: UUID4
+    source_entry_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    source_version: str | None = Field(default=None, pattern=r"^(w|r[1-9][0-9]*)$")
+    representation_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
+    detector_version: str = Field(min_length=1, max_length=512)
+    created_at: AwareDatetime
+    origin: Literal["agent1"] = "agent1"
+    agent1_output: Agent1Output
+    synthetic: bool = True
+
+    @model_validator(mode="after")
+    def consistent(self):
+        _UUID4_ADAPTER.validate_python(self.patient_id)
+        output = self.agent1_output
+        if (
+            output.entry_id != self.entry_id
+            or output.source_entry_id != self.source_entry_id
+            or output.source_version != self.source_version
+            or output.patient_id != self.patient_id
+            or output.created_at != self.created_at
+            or output.representation_id != self.representation_id
+        ):
+            raise ValueError("StoredAnalysis incompatível com o artefato do Agente 1")
+        return self
 
 
 class Query(Contract):
@@ -110,6 +180,7 @@ class Query(Contract):
 class Evidence(Contract):
     chunk_id: str
     record_id: str
+    entry_id: UUID4 | None = None
     patient_id: str
     recorded_at: AwareDatetime
     source_title: str
@@ -151,7 +222,7 @@ class CopilotAnswer(Contract):
     model: str | None = None
     error_code: str | None = None
     created_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
-    synthetic: Literal[True] = True
+    synthetic: bool = True
     schema_version: Literal["1.0.0"] = SCHEMA_VERSION
 
     @model_validator(mode="after")

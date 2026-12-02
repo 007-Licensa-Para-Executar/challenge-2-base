@@ -1,8 +1,3 @@
-"""Ponte do diário fictício. O preditor falso não mede acurácia da rede.
-
-Não abre a rede real, não baixa peso e não mistura os bancos.
-"""
-
 import math
 import sqlite3
 import struct
@@ -10,21 +5,25 @@ import wave
 from datetime import UTC, datetime
 from io import BytesIO
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
-from agents.copilot.contracts import DiaryRecord
-from agents.copilot.storage import DiaryStore
-from agents.diary_bridge.project import SYNTHETIC_FIXTURES, consult, project_entry
+from agents.copilot.contracts import DiaryRecord, Query
+from agents.copilot.storage import DiaryStore, ProtectedDiaryStore
+from agents.diary_bridge.fixtures import SYNTHETIC_FIXTURES
+from agents.diary_bridge.project import _Selected, consult, project_entry
 from agents.patient_diary.contracts import Actor, Segment, TranscriptResult, parse_entry
 from agents.patient_diary.local_app import LOCAL_USER
 from agents.patient_diary.store import PatientDiaryStore
 
+PATIENT_ID = str(uuid4())
+WHEN = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
 WRITTEN = "Relato fictício sobre sono curto."
 AUTOMATIC = "transcricao-automatica-nao-confirmada"
 REVISED_OLD = "jardim antigo alfa"
 REVISED_NEW = "jardim novo beta"
-WHEN = datetime(2026, 11, 18, 12, tzinfo=UTC)
+QUESTION = WRITTEN.split()[0] if WRITTEN.split() else "relato"
 assert {WRITTEN, REVISED_OLD, REVISED_NEW} <= SYNTHETIC_FIXTURES
 
 
@@ -199,6 +198,25 @@ def test_other_patient_cannot_be_promoted_by_the_synthetic_flag(tmp_path):
     assert projected.code == "unproven_synthetic"
     assert seen == []
     assert not rag.db_path.exists()
+
+
+def test_selected_store_reads_treated_record_via_analysis_text(tmp_path):
+    protected = ProtectedDiaryStore(tmp_path / "protected.sqlite3")
+    treated_record = DiaryRecord(
+        record_id="e2xt1vw",
+        patient_id=PATIENT_ID,
+        recorded_at=WHEN,
+        treated_text=WRITTEN,
+        representation_id="rep-1",
+        detector_version="det-1",
+        source_title="patient_diary:t1:w",
+        schema_version="2.0.0",
+    )
+    protected.save(treated_record)
+    selected = _Selected(protected)
+    assert selected.list_records(Query(patient_id=PATIENT_ID, question=QUESTION)) == [
+        treated_record
+    ]
 
 
 def _pair(tmp_path):

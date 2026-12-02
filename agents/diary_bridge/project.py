@@ -20,18 +20,13 @@ from agents.copilot.ingestion import classify_record
 from agents.copilot.retriever import Retriever
 from agents.copilot.service import CopilotService
 from agents.copilot.storage import DiaryStore, DuplicateRecordError
+from agents.diary_bridge.fixtures import SYNTHETIC_FIXTURES
 from agents.patient_diary.contracts import Actor
 from agents.patient_diary.local_app import LOCAL_USER
 from agents.patient_diary.store import AccessDeniedError, PatientDiaryStore
 
 _TITLE = re.compile(r"^patient_diary:([^:]+):(w|r[1-9][0-9]*)$")
 _VERSION = re.compile(r"^(w|r[1-9][0-9]*)$")
-# Catálogo fechado. Incluir uma frase aqui é mudança de código, não um argumento do cliente.
-SYNTHETIC_FIXTURES = frozenset({
-    "Relato fictício sobre sono curto.",
-    "jardim antigo alfa",
-    "jardim novo beta",
-})
 
 
 @dataclass(frozen=True)
@@ -241,7 +236,11 @@ class _Selected:
             parsed = _TITLE.fullmatch(record.source_title)
             if parsed is None:
                 continue
-            if record.original_text not in SYNTHETIC_FIXTURES:
+            try:
+                text_for_catalog = record.analysis_text
+            except ValueError:
+                continue
+            if text_for_catalog not in SYNTHETIC_FIXTURES:
                 continue
             entry_id, version = parsed.group(1), parsed.group(2)
             rank = (0, 0) if version == "w" else (1, int(version[1:]))

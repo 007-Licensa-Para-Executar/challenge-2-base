@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from unittest.mock import Mock
 
 import pytest
@@ -176,6 +177,7 @@ def test_structured_schema_and_service_allow_generator_abstention(store):
     assert result.evidence == []
 
 
+
 def test_seed_query_list_and_idempotent_seed_from_clean_checkout(tmp_path, capsys):
     db = str(tmp_path / "espaço" / "diários.sqlite3")
     assert main(["seed", "--db", db, "--synthetic"]) == 0
@@ -263,3 +265,23 @@ def test_cli_records_explicit_classification_error_without_losing_original(tmp_p
         DiaryStore(db).list_records(Query(patient_id="ana", question="avós"))[0].original_text
         == result["original_text"]
     )
+
+
+def test_copilot_blocks_forbidden_clinical_claims_in_generator_output(store):
+    generator = Mock(model="fake")
+    ev = Retriever().search(
+        store.list_records(Query(patient_id="ana", question="avós")), "avós"
+    )[0]
+    generator.generate.return_value = DraftAnswer(
+        statements=[
+            Statement(
+                text="Isso indica um diagnóstico clínico e recomendo que inicie terapia.",
+                evidence_ids=[ev.chunk_id],
+            )
+        ]
+    )
+    result = CopilotService(store, Retriever(), generator).answer(
+        Query(patient_id="ana", question="avós")
+    )
+    assert result.status == "insufficient_evidence"
+    assert result.evidence == []

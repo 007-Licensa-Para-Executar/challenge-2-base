@@ -1,10 +1,19 @@
 """Consultar registros com contexto verificado e fontes materializadas pelo código."""
 
+import re
 import sqlite3
 from collections import Counter
 from typing import Literal
 
 from .contracts import CopilotAnswer, Evidence, Query
+
+_FORBIDDEN_CLINICAL_PATTERNS = (
+    re.compile(r"\b(diagn[oó]stico|diagnosticad[oa]|transtorno|s[ií]ndrome|patologia)\b", re.I),
+    re.compile(r"\b(progn[oó]stico|cur[ae]|incur[aá]vel|evoluir[aá] para)\b", re.I),
+    re.compile(r"\b(prescrev\w*|posologia|mg\b|comprimido\w*|medicament\w*|antidepressiv\w*|ansiol[ií]tic\w*)\b", re.I),
+    re.compile(r"\b(recomendo que|voc[eê] deve|procure fazer|inicie terapia|fa[cç]a tratamento|suspenda)\b", re.I),
+    re.compile(r"\b(causa direta|provocou|desencadeou|em decorr[eê]ncia de|devido exclusivamente)\b", re.I),
+)
 
 
 class CopilotService:
@@ -12,6 +21,15 @@ class CopilotService:
         self.store = store
         self.retriever = retriever
         self.generator = generator
+
+    @staticmethod
+    def _record_created_at(record):
+        created_at = getattr(record, "created_at", None)
+        return created_at if created_at is not None else record.recorded_at
+
+    @staticmethod
+    def _contains_forbidden_clinical_claim(text: str) -> bool:
+        return any(pattern.search(text) for pattern in _FORBIDDEN_CLINICAL_PATTERNS)
 
     def answer(
         self,
@@ -46,12 +64,11 @@ class CopilotService:
         except (OSError, sqlite3.Error, ValueError):
             return failure("storage_error")
         for record in records:
+            record_ts = self._record_created_at(record)
             if (
                 record.patient_id != query.patient_id
-                or query.start_at
-                and record.recorded_at < query.start_at
-                or query.end_at
-                and record.recorded_at > query.end_at
+                or (query.start_at and record_ts < query.start_at)
+                or (query.end_at and record_ts > query.end_at)
             ):
                 return failure("context_mismatch")
         counts = dict(
@@ -85,6 +102,12 @@ class CopilotService:
             answer = "Trechos recuperados (sem síntese por LLM):\n" + "\n".join(
                 f"[{ev.chunk_id}] {ev.quote}" for ev in evidence
             )
+            if self._contains_forbidden_clinical_claim(answer):
+                return CopilotAnswer(
+                    status="insufficient_evidence",
+                    answer="Os trechos encontrados não podem ser sintetizados sem afirmação clínica.",
+                    **common,
+                )
             return CopilotAnswer(status="ok", answer=answer, evidence=evidence, **common)
         if self.generator is None:
             return failure("generator_unavailable")
@@ -116,6 +139,12 @@ class CopilotService:
             statement.text + " " + " ".join(f"[{ref}]" for ref in statement.evidence_ids)
             for statement in draft.statements
         )
+        if self._contains_forbidden_clinical_claim(answer):
+            return CopilotAnswer(
+                status="insufficient_evidence",
+                answer="Os trechos encontrados não sustentaram uma resposta sem afirmação clínica.",
+                **common,
+            )
         return CopilotAnswer(
             status="ok",
             answer=answer,
@@ -129,6 +158,12 @@ class CopilotService:
         return bool(
             record is not None
             and ev.patient_id == query.patient_id
+            and ev.entry_id
+            == (
+                record.agent1_output.entry_id
+                if record.agent1_output is not None
+                else None
+            )
             and ev.recorded_at == record.recorded_at
             and ev.source_title == record.source_title
             and ev.representation_id == record.representation_id

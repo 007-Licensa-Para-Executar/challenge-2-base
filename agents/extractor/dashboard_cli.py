@@ -633,6 +633,56 @@ def _agent2_query(payload: dict[str, Any]) -> dict[str, Any]:
         return ans.model_dump(mode="json")
 
 
+def _word_cloud(payload: dict[str, Any]) -> dict[str, Any]:
+    from agents.extractor.wordcloud import extract_word_cloud
+
+    return extract_word_cloud(payload.get("entries") or [])
+
+
+def _emotion(payload: Any) -> dict[str, Any]:
+    if isinstance(payload, str):
+        text = payload
+    elif isinstance(payload, dict):
+        text = str(payload.get("text") or "")
+    else:
+        raise TypeError("Payload inválido para emotion; esperado objeto com 'text'.")
+    return _get_emotion_predictor().predict(text).to_dict()
+
+
+def _warmup() -> dict[str, Any]:
+    _get_emotion_predictor()
+    theme_predictor = _get_theme_predictor()
+    load_fn = getattr(theme_predictor.vectorizer, "_load", None)
+    if callable(load_fn):
+        load_fn()
+    return {"warm": True}
+
+
+def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
+    if cmd == "ping":
+        return {
+            "pong": True,
+            "warm": _EMOTION_PREDICTOR is not None and _THEME_PREDICTOR is not None,
+        }
+    if cmd == "warmup":
+        return _warmup()
+    if cmd == "emotion":
+        return _emotion(payload)
+    if not isinstance(payload, dict):
+        raise TypeError(f"Payload inválido para '{cmd}'; esperado objeto JSON.")
+    if cmd == "analyze-batch":
+        return _analyze_batch(payload)
+    if cmd == "build-wheel":
+        return _build_wheel(payload)
+    if cmd == "rag-query":
+        return _rag_query(payload)
+    if cmd == "agent2-query":
+        return _agent2_query(payload)
+    if cmd == "word-cloud":
+        return _word_cloud(payload)
+    raise ValueError(f"Comando desconhecido: {cmd}")
+
+
 def _json_default(obj: Any) -> Any:
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json")
@@ -696,14 +746,9 @@ def main() -> int:
     if cmd == "serve":
         return _serve()
 
-    if cmd == "analyze-batch":
-        result = _analyze_batch(payload)
-    elif cmd == "build-wheel":
-        result = _build_wheel(payload)
-    elif cmd == "rag-query":
-        result = _rag_query(payload)
-    elif cmd == "agent2-query":
-        result = _agent2_query(payload)
+    raw_in = sys.stdin.read().strip()
+    if not raw_in:
+        payload: Any = {}
     else:
         try:
             payload = json.loads(raw_in)

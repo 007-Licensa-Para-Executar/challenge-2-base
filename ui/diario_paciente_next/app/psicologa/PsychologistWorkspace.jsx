@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
-import { CopilotRagView, TimelineAndReportsView } from "./SecondaryViews";
+import { TimelineAndReportsView, WordCloudView } from "./SecondaryViews";
 import { buildSunburstGeometry } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
@@ -18,6 +18,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [reprocessing, setReprocessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const shouldLoadDashboard = activeNav !== "words";
 
   // Seleção hierárquica ImpactBench (Anel 1 -> Anel 2 -> Ocorrência 4ª coluna)
   const [selectedThemeId, setSelectedThemeId] = useState(null);
@@ -90,7 +91,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
   }, [loadPatients]);
 
   useEffect(() => {
-    if (!selectedPatientId) return;
+    if (!selectedPatientId || !shouldLoadDashboard) return;
     setPatientData(null);
     setSelectedThemeId(null);
     setSelectedSubtopicKey(null);
@@ -99,7 +100,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
     return () => {
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, loadPatientDetail]);
+  }, [selectedPatientId, days, valenceFilter, shouldLoadDashboard, loadPatientDetail]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);
@@ -303,9 +304,9 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
           </main>
         )}
 
-        {activeNav === "rag" && (
+        {activeNav === "words" && (
           <main className={styles.secondaryMain}>
-            <CopilotRagView patient={selectedPatientSummary} days={days} />
+            <WordCloudView patient={selectedPatientSummary} days={days} />
           </main>
         )}
       </div>

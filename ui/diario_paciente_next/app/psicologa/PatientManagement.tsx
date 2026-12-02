@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
-import LiteratureSearch from "./LiteratureSearch";
 import ExternalSupervisors from "./ExternalSupervisors";
 import ReportUpload from "./ReportUpload";
 import PsychologistWorkspace from "./PsychologistWorkspace";
@@ -28,7 +27,7 @@ const sections = [
   { id: "gestao", label: "Gestão de pacientes" },
   { id: "explorar", label: "Explorar Roda" },
   { id: "timeline", label: "Linha do Tempo & Relatórios" },
-  { id: "rag", label: "Copiloto RAG" },
+  { id: "palavras", label: "Insight" },
 ] as const;
 type SectionId = (typeof sections)[number]["id"];
 const sectionIds = new Set<string>(sections.map((section) => section.id));
@@ -688,8 +687,6 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           </nav>
         </header>
 
-        <LiteratureSearch />
-
         <PsychologistProfileEditor
           open={isProfileEditorOpen}
           profile={psychologistProfile}
@@ -701,7 +698,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           <section className={`${styles.card} ${styles.noPatient}`}>
             <h2>Caso fictício de demonstração</h2>
             <p>
-              Os diários sintéticos estão disponíveis em Explorar Roda, Linha do Tempo &amp; Relatórios e Copiloto RAG.
+              Os diários sintéticos estão disponíveis em Explorar Roda, Linha do Tempo &amp; Relatórios e Insight.
               Eles ficam separados do cadastro e dos registros reais do paciente.
             </p>
           </section>
@@ -733,7 +730,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
         ) : selectedPatient ? (
           <PsychologistWorkspace
             key={selectedPatient.id}
-            activeNav={activeSection === "explorar" ? "explore" : activeSection === "timeline" ? "timeline" : "rag"}
+            activeNav={activeSection === "explorar" ? "explore" : activeSection === "timeline" ? "timeline" : "words"}
             selectedPatientId={selectedPatient.id}
           />
         ) : (
@@ -742,7 +739,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
             <p>
               {isLoading
                 ? "Buscando os cadastros criados pelo portal."
-                : "Cadastre um paciente para explorar a Roda, a linha do tempo e o copiloto."}
+                : "Cadastre um paciente para explorar a Roda, a linha do tempo e o Insight."}
             </p>
           </section>
         )}

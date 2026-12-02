@@ -2,7 +2,7 @@ import PatientManagement from "./PatientManagement";
 
 export const metadata = {
   title: "Painel profissional | Meu Diário",
-  description: "Gestão de pacientes, exploração da Roda, relatórios e copiloto clínico.",
+  description: "Gestão de pacientes, exploração da Roda, relatórios e nuvem de palavras.",
 };
 
 // A página fica no servidor; a interação da lista e dos painéis roda no cliente.

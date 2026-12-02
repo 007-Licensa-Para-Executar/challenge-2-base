@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +20,8 @@ from agents.extractor.contracts import MacroTema
 from privacy.client import PrivacyClient
 
 from .service import AgentOrchestrator, stable_record_id
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class ClaraDemoStore(ProtectedDiaryStore):
@@ -381,6 +384,13 @@ def answer_clara_question(
             )
             text = f"Trecho citado (sem síntese por LLM): [{evidence.chunk_id}] {quote}"
             if contains_forbidden_clinical_claim(text):
+                _LOGGER.warning(
+                    "Resposta bloqueada por guardrail",
+                    extra={
+                        "guardrail": "forbidden_clinical_claim",
+                        "generation_mode": "extractive",
+                    },
+                )
                 answer = CopilotAnswer(
                     status="insufficient_evidence",
                     patient_id=protected_query.patient_id,

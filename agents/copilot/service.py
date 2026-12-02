@@ -1,19 +1,14 @@
 """Consultar registros com contexto verificado e fontes materializadas pelo código."""
 
-import re
+import logging
 import sqlite3
 from collections import Counter
 from typing import Literal
 
 from .contracts import CopilotAnswer, Evidence, Query
+from .guardrails import contains_forbidden_clinical_claim
 
-_FORBIDDEN_CLINICAL_PATTERNS = (
-    re.compile(r"\b(diagn[oó]stico|diagnosticad[oa]|transtorno|s[ií]ndrome|patologia)\b", re.I),
-    re.compile(r"\b(progn[oó]stico|cur[ae]|incur[aá]vel|evoluir[aá] para)\b", re.I),
-    re.compile(r"\b(prescrev\w*|posologia|mg\b|comprimido\w*|medicament\w*|antidepressiv\w*|ansiol[ií]tic\w*)\b", re.I),
-    re.compile(r"\b(recomendo que|voc[eê] deve|procure fazer|inicie terapia|fa[cç]a tratamento|suspenda)\b", re.I),
-    re.compile(r"\b(causa direta|provocou|desencadeou|em decorr[eê]ncia de|devido exclusivamente)\b", re.I),
-)
+_LOGGER = logging.getLogger(__name__)
 
 
 class CopilotService:
@@ -26,10 +21,6 @@ class CopilotService:
     def _record_created_at(record):
         created_at = getattr(record, "created_at", None)
         return created_at if created_at is not None else record.recorded_at
-
-    @staticmethod
-    def _contains_forbidden_clinical_claim(text: str) -> bool:
-        return any(pattern.search(text) for pattern in _FORBIDDEN_CLINICAL_PATTERNS)
 
     def answer(
         self,
@@ -102,7 +93,14 @@ class CopilotService:
             answer = "Trechos recuperados (sem síntese por LLM):\n" + "\n".join(
                 f"[{ev.chunk_id}] {ev.quote}" for ev in evidence
             )
-            if self._contains_forbidden_clinical_claim(answer):
+            if contains_forbidden_clinical_claim(answer):
+                _LOGGER.warning(
+                    "Resposta bloqueada por guardrail",
+                    extra={
+                        "guardrail": "forbidden_clinical_claim",
+                        "generation_mode": generation_mode,
+                    },
+                )
                 return CopilotAnswer(
                     status="insufficient_evidence",
                     answer="Os trechos encontrados não podem ser sintetizados sem afirmação clínica.",
@@ -139,7 +137,14 @@ class CopilotService:
             statement.text + " " + " ".join(f"[{ref}]" for ref in statement.evidence_ids)
             for statement in draft.statements
         )
-        if self._contains_forbidden_clinical_claim(answer):
+        if contains_forbidden_clinical_claim(answer):
+            _LOGGER.warning(
+                "Resposta bloqueada por guardrail",
+                extra={
+                    "guardrail": "forbidden_clinical_claim",
+                    "generation_mode": generation_mode,
+                },
+            )
             return CopilotAnswer(
                 status="insufficient_evidence",
                 answer="Os trechos encontrados não sustentaram uma resposta sem afirmação clínica.",
@@ -159,11 +164,7 @@ class CopilotService:
             record is not None
             and ev.patient_id == query.patient_id
             and ev.entry_id
-            == (
-                record.agent1_output.entry_id
-                if record.agent1_output is not None
-                else None
-            )
+            == (record.agent1_output.entry_id if record.agent1_output is not None else None)
             and ev.recorded_at == record.recorded_at
             and ev.source_title == record.source_title
             and ev.representation_id == record.representation_id

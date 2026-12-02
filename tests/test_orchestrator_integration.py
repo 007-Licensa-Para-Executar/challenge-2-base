@@ -231,6 +231,55 @@ def test_tampered_selected_evidence_abstains(integrated_demo):
     assert response["evidence"] == []
 
 
+def test_guardrail_block_of_selected_evidence_logs_no_content(integrated_demo, caplog, monkeypatch):
+    directory, _store, orchestrator, privacy = integrated_demo
+    processed = process_clara_entries(
+        [
+            {
+                "id": FIRST_ENTRY_ID,
+                "text": FIRST_TEXT,
+                "recorded_at": RECORDED_AT.isoformat(),
+            }
+        ],
+        patient_key=PATIENT_KEY,
+        privacy=privacy,
+        privacy_directory=directory,
+        store=orchestrator.store,
+        orchestrator=orchestrator,
+        extract=True,
+    )
+    start_char = FIRST_TEXT.index(QUOTE)
+    selected_evidence = {
+        "record_id": processed["records"][0]["record_id"],
+        "entry_id": processed["records"][0]["entry_id"],
+        "representation_id": processed["records"][0]["representation_id"],
+        "quote": QUOTE,
+        "start_char": start_char,
+        "end_char": start_char + len(QUOTE),
+    }
+    monkeypatch.setattr(
+        "agents.orchestrator.integration.contains_forbidden_clinical_claim",
+        lambda _text: True,
+    )
+
+    response = answer_clara_question(
+        "Pergunta",
+        patient_key=PATIENT_KEY,
+        privacy=privacy,
+        privacy_directory=directory,
+        orchestrator=orchestrator,
+        selected_evidence=selected_evidence,
+    )
+
+    assert response["status"] == "insufficient_evidence"
+    assert response["evidence"] == []
+    blocked = next(record for record in caplog.records if hasattr(record, "guardrail"))
+    assert blocked.guardrail == "forbidden_clinical_claim"
+    assert blocked.generation_mode == "extractive"
+    assert FIRST_TEXT not in caplog.text
+    assert QUOTE not in caplog.text
+
+
 def test_query_rejects_another_patient_before_privacy_processing(integrated_demo):
     directory, _store, orchestrator, privacy = integrated_demo
 

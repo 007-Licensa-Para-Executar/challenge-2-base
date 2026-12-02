@@ -244,6 +244,25 @@
   overflow: hidden;
 }
 
+.workspaceWithCopilot {
+  flex-direction: column;
+}
+
+.ragCancelButton {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ragFormLarge button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .mobileViewTabs {
   display: none;
 }
@@ -1285,6 +1304,12 @@
   background: #f3f4f6;
 }
 
+.ragQuickChips button[aria-selected="true"] {
+  background: #2f594e;
+  border-color: #2f594e;
+  color: #fff;
+}
+
 .ragInputRow {
   display: flex;
   gap: 6px;
@@ -1358,6 +1383,50 @@
 .secondaryContainer {
   max-width: 1180px;
   margin: 0 auto;
+}
+
+.wordCloudFigure {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  margin: 0;
+}
+
+.secCard.wordCloudCard {
+  display: grid;
+  place-items: center;
+  width: min(100%, 520px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  gap: 0;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.wordCloud {
+  position: relative;
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
+  background: #f0f1eb;
+  overflow: hidden;
+}
+
+.wordCloudWord {
+  position: absolute;
+  display: block;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
 .secondaryGrid {
@@ -1563,20 +1632,6 @@
   color: #1f2937;
 }
 
-.modeSelectWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.modeSelectWrap select {
-  padding: 6px 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-}
-
 .ragFormLarge {
   display: flex;
   gap: 8px;
@@ -1584,13 +1639,14 @@
 
 .ragFormLarge input {
   flex: 1;
+  min-width: 0;
   padding: 10px 13px;
   border: 1px solid #d1d5db;
   border-radius: 9px;
   font-size: 13.5px;
 }
 
-.ragFormLarge button {
+.ragFormLarge button[type="submit"] {
   padding: 10px 18px;
   border: 0;
   border-radius: 9px;
@@ -1777,4 +1833,133 @@
   .secondaryGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.copilotDock {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  gap: 8px;
+}
+
+.copilotControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+
+.copilotControls strong {
+  margin-right: auto;
+}
+
+.copilotControls select {
+  padding: 4px 6px;
+  border: 1px solid rgba(49, 92, 80, 0.22);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: inherit;
+}
+
+.copilotResponses {
+  max-height: min(34dvh, 320px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.copilotResponses:empty {
+  display: none;
+}
+
+.copilotModeField {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.copilotModeField legend {
+  margin-bottom: 2px;
+  padding: 0 2px;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.copilotModes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #d7e2dd;
+  border-radius: 11px;
+  background: #e9f0ec;
+}
+
+.copilotModeOption {
+  position: relative;
+  cursor: pointer;
+}
+
+.copilotModeOption input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.copilotModeOption > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--cor-primaria);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.copilotModeOption > span > span {
+  visibility: hidden;
+}
+
+.copilotModeOption input:checked + span {
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.copilotModeOption input:checked + span > span {
+  visibility: visible;
+}
+
+.copilotModeOption input:focus-visible + span {
+  outline: 2px solid var(--cor-secundaria);
+  outline-offset: 2px;
+}
+
+.copilotResponseBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.copilotResponseBar button {
+  appearance: none;
+  padding: 4px 9px;
+  border: 1px solid #d7e2dd;
+  border-radius: 7px;
+  background: var(--cor-superficie);
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.copilotResponseBar button:hover {
+  background: #e9f0ec;
 }

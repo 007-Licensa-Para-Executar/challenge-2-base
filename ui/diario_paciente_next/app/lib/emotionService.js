@@ -1,99 +1,60 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { EMOTIONS_DIVERTIDAMENTE, getEmotionProfile, getSubEmotionProfile } from "./emotionTaxonomy.js";
+import { callPythonWorker, resolveRepoRoot } from "./pythonRuntime.js";
 
-const OLLAMA_TIMEOUT_MS = 90_000;
+const DEFAULT_OLLAMA_TIMEOUT_MS = 8_000;
+const DEFAULT_PIPELINE_TIMEOUT_MS = 45_000;
+const MIN_REMAINING_FOR_OLLAMA_MS = 16_000;
+const RESERVE_FOR_BATCH_MS = 15_000;
 
-function repositoryRuntime() {
-  const rootDir = path.resolve(process.cwd(), "..", "..");
-  const windowsPython = path.join(rootDir, ".venv", "Scripts", "python.exe");
-  const unixPython = path.join(rootDir, ".venv", "bin", "python");
-
-  return {
-    rootDir,
-    pythonExec: fs.existsSync(windowsPython)
-      ? windowsPython
-      : fs.existsSync(unixPython)
-        ? unixPython
-        : "python",
-    trainedModelAvailable: fs.existsSync(path.join(rootDir, "dist", "emotion_classifier.joblib")),
-  };
+function readPositiveIntEnv(name, fallback) {
+  const parsed = Number(process.env[name]);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
-function runNeuralClassifier(text) {
-  const { rootDir, pythonExec, trainedModelAvailable } = repositoryRuntime();
+function isTrainedEmotionModelAvailable() {
+  return fs.existsSync(path.join(resolveRepoRoot(), "dist", "emotion_classifier.joblib"));
+}
 
-  return new Promise((resolve) => {
-    let output = "";
-    let settled = false;
-    let child;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-    const timer = setTimeout(() => {
-      child?.kill();
-      finish(null);
-    }, 90_000);
+async function runNeuralClassifier(text, timeoutMs) {
+  const trainedModelAvailable = isTrainedEmotionModelAvailable();
 
-    try {
-      child = spawn(pythonExec, ["-m", "models.emotion_cli"], {
-        cwd: rootDir,
-        env: {
-          ...process.env,
-          PYTHONIOENCODING: "utf-8",
-          PYTHONUTF8: "1",
-          SCIPY_ARRAY_API: "0",
-        },
-      });
+  try {
+    const parsed = await callPythonWorker("emotion", { text }, timeoutMs);
+    if (!parsed || typeof parsed !== "object") return null;
 
-      child.stdout.setEncoding("utf-8");
-      child.stdout.on("data", (chunk) => { output += chunk; });
-      child.on("error", () => finish(null));
-      child.on("close", (code) => {
-        if (code !== 0 || !output.trim()) return finish(null);
-        try {
-          const parsed = JSON.parse(output.trim());
-          const primaryId = String(parsed.primary_emotion || "").trim().toLowerCase();
-          if (!Object.hasOwn(EMOTIONS_DIVERTIDAMENTE, primaryId) && primaryId !== "nojo") {
-            return finish(null);
-          }
-          const profile = getEmotionProfile(parsed.primary_emotion);
-          const sub = getSubEmotionProfile(profile.id, parsed.active_sub_emotion?.id || parsed.sub_emotion_name);
-
-          const warning = trainedModelAvailable
-            ? null
-            : "O artefato treinado da rede neural não está instalado; foi usada a rede neural de contingência.";
-          finish({
-            primary_emotion: profile.id,
-            character: profile.personagem,
-            color_hex: profile.corHex,
-            color_secondary_hex: profile.corSecundariaHex,
-            sub_emotion_name: sub?.nome || parsed.active_sub_emotion?.nome || parsed.sub_emotion_name || profile.personagem,
-            sub_emotion_symbol: sub?.simbolo || parsed.active_sub_emotion?.simbolo || parsed.sub_emotion_symbol || "",
-            active_sub_emotion: sub,
-            confidence: Number(parsed.confidence) || 0,
-            relative_score: Number(parsed.relative_score) || 0,
-            is_risk_emotion: Boolean(profile.isRiskEmotion),
-            detected_emotions: parsed.detected_emotions || [],
-            probabilities: parsed.probabilities || {},
-            emotion_classifier: "neural_network",
-            neural_model_source: trainedModelAvailable ? "trained" : "fallback",
-            classification_warning: warning,
-          });
-        } catch {
-          finish(null);
-        }
-      });
-
-      child.stdin.end(text, "utf-8");
-    } catch {
-      finish(null);
+    const primaryId = String(parsed.primary_emotion || "").trim().toLowerCase();
+    if (!Object.hasOwn(EMOTIONS_DIVERTIDAMENTE, primaryId) && primaryId !== "nojo") {
+      return null;
     }
-  });
+
+    const profile = getEmotionProfile(parsed.primary_emotion);
+    const sub = getSubEmotionProfile(profile.id, parsed.active_sub_emotion?.id || parsed.sub_emotion_name);
+    const warning = trainedModelAvailable
+      ? null
+      : "O artefato treinado da rede neural não está instalado; foi usada a rede neural de contingência.";
+
+    return {
+      primary_emotion: profile.id,
+      character: profile.personagem,
+      color_hex: profile.corHex,
+      color_secondary_hex: profile.corSecundariaHex,
+      sub_emotion_name: sub?.nome || parsed.active_sub_emotion?.nome || parsed.sub_emotion_name || profile.personagem,
+      sub_emotion_symbol: sub?.simbolo || parsed.active_sub_emotion?.simbolo || parsed.sub_emotion_symbol || "",
+      active_sub_emotion: sub,
+      confidence: Number(parsed.confidence) || 0,
+      relative_score: Number(parsed.relative_score) || 0,
+      is_risk_emotion: Boolean(profile.isRiskEmotion),
+      detected_emotions: parsed.detected_emotions || [],
+      probabilities: parsed.probabilities || {},
+      emotion_classifier: "neural_network",
+      neural_model_source: trainedModelAvailable ? "trained" : "fallback",
+      classification_warning: warning,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function ollamaConfig() {
@@ -120,7 +81,7 @@ function ollamaConfig() {
   return { baseUrl: url.origin, model };
 }
 
-async function classifySpecificEmotion(text, primaryEmotion) {
+async function classifySpecificEmotion(text, primaryEmotion, timeoutMs) {
   const profile = getEmotionProfile(primaryEmotion);
   const candidates = profile.subSentimentos.map(({ id, nome, descricao }) => ({ id, nome, descricao }));
   if (!candidates.length) return null;
@@ -132,7 +93,7 @@ async function classifySpecificEmotion(text, primaryEmotion) {
   const response = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
       messages: [
@@ -172,7 +133,7 @@ async function classifySpecificEmotion(text, primaryEmotion) {
   return { emotion, model };
 }
 
-export async function analisarRelatoComRedeNeural(texto) {
+export async function analisarRelatoComRedeNeural(texto, options = {}) {
   const clean = String(texto || "").trim();
   if (!clean) {
     const profile = getEmotionProfile("neutro");
@@ -193,11 +154,43 @@ export async function analisarRelatoComRedeNeural(texto) {
     };
   }
 
-  const neuralResult = await runNeuralClassifier(clean) || fallbackAnaliseHeuristica(clean);
+  const pipelineTimeoutMs = readPositiveIntEnv("DIARIO_PIPELINE_TIMEOUT_MS", DEFAULT_PIPELINE_TIMEOUT_MS);
+  const deadlineMs = Number.isFinite(Number(options?.deadlineMs))
+    ? Number(options.deadlineMs)
+    : Date.now() + (
+      Number.isFinite(Number(options?.timeoutMs)) && Number(options.timeoutMs) > 0
+        ? Number(options.timeoutMs)
+        : pipelineTimeoutMs
+    );
+  const remainingMs = () => Math.max(0, deadlineMs - Date.now());
+
+  const neuralTimeoutMs = Math.max(1_000, remainingMs());
+  const neuralResult = (await runNeuralClassifier(clean, neuralTimeoutMs)) || fallbackAnaliseHeuristica(clean);
   const warnings = [neuralResult.classification_warning].filter(Boolean);
 
+  const ollamaEnabled = process.env.ENABLE_OLLAMA_EMOTION !== "false" && options?.skipOllama !== true;
+  const maxOllamaTimeoutMs = readPositiveIntEnv("OLLAMA_EMOTION_TIMEOUT_MS", DEFAULT_OLLAMA_TIMEOUT_MS);
+  const remBeforeOllama = remainingMs();
+
+  if (!ollamaEnabled || remBeforeOllama < MIN_REMAINING_FOR_OLLAMA_MS) {
+    if (neuralResult.emotion_classifier !== "neural_network") {
+      warnings.push("A rede neural não respondeu; foi usada a classificação local de contingência.");
+    }
+    return {
+      ...neuralResult,
+      sub_emotion_classifier: "neural_fallback",
+      emotion_model: null,
+      classification_warning: warnings.length ? warnings.join(" ") : null,
+    };
+  }
+
+  const ollamaTimeoutMs = Math.min(
+    maxOllamaTimeoutMs,
+    Math.max(1_000, remBeforeOllama - RESERVE_FOR_BATCH_MS),
+  );
+
   try {
-    const classified = await classifySpecificEmotion(clean, neuralResult.primary_emotion);
+    const classified = await classifySpecificEmotion(clean, neuralResult.primary_emotion, ollamaTimeoutMs);
     if (!classified) throw new Error("Ollama não retornou uma classificação válida.");
 
     const profile = getEmotionProfile(neuralResult.primary_emotion);

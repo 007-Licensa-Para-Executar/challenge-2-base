@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import cloud from "d3-cloud";
 import { getMacroMeta, getValenceStatus } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
@@ -27,7 +28,7 @@ export function TimelineAndReportsView({
 }) {
   const [filterType, setFilterType] = useState("todos");
   const [reportError, setReportError] = useState("");
-  const isDemo = Boolean(patient?.isDemo);
+  const canEditReports = Boolean(patient && (!patient.isDemo || patient.canEditPresentation));
 
   const visibleEntries = (entries || []).filter((e) => {
     if (filterType === "audio") return e.input_type === "audio";
@@ -94,7 +95,7 @@ export function TimelineAndReportsView({
               <span className={styles.provenanceTag}>ARQUIVOS CLÍNICOS</span>
               <h2>Relatórios pós-consulta ({reports.length})</h2>
             </div>
-            {!isDemo && (
+            {canEditReports && (
               <label className={styles.uploadLabelBtn}>
                 Selecionar arquivo
                 <input
@@ -106,8 +107,8 @@ export function TimelineAndReportsView({
               </label>
             )}
           </div>
-          {isDemo && (
-            <p className={styles.mutedText}>Anexos ficam habilitados apenas para pacientes reais cadastrados.</p>
+          {!canEditReports && (
+            <p className={styles.mutedText}>Anexos indisponíveis para este caso de exemplo.</p>
           )}
           {reportError && <p className={styles.ragErr}>{reportError}</p>}
 
@@ -119,7 +120,7 @@ export function TimelineAndReportsView({
                     <strong>{rep.fileName}</strong>
                     <small>{formatDate(rep.uploadedAt)}</small>
                   </div>
-                  {!isDemo && (
+                  {canEditReports && (
                     <button type="button" onClick={() => onRemoveReport(rep.id)}>
                       Remover
                     </button>
@@ -202,125 +203,183 @@ export function TimelineAndReportsView({
   );
 }
 
-export function CopilotRagView({ patient, days }) {
-  const [question, setQuestion] = useState("");
-  const [mode, setMode] = useState("extractive");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+const EMPTY_WORDS = [];
+const WORD_CLOUD_COLORS = ["#111111", "#292929", "#424242", "#5b5b5b", "#747474"];
 
-  const suggestions = [
-    "Quais relatos mencionam estresse ou sobrecarga no trabalho?",
-    "Em quais momentos houve dificuldade de sono ou sinais físicos?",
-    "Que episódios positivos ou de acolhimento apareceram no período?",
-    "Existem indícios de risco emocional que merecem atenção prioritária?",
-  ];
-
-  async function submitRag(qText) {
-    const q = (qText || question).trim();
-    if (!q || !patient?.id) return;
-    setQuestion(q);
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/psicologa/rag", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patientId: patient.id,
-          question: q,
-          days,
-          generationMode: mode,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Falha ao executar consulta RAG.");
-      setResult(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+function createSeededRandom(words) {
+  let seed = 2166136261;
+  const source = words.map((word) => word.text + word.count).join("|");
+  for (let index = 0; index < source.length; index += 1) {
+    seed = Math.imul(seed ^ source.charCodeAt(index), 16777619) >>> 0;
   }
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return 0.35 + (seed / 4294967296) * 0.3;
+  };
+}
+
+export function WordCloudView({ patient, days, analysisRevision }) {
+  const [wordCloud, setWordCloud] = useState(null);
+  const [placedWords, setPlacedWords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const cloudRef = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!patient?.id) {
+      setWordCloud(null);
+      setLoading(false);
+      setError("");
+      return () => controller.abort();
+    }
+
+    async function loadWordCloud() {
+      setLoading(true);
+      setWordCloud(null);
+      setError("");
+      try {
+        const params = new URLSearchParams({ days });
+        const response = await fetch(
+          "/api/psicologa/paciente/" + encodeURIComponent(patient.id) + "/palavras?" + params,
+          { cache: "no-store", signal: controller.signal },
+        );
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || "Não foi possível carregar a nuvem.");
+        setWordCloud(payload.wordCloud);
+      } catch (requestError) {
+        if (!controller.signal.aborted) {
+          setError(requestError instanceof Error ? requestError.message : "Não foi possível carregar a nuvem.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadWordCloud();
+    return () => controller.abort();
+  }, [patient?.id, days, analysisRevision]);
+
+  const words = wordCloud?.words || EMPTY_WORDS;
+  const entryCount = wordCloud?.entryCount || 0;
+  const counts = words.map((item) => item.count);
+  const minCount = counts.length ? Math.min(...counts) : 0;
+  const maxCount = counts.length ? Math.max(...counts) : 0;
+
+  useEffect(() => {
+    setPlacedWords([]);
+    if (!words.length || !cloudRef.current) return undefined;
+
+    let active = true;
+    let layout = null;
+    const container = cloudRef.current;
+    const sourceWords = words.map((item) => {
+      const frequency = maxCount > minCount
+        ? Math.sqrt((item.count - minCount) / (maxCount - minCount))
+        : 0.45;
+      return {
+        text: item.word,
+        original: item.word,
+        count: item.count,
+        size: Math.round(16 + frequency * 14),
+      };
+    });
+    const targetWordCount = Math.min(sourceWords.length * 4, 96);
+    const layoutWords = sourceWords.map((word, index) => ({ ...word, key: `${index}-0` }));
+    for (let copy = 1; layoutWords.length < targetWordCount; copy += 1) {
+      sourceWords.forEach((word, index) => {
+        if (layoutWords.length < targetWordCount) {
+          layoutWords.push({
+            ...word,
+            key: `${index}-${copy}`,
+            size: Math.max(12, Math.round(word.size * (0.82 ** copy))),
+          });
+        }
+      });
+    }
+
+    function placeWords() {
+      const bounds = container.getBoundingClientRect();
+      const size = Math.floor(bounds.width);
+      if (!size) return;
+      container.style.height = `${size}px`;
+      const circleRadius = size / 2 - 4;
+
+      layout?.stop();
+      layout = cloud()
+        .size([size, size])
+        .words(layoutWords)
+        .font("Arial")
+        .fontWeight("bold")
+        .fontSize((word) => word.size)
+        .padding(1)
+        .rotate((word, index) => (index % 5 === 2 && word.text.length <= 18 ? 90 : 0))
+        .spiral("archimedean")
+        .random(createSeededRandom(layoutWords))
+        .timeInterval(24)
+        .on("end", (placed) => {
+          if (active) {
+            setPlacedWords(placed.filter((word) => {
+              const farthestX = Math.abs(word.x) + Math.max(Math.abs(word.x0), Math.abs(word.x1));
+              const farthestY = Math.abs(word.y) + Math.max(Math.abs(word.y0), Math.abs(word.y1));
+              return Math.hypot(farthestX, farthestY) <= circleRadius;
+            }));
+          }
+        });
+      layout.start();
+    }
+
+    placeWords();
+    const resizeObserver = new ResizeObserver(placeWords);
+    resizeObserver.observe(container);
+
+    return () => {
+      active = false;
+      resizeObserver.disconnect();
+      layout?.stop();
+    };
+  }, [words, minCount, maxCount]);
 
   return (
     <div className={styles.secondaryContainer}>
-      <section className={styles.secCard}>
-        <div className={styles.secCardHead}>
-          <div>
-            <span className={styles.provenanceTag}>COPILOTO RAG CLÍNICO · BM25 + CITAÇÃO LITERAL</span>
-            <h2>Consulta assistida sobre relatos de {patient?.name}</h2>
-          </div>
-          <label className={styles.modeSelectWrap}>
-            Modo:
-            <select value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option value="extractive">Extrativo (BM25 instantâneo)</option>
-              <option value="ollama">Síntese LLM local (Ollama)</option>
-            </select>
-          </label>
-        </div>
-
-        <p className={styles.mutedText}>
-          Todas as respostas citam trechos literais preservados do diário no recorte de tempo ativo.
-          Protótipo de apoio — não emite diagnóstico nem substitui avaliação clínica.
-        </p>
-
-        <div className={styles.ragQuickChips}>
-          {suggestions.map((s) => (
-            <button key={s} type="button" onClick={() => submitRag(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-
-        <form
-          className={styles.ragFormLarge}
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitRag(question);
-          }}
-        >
-          <input
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Faça uma pergunta clínica sobre a trajetória do paciente..."
-          />
-          <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? "Consultando..." : "Consultar histórico"}
-          </button>
-        </form>
-
-        {error && <p className={styles.ragErr}>{error}</p>}
-
-        {result && (
-          <div className={styles.ragFullResult}>
-            <div className={styles.ragResultMeta}>
-              <span className={styles.macroPill}>
-                Status: {result.status === "ok" ? "Fundamentado" : result.status}
-              </span>
-              <span>Registros elegíveis: {result.eligible_records}</span>
-              <span>Modo: {result.generation_mode}</span>
+      <section
+        className={`${styles.secCard} ${styles.wordCloudCard}`}
+        aria-label="Nuvem de palavras dos relatos"
+        aria-busy={loading || (!wordCloud && !error)}
+      >
+        {loading || (!wordCloud && !error) ? (
+          <p className={styles.mutedText} role="status">Carregando nuvem de palavras…</p>
+        ) : error ? (
+          <p className={styles.ragErr} role="alert">{error}</p>
+        ) : words.length > 0 ? (
+          <figure className={styles.wordCloudFigure} aria-label="Nuvem de palavras">
+            <div ref={cloudRef} className={styles.wordCloud} role="list" aria-label="Termos ordenados pelo número de relatos">
+              {placedWords.map((word, index) => (
+                <span
+                  key={word.key}
+                  className={styles.wordCloudWord}
+                  style={{
+                    left: `calc(50% + ${word.x}px)`,
+                    top: `calc(50% + ${word.y}px)`,
+                    color: WORD_CLOUD_COLORS[index % WORD_CLOUD_COLORS.length],
+                    fontSize: word.size,
+                    transform: `translate(-50%, -50%) rotate(${word.rotate}deg)`,
+                  }}
+                  role="listitem"
+                  aria-label={word.original + ", " + word.count + " " + (word.count === 1 ? "relato" : "relatos")}
+                  title={word.count + " " + (word.count === 1 ? "relato" : "relatos")}
+                >
+                  {word.text}
+                </span>
+              ))}
             </div>
-            <div className={styles.ragAnswerBanner}>
-              <strong>Síntese fundamentada</strong>
-              <p>{result.answer}</p>
-            </div>
-            {result.evidence?.length > 0 && (
-              <div className={styles.ragEvidenceCards}>
-                {result.evidence.map((ev) => (
-                  <article key={ev.chunk_id} className={styles.ragEvCard}>
-                    <blockquote>“{ev.quote}”</blockquote>
-                    <footer>
-                      <span>{ev.source_title}</span>
-                      <time>{formatDate(ev.recorded_at)}</time>
-                      <span>Relevância {Number(ev.score).toFixed(2)}</span>
-                    </footer>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
+          </figure>
+        ) : (
+          <p className={styles.mutedText} role="status">
+            {entryCount === 0
+              ? "Nenhum relato encontrado neste período."
+              : "Não há palavras para exibir após a remoção das stopwords."}
+          </p>
         )}
       </section>
     </div>

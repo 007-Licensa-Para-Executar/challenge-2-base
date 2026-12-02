@@ -2,7 +2,8 @@ import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 
-let database;
+let database = null;
+let databasePath = null;
 
 function safeAlter(db, statement) {
   try {
@@ -12,17 +13,59 @@ function safeAlter(db, statement) {
   }
 }
 
+function getTableColumns(db, tableName) {
+  return new Set(
+    db.prepare(`PRAGMA table_info(${tableName})`).all().map((column) => column.name),
+  );
+}
+
+export function resolveAuthDatabasePath() {
+  const configured = process.env.AUTH_DATABASE_PATH?.trim();
+  if (!configured) {
+    return path.join(process.cwd(), "data", "auth.sqlite");
+  }
+  if (configured === ":memory:") {
+    return ":memory:";
+  }
+  return path.isAbsolute(configured) ? configured : path.resolve(process.cwd(), configured);
+}
+
+export function closeAuthDatabase() {
+  if (database) {
+    try {
+      database.close();
+    } catch {}
+    database = null;
+    databasePath = null;
+  }
+}
+
 // Compartilha o mesmo SQLite entre cadastro, diário e gestão profissional.
 export function getAuthDatabase() {
-  if (database) return database;
+  const file = resolveAuthDatabasePath();
+  if (database && databasePath === file) {
+    return database;
+  }
+  if (database) {
+    closeAuthDatabase();
+  }
 
-  const file = process.env.AUTH_DATABASE_PATH || path.join(process.cwd(), "data", "auth.sqlite");
-  if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });
+  if (file !== ":memory:") {
+    mkdirSync(path.dirname(file), { recursive: true });
+  }
 
   database = new DatabaseSync(file);
+  databasePath = file;
+
   database.exec(`
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
+  `);
+  if (file !== ":memory:") {
+    database.exec("PRAGMA journal_mode = WAL;");
+  }
+
+  database.exec(`
     CREATE TABLE IF NOT EXISTS patients (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -58,8 +101,6 @@ export function getAuthDatabase() {
       experience_years REAL CHECK (experience_years IS NULL OR experience_years >= 0),
       updated_at INTEGER NOT NULL
     );
-    INSERT OR IGNORE INTO psychologist_profiles (id, name, profession, updated_at)
-      VALUES ('primary', 'Dra. Marina', 'Psicóloga', 0);
     CREATE TABLE IF NOT EXISTS diary_entries (
       id TEXT PRIMARY KEY,
       patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
@@ -103,28 +144,54 @@ export function getAuthDatabase() {
       updated_at INTEGER NOT NULL,
       PRIMARY KEY (patient_id, macro_tema, original_name)
     );
+    CREATE INDEX IF NOT EXISTS idx_sessions_patient_id ON sessions (patient_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions (expires_at);
+    CREATE INDEX IF NOT EXISTS idx_diary_entries_patient_created ON diary_entries (patient_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_clinical_reports_patient_uploaded ON clinical_reports (patient_id, uploaded_at DESC);
   `);
 
-  const patientColumns = new Set(database.prepare("PRAGMA table_info(patients)").all().map((column) => column.name));
-  if (!patientColumns.has("address")) safeAlter(database, "ALTER TABLE patients ADD COLUMN address TEXT NOT NULL DEFAULT ''");
-  if (!patientColumns.has("age")) safeAlter(database, "ALTER TABLE patients ADD COLUMN age INTEGER CHECK (age IS NULL OR age >= 0)");
-  if (!patientColumns.has("insurance_plan")) safeAlter(database, "ALTER TABLE patients ADD COLUMN insurance_plan TEXT NOT NULL DEFAULT ''");
-  if (!patientColumns.has("photo")) safeAlter(database, "ALTER TABLE patients ADD COLUMN photo BLOB");
-  if (!patientColumns.has("photo_mime")) safeAlter(database, "ALTER TABLE patients ADD COLUMN photo_mime TEXT");
-  if (!patientColumns.has("profile_photo_updated_at")) safeAlter(database, "ALTER TABLE patients ADD COLUMN profile_photo_updated_at INTEGER");
-  if (!patientColumns.has("treatment_duration_months")) {
-    safeAlter(database, "ALTER TABLE patients ADD COLUMN treatment_duration_months INTEGER CHECK (treatment_duration_months IS NULL OR treatment_duration_months >= 0)");
-  }
-  if (!patientColumns.has("psychiatric_treatment")) {
-    safeAlter(database, "ALTER TABLE patients ADD COLUMN psychiatric_treatment INTEGER NOT NULL DEFAULT 0 CHECK (psychiatric_treatment IN (0, 1))");
-  }
-
-  const profileColumns = new Set(database.prepare("PRAGMA table_info(psychologist_profiles)").all().map((column) => column.name));
-  if (!profileColumns.has("insurance_plans")) {
-    safeAlter(database, "ALTER TABLE psychologist_profiles ADD COLUMN insurance_plans TEXT NOT NULL DEFAULT ''");
-  }
-
+  const patientColumns = getTableColumns(database, "patients");
   for (const [name, definition] of [
+    ["address", "TEXT NOT NULL DEFAULT ''"],
+    ["age", "INTEGER CHECK (age IS NULL OR age >= 0)"],
+    ["insurance_plan", "TEXT NOT NULL DEFAULT ''"],
+    ["photo", "BLOB"],
+    ["photo_mime", "TEXT"],
+    ["profile_photo_updated_at", "INTEGER"],
+    ["treatment_duration_months", "INTEGER CHECK (treatment_duration_months IS NULL OR treatment_duration_months >= 0)"],
+    ["psychiatric_treatment", "INTEGER NOT NULL DEFAULT 0 CHECK (psychiatric_treatment IN (0, 1))"],
+  ]) {
+    if (!patientColumns.has(name)) {
+      safeAlter(database, `ALTER TABLE patients ADD COLUMN ${name} ${definition}`);
+    }
+  }
+
+  const profileColumns = getTableColumns(database, "psychologist_profiles");
+  for (const [name, definition] of [
+    ["age", "INTEGER CHECK (age IS NULL OR age >= 0)"],
+    ["photo", "BLOB"],
+    ["photo_mime", "TEXT"],
+    ["profession", "TEXT NOT NULL DEFAULT ''"],
+    ["specialty", "TEXT NOT NULL DEFAULT ''"],
+    ["insurance_plans", "TEXT NOT NULL DEFAULT ''"],
+    ["resume", "TEXT NOT NULL DEFAULT ''"],
+    ["professional_experiences", "TEXT NOT NULL DEFAULT ''"],
+    ["experience_years", "REAL CHECK (experience_years IS NULL OR experience_years >= 0)"],
+    ["updated_at", "INTEGER NOT NULL DEFAULT 0"],
+  ]) {
+    if (!profileColumns.has(name)) {
+      safeAlter(database, `ALTER TABLE psychologist_profiles ADD COLUMN ${name} ${definition}`);
+    }
+  }
+
+  database.exec(`
+    INSERT OR IGNORE INTO psychologist_profiles (id, name, profession, updated_at)
+      VALUES ('primary', 'Dra. Marina', 'Psicóloga', 0);
+  `);
+
+  const diaryColumns = getTableColumns(database, "diary_entries");
+  for (const [name, definition] of [
+    ["color_secondary_hex", "TEXT"],
     ["input_type", "TEXT NOT NULL DEFAULT 'text'"],
     ["audio_name", "TEXT"],
     ["audio_duration", "TEXT"],
@@ -137,7 +204,9 @@ export function getAuthDatabase() {
     ["analysis_source", "TEXT"],
     ["analyzed_at", "INTEGER"],
   ]) {
-    safeAlter(database, `ALTER TABLE diary_entries ADD COLUMN ${name} ${definition}`);
+    if (!diaryColumns.has(name)) {
+      safeAlter(database, `ALTER TABLE diary_entries ADD COLUMN ${name} ${definition}`);
+    }
   }
 
   return database;

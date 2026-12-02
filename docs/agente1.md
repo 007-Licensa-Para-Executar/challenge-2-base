@@ -1,5 +1,7 @@
 # Guia de Desenvolvimento: Agente 1 (Extrator de Evidências)
 
+O [contrato da demonstração integrada](contrato-integracao-agentes.md) descreve o fluxo executável de diário, roda e chat, com os passos para rodá-lo localmente.
+
 ## 1. Identificação e Propósito do Agente
 * **Arquivos no Código:** `agents/extractor/service.py`, `agents/extractor/prompt.py`, `agents/extractor/contracts.py`
 * **Contrato de Saída (documento):** `Agent1Output`, publicado no barramento como `Documento` do tipo `registro_estruturado`
@@ -243,93 +245,15 @@ class Agent1Service:
 
 ---
 
-## 6. Como Testar (`tests/test_agent1.py`)
+## 6. Como testar
 
-```python
-import json
-import pytest
-from agents.extractor.service import Agent1Service, CitacaoNaoLocalizada
+Execute os testes do serviço do Agente 1 e do fluxo integrado:
 
-TEXTO = "Ontem meu irmão pegou meu carro sem pedir de novo e ainda riu de mim. Fiquei com uma raiva insuportável."
-
-def test_agent1_successful_parsing():
-    mock_response = {
-        "subtemas": [
-            {
-                "nome": "Irmão",
-                "descricao": "Conflito por apropriação indevida do veículo e deboche",
-                "evidencias": [
-                    {
-                        "quote_text": "meu irmão pegou meu carro sem pedir de novo e ainda riu de mim",
-                        "start_char": 6,
-                        "end_char": 68
-                    }
-                ]
-            }
-        ],
-        "sentimento_predominante": "raiva",
-        "score_polaridade": -0.82,
-        "indicio_textual_risco": "nao_identificado"
-    }
-    
-    service = Agent1Service()
-    with patch.object(service.client, "post") as mock_post:
-        mock_post.return_value.json.return_value = {
-            "message": {"content": json.dumps(mock_response)}
-        }
-        mock_post.return_value.raise_for_status = MagicMock()
-        
-        res = service.process(
-            patient_id="PAC-123",
-            text=TEXTO,
-            macro_tema="vinculos",
-            confidence=0.92
-        )
-        assert res.macro_tema_validado == "vinculos"
-        assert res.subtemas[0].nome == "Irmão"
-        assert res.sentimento_predominante == "raiva"
-        assert res.score_polaridade < 0
-=======
-RESPOSTA_OK = {
-    "subtemas": [{
-        "nome": "Irmão",
-        "descricao": "Conflito por uso indevido do carro e deboche",
-        "evidencias": [{
-            "quote_text": "meu irmão pegou meu carro sem pedir de novo e ainda riu de mim",
-            "start_char": 0,
-            "end_char": 10,
-        }],
-    }],
-    "sentimento_predominante": "raiva",
-    "score_polaridade": -0.82,
-    "indicio_textual_risco": "nao_identificado",
-}
-
-class FakeLLM:
-    def __init__(self, resposta: dict):
-        self.resposta = resposta
-
-    def chat(self, system, user, schema, seed=42):
-        return json.dumps(self.resposta)
-
-def test_registro_valido_localiza_citacao_pelo_codigo():
-    out = Agent1Service(FakeLLM(RESPOSTA_OK)).process("PAC-123", TEXTO, "familia", 0.92)
-    ev = out.subtemas[0].evidencias[0]
-    assert out.macro_tema_validado.value == "familia"
-    assert ev.start_char == 6
-    assert TEXTO[ev.start_char:ev.end_char] == ev.quote_text
-
-def test_citacao_inventada_recusa_o_registro_inteiro():
-    resposta = json.loads(json.dumps(RESPOSTA_OK))
-    resposta["subtemas"][0]["evidencias"][0]["quote_text"] = "isso nunca foi escrito"
-    with pytest.raises(CitacaoNaoLocalizada):
-        Agent1Service(FakeLLM(resposta)).process("PAC-123", TEXTO, "familia", 0.92)
-
-def test_registro_acima_do_limite_e_recusado():
-    with pytest.raises(ValueError):
-        Agent1Service(FakeLLM(RESPOSTA_OK)).process("PAC-123", "a" * 2401, "familia", 0.9)
->>>>>>> origin/main
+```text
+uv run --no-sync pytest tests/test_agent1.py tests/test_agents_integration.py
 ```
+
+Os testes usam respostas controladas para conferir a validação de citações e os offsets. No fluxo integrado, os offsets se referem **ao texto tratado**. A rede usa seis temas para novos registros. A leitura da roda e do Copiloto aceita também análises legadas e preserva a proveniência. Consulte o [contrato de integração](contrato-integracao-agentes.md).
 
 ---
 

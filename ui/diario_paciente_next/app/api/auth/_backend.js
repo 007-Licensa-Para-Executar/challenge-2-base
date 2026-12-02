@@ -17,6 +17,65 @@ async function hashPassword(password, salt) {
   return Buffer.from(await scryptAsync(password, salt, 64, scryptOptions));
 }
 
+function shouldUseSecureCookie(request = null) {
+  const override = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  if (override === "true" || override === "1") return true;
+  if (override === "false" || override === "0") return false;
+
+  const forwardedProto = request?.headers?.get?.("x-forwarded-proto");
+  if (forwardedProto) {
+    const firstProto = forwardedProto.split(",")[0].trim().toLowerCase();
+    return firstProto === "https";
+  }
+
+  const reqUrl = typeof request?.url === "string" ? request.url.trim().toLowerCase() : "";
+  return reqUrl.startsWith("https://");
+}
+
+function parseJsonSafe(raw, fallback = null) {
+  if (!raw) return fallback;
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+export function enrichDiaryRow(row) {
+  if (!row) return null;
+  const agent1 = parseJsonSafe(row.agent1_json, null);
+  const themeScores = parseJsonSafe(row.theme_scores_json, null);
+  const rawThemeConf = row.theme_confidence ?? agent1?.confianca_macro_tema ?? null;
+  const rawPolarity = row.polarity_score ?? agent1?.score_polaridade ?? null;
+
+  return {
+    ...row,
+    id: String(row.id),
+    patient_id: String(row.patient_id),
+    text: String(row.text),
+    primary_emotion: String(row.primary_emotion),
+    character: String(row.character),
+    color_hex: String(row.color_hex),
+    color_secondary_hex: row.color_secondary_hex ? String(row.color_secondary_hex) : "",
+    sub_emotion_name: String(row.sub_emotion_name),
+    sub_emotion_symbol: String(row.sub_emotion_symbol),
+    confidence: Number(row.confidence ?? 1.0),
+    is_risk_emotion: Boolean(row.is_risk_emotion),
+    input_type: String(row.input_type || "text"),
+    audio_name: row.audio_name ? String(row.audio_name) : null,
+    audio_duration: row.audio_duration ? String(row.audio_duration) : null,
+    audio_data: row.audio_data ? String(row.audio_data) : null,
+    created_at: Number(row.created_at),
+    theme_macro: row.theme_macro || agent1?.macro_tema_validado || null,
+    theme_confidence: rawThemeConf !== null && rawThemeConf !== undefined ? Number(rawThemeConf) : null,
+    theme_scores: themeScores,
+    polarity_score: rawPolarity !== null && rawPolarity !== undefined ? Number(rawPolarity) : null,
+    analysis_source: row.analysis_source || null,
+    agent1,
+  };
+}
+
 function extractSessionToken(request) {
   const cookie = request.headers
     .get("cookie")
@@ -50,7 +109,7 @@ export async function criarPaciente({ nome, email, senha }) {
 }
 
 // Confere a senha e cria uma sessão opaca armazenada no banco e enviada em cookie HTTP-only.
-export async function autenticarPaciente(email, senha) {
+export async function autenticarPaciente(email, senha, request = null) {
   const db = getAuthDatabase();
   const paciente = db
     .prepare("SELECT id, password_salt, password_hash FROM patients WHERE email = ?")
@@ -69,7 +128,7 @@ export async function autenticarPaciente(email, senha) {
   db.prepare("INSERT INTO sessions (token_hash, patient_id, expires_at) VALUES (?, ?, ?)")
     .run(tokenHash, paciente.id, agora + sessionLifetime * 1000);
 
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = shouldUseSecureCookie(request) ? "; Secure" : "";
   return {
     cookie: `${sessionCookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionLifetime}${secure}`,
   };
@@ -166,7 +225,7 @@ export function encerrarSessao(request) {
     const tokenHash = createHash("sha256").update(token).digest("hex");
     getAuthDatabase().prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
   }
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = shouldUseSecureCookie(request) ? "; Secure" : "";
   return {
     cookie: `${sessionCookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
   };
@@ -220,7 +279,7 @@ export function listarDiarios(patientId) {
     .prepare("SELECT * FROM diary_entries WHERE patient_id = ? ORDER BY created_at DESC")
     .all(patientId);
 
-  return rows.map((r) => ({ ...r }));
+  return rows.map(enrichDiaryRow);
 }
 
 export function obterPacientePorId(patientId) {
@@ -287,17 +346,19 @@ export function listarRelatoriosPaciente(patientId) {
 export function salvarRelatorioPaciente({ patientId, fileName, fileSize = 0, mimeType = "", notes = "" }) {
   const id = `relatorio-${randomUUID()}`;
   const agora = Date.now();
+  const parsedSize = Number(fileSize);
+  const safeFileSize = Number.isFinite(parsedSize) && parsedSize >= 0 ? Math.trunc(parsedSize) : 0;
   getAuthDatabase()
     .prepare(
       `INSERT INTO clinical_reports (id, patient_id, file_name, file_size, mime_type, notes, uploaded_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, patientId, fileName, Number(fileSize || 0), mimeType || null, notes || null, agora);
+    .run(id, patientId, fileName, safeFileSize, mimeType || null, notes || null, agora);
   return {
     id,
     patientId,
     fileName,
-    fileSize: Number(fileSize || 0),
+    fileSize: safeFileSize,
     mimeType: mimeType || "application/octet-stream",
     notes: notes || "",
     uploadedAt: new Date(agora).toISOString(),

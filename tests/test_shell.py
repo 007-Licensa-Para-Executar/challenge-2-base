@@ -262,6 +262,12 @@ def test_router_evaluation_includes_errors():
     assert report["falhas_operacionais"] == 1
 
 
+def test_protected_copilot_module_is_allowed():
+    result = run_module("agents.copilot.integration_cli", ["tools"], Settings(), text="{}")
+    assert result.code == 0
+    assert "/resumo" in {tool["command"] for tool in json.loads(result.stdout)["tools"]}
+
+
 def test_process_allowlist():
     with pytest.raises(ValueError):
         run_module("os", ["whoami"], Settings())

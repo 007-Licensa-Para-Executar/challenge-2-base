@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .contracts import DEFAULT_URL, ProtectedText, ProtectRequest
+from .contracts import DEFAULT_URL, ProtectedText, ProtectRequest, RedactedTopic, TopicRequest
 
 
 class PrivacyError(Exception):
@@ -49,6 +49,14 @@ class PrivacyClient:
             raise PrivacyError("privacy_unavailable") from None
         except ValueError:
             raise PrivacyError("invalid_privacy_response") from None
+
+    def redact_topic(self, text: str) -> str:
+        try:
+            request = TopicRequest(text=text, synthetic=True)
+            response = self.request("POST", "/v1/redact-topic", request.model_dump(mode="json"))
+            return RedactedTopic.model_validate(response).text
+        except ValueError:
+            raise PrivacyError("invalid_privacy_contract") from None
 
     def protect(self, **fields):
         try:

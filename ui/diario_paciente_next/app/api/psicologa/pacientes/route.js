@@ -1,16 +1,19 @@
+import { integrationEnabled, integrationPatients, localDemo } from "../../../lib/integrationDemo.js";
 import { listarPacientesDoPortal } from "../../auth/_database.js";
 import { getDemoPatientSummaries } from "../../../lib/demoPatient.js";
+import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
 export async function GET(request) {
-  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true") {
-    return Response.json(
-      { message: "A lista de pacientes requer autenticação profissional." },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
+  if (integrationEnabled()) {
+    return localDemo(request)
+      ? Response.json({ patients: integrationPatients() }, { headers: { "Cache-Control": "no-store" } })
+      : Response.json({ message: "Demonstração local." }, { status: 403 });
+  }
   try {
     const patients = listarPacientesDoPortal().map((p) => ({
       ...p,

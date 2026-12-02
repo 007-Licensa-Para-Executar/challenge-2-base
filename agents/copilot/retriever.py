@@ -135,6 +135,9 @@ def chunk_record(record: DiaryRecord, chunk_chars: int) -> list[Evidence]:
                 Evidence(
                     chunk_id=f"{record.evidence_key}:{start}:{end}",
                     record_id=record.record_id,
+                    entry_id=(
+                        record.agent1_output.entry_id if record.agent1_output is not None else None
+                    ),
                     patient_id=record.patient_id,
                     recorded_at=record.recorded_at,
                     source_title=record.source_title,

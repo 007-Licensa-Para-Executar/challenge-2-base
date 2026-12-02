@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -172,6 +173,7 @@ def test_build_wheel_and_rag_query_extractive():
 
 
 def test_cli_subprocess_json_roundtrip():
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     proc = subprocess.run(
         [sys.executable, "-m", "agents.extractor.dashboard_cli", "analyze-batch"],
         input=json.dumps(
@@ -190,10 +192,13 @@ def test_cli_subprocess_json_roundtrip():
         ),
         text=True,
         encoding="utf-8",
+        errors="replace",
+        env=env,
         capture_output=True,
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
+    assert proc.stdout is not None
     data = json.loads(proc.stdout)
     assert data["wheel"]["total_subtemas_ativos"] >= 1
     assert data["analyzed_entries"][0]["agent1"]["subtemas"]
@@ -209,10 +214,13 @@ def test_cli_subprocess_json_roundtrip():
         ),
         text=True,
         encoding="utf-8",
+        errors="replace",
+        env=env,
         capture_output=True,
         check=False,
     )
     assert proc2.returncode == 0, proc2.stderr
+    assert proc2.stdout is not None
     built = json.loads(proc2.stdout)
     assert built["wheel"]["total_subtemas_ativos"] >= 1
 
@@ -364,7 +372,9 @@ def test_cli_serve_ndjson_roundtrip_and_error_recovery():
         proc.stdin.write(line + "\n")
         proc.stdin.flush()
         raw_resp = proc.stdout.readline()
-        assert raw_resp, f"Worker encerrou inesperadamente. stderr={proc.stderr.read() if proc.stderr else ''}"
+        assert raw_resp, (
+            f"Worker encerrou inesperadamente. stderr={proc.stderr.read() if proc.stderr else ''}"
+        )
         return json.loads(raw_resp)
 
     try:
@@ -382,7 +392,9 @@ def test_cli_serve_ndjson_roundtrip_and_error_recovery():
                 {
                     "id": "req-3",
                     "command": "emotion",
-                    "payload": {"text": "Estou em pânico e com muito medo dos resultados do exame."},
+                    "payload": {
+                        "text": "Estou em pânico e com muito medo dos resultados do exame."
+                    },
                 }
             )
         )

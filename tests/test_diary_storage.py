@@ -1,7 +1,6 @@
-"""Patient/time boundaries and original-preserving SQLite operations."""
-
 import sqlite3
 from datetime import UTC, datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
@@ -134,3 +133,39 @@ def test_corrupted_payload_cannot_escape_patient_scope(tmp_path):
         )
     with pytest.raises(ValueError, match="inconsistentes"):
         store.list_records(Query(patient_id="alice", question="família"))
+
+
+def test_window_filters_by_recorded_at(tmp_path):
+    store = DiaryStore(tmp_path / "dados.sqlite3")
+    patient_id = str(uuid4())
+    recorded = datetime(2026, 11, 5, 12, tzinfo=UTC)
+    item = DiaryRecord(
+        record_id="d-recorded",
+        patient_id=patient_id,
+        recorded_at=recorded,
+        original_text="Relato dentro da janela de datas.",
+    )
+    store.save(item)
+
+    assert (
+        store.list_records(
+            Query(
+                patient_id=patient_id,
+                question="relato",
+                start_at=datetime(2026, 11, 1, tzinfo=UTC),
+                end_at=datetime(2026, 11, 4, tzinfo=UTC),
+            )
+        )
+        == []
+    )
+    assert (
+        store.list_records(
+            Query(
+                patient_id=patient_id,
+                question="relato",
+                start_at=datetime(2026, 11, 4, tzinfo=UTC),
+                end_at=datetime(2026, 11, 6, tzinfo=UTC),
+            )
+        )
+        == [item]
+    )

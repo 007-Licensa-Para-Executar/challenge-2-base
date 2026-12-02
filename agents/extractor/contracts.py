@@ -188,8 +188,11 @@ class Agent1Output(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
     entry_id: UUID = Field(default_factory=uuid4)
+    source_entry_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    source_version: str | None = Field(default=None, pattern=r"^(w|r[1-9][0-9]*)$")
     patient_id: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    representation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$")
     macro_tema_validado: MacroTema
     confianca_macro_tema: float = Field(ge=0.0, le=1.0)
     subtemas: list[SubTemaItem] = Field(min_length=1, max_length=8)

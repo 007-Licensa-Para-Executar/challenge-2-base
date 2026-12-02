@@ -1,0 +1,18 @@
+/ajuda
+/status
+/modelos
+/diarios avós
+Nos diários, o que foi escrito sobre os avós?
+/temas
+Mostre a contagem por tema neste período.
+/resumo
+Quais são as principais queixas de Ana?
+Quais são as principais queixas de Bruno?
+/literatura agentes conversacionais bem-estar
+Procure artigos sobre agentes conversacionais e bem-estar.
+/historico
+Mostre o histórico deste paciente.
+/reprocessar ID_DO_DIARIO
+Reprocesse o diário ID_DO_DIARIO.
+/limpar
+Limpe a conversa.

@@ -30,6 +30,15 @@ class ProtectRequest(Wire):
         return value
 
 
+class TopicRequest(Wire):
+    text: str = Field(min_length=1, max_length=2000)
+    synthetic: Literal[True]
+
+
+class RedactedTopic(Wire):
+    text: str = Field(min_length=1, max_length=20000)
+
+
 class ProtectedText(Wire):
     patient_id: UUID4
     record_id: RecordId | None

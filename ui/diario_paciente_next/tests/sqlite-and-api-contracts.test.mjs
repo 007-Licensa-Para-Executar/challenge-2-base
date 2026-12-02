@@ -531,10 +531,15 @@ describe("API route contracts under NODE_ENV=production", () => {
     assert.equal(postPayload.ok, true);
     assert.ok(postPayload.entry.primary_emotion);
     assert.ok(postPayload.entry.sub_emotion_name);
-    assert.ok(postPayload.entry.theme_macro);
-    assert.equal(typeof postPayload.entry.theme_scores, "object");
-    assert.equal(typeof postPayload.entry.polarity_score, "number");
-    assert.ok(Array.isArray(postPayload.entry.agent1?.subtemas));
+    const professionalFields = ["theme_macro", "theme_scores", "polarity_score", "agent1"];
+    for (const field of professionalFields) {
+      assert.equal(Object.hasOwn(postPayload.entry, field), false);
+    }
+    const [stored] = backendMod.listarDiarios(patientId);
+    assert.ok(stored.theme_macro);
+    assert.equal(typeof stored.theme_scores, "object");
+    assert.equal(typeof stored.polarity_score, "number");
+    assert.ok(Array.isArray(stored.agent1?.subtemas));
 
     const getRes = await diarioRoute.GET(
       new Request("http://localhost:3000/api/diario", { headers: { cookie: sessionCookie } }),
@@ -545,8 +550,9 @@ describe("API route contracts under NODE_ENV=production", () => {
     assert.equal(getPayload.relatos.length, 1);
     const row = getPayload.relatos[0];
     assert.equal(typeof row.is_risk_emotion, "boolean");
-    assert.equal(typeof row.agent1, "object");
-    assert.equal(typeof row.theme_scores, "object");
+    for (const field of professionalFields) {
+      assert.equal(Object.hasOwn(row, field), false);
+    }
 
     // `/api/diario/analisar` e `/api/diario/transcrever` validam JSON objeto.
     assert.equal(

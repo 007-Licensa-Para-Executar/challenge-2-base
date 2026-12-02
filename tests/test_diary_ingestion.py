@@ -117,6 +117,7 @@ def test_missing_weights_is_recorded_as_error_and_original_remains_searchable(tm
 @pytest.mark.parametrize(
     "exception,code",
     [
+        (ImportError("caminho privado"), "classification_model_unavailable"),
         (RuntimeError("texto ou caminho privado"), "classification_failed"),
         (ValueError("saída inválida"), "classification_invalid_output"),
     ],

@@ -12,7 +12,8 @@ from agents.extractor.config import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = {"agents.extractor", "app.router", "evaluation.runner", "pytest",
-           "agents.copilot", "evaluation.patient_rag", "app.research_demo"}
+           "agents.copilot", "agents.copilot.integration_cli", "evaluation.patient_rag",
+           "app.research_demo"}
 
 
 @dataclass(frozen=True)

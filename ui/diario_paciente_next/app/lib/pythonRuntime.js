@@ -363,6 +363,10 @@ export function runPythonOneShot(
         finish({ code: null, stdout, stderr, timedOut: false, error });
       });
 
+      child.stdin.on("error", (error) => {
+        finish({ code: null, stdout, stderr, timedOut: false, error });
+      });
+
       child.on("close", (code) => {
         finish({ code, stdout, stderr, timedOut: false, error: null });
       });

@@ -244,6 +244,60 @@
   overflow: hidden;
 }
 
+.workspaceWithCopilot {
+  flex-direction: column;
+}
+
+.workspaceCopilotFull {
+  overflow-y: auto;
+}
+
+.copilotDock {
+  flex: 0 0 auto;
+  max-height: 46%;
+  overflow-y: auto;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+
+.copilotDockFull {
+  flex: 1 0 auto;
+  max-height: none;
+  padding: 20px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.copilotComposer {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.copilotComposerCompact {
+  padding: 12px 14px;
+  gap: 8px;
+}
+
+.copilotComposerCompact .ragFullResult {
+  gap: 8px;
+}
+
+.ragCancelButton {
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ragFormLarge button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .mobileViewTabs {
   display: none;
 }

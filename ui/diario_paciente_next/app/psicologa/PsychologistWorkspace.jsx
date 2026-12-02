@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
+import CopilotComposer from "./CopilotComposer";
 import { TimelineAndReportsView, WordCloudView } from "./SecondaryViews";
 import { buildSunburstGeometry } from "./wheelMath";
 import styles from "./impactbench.module.css";
@@ -243,7 +244,15 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId }) 
         </div>
       )}
 
-      <div className={styles.exploreLayout}>
+      <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot} ${activeNav === "rag" ? styles.workspaceCopilotFull : ""}`}>
+        <div className={`${styles.copilotDock} ${activeNav === "rag" ? styles.copilotDockFull : ""}`}>
+          <CopilotComposer
+            key={`${selectedPatientSummary?.id || ""}:${days}`}
+            patient={selectedPatientSummary}
+            days={days}
+            compact={activeNav !== "rag"}
+          />
+        </div>
         {activeNav === "explore" && (
           <div className={styles.exploreContentArea}>
             <div className={styles.centerColumnWrap}>

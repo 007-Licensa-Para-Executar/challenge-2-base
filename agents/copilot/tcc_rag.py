@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
 from collections import Counter
 from contextlib import closing
@@ -52,6 +53,56 @@ class TCCEvidence(Contract):
     retrieval_method: Literal["bm25", "hybrid_rrf"]
 
 
+_SUBHEADING_RE = re.compile(r"(?m)^#{2,3} +(.+)$")
+_TCC_QUERY_NOISE = frozenset({
+    "estou", "tendo", "dificuldade", "ajude", "ajudar", "entender", "posso", "poderia",
+    "abordar", "conduzir", "tratar", "lidar", "esse", "essa", "este", "esta", "isso",
+    "situacao", "caso", "paciente", "faz", "semanas", "semana", "meses", "mes", "dias",
+    "dia", "tcc", "tecnica", "tecnicas", "sugestao", "sugestoes", "orientacao",
+})
+
+
+def _split_tcc_sections(full_text: str) -> list[tuple[str, str]]:
+    """Separa seções úteis (#, ##, ###) excluindo bibliografia e trechos incertos."""
+    result: list[tuple[str, str]] = []
+    for sec_name, sec_body, role in split_sections(full_text):
+        if role != "body" or not sec_body.strip():
+            continue
+        matches = list(_SUBHEADING_RE.finditer(sec_body))
+        if not matches:
+            result.append((sec_name, sec_body.strip()))
+            continue
+        preamble = sec_body[: matches[0].start()].strip()
+        if preamble and any(
+            not line.strip().lower().startswith(("autor:", "ano:"))
+            for line in preamble.splitlines()
+            if line.strip()
+        ):
+            result.append((sec_name, preamble))
+        for idx, match in enumerate(matches):
+            heading = match.group(1).strip()
+            body_start = match.end()
+            body_end = matches[idx + 1].start() if idx + 1 < len(matches) else len(sec_body)
+            body = sec_body[body_start:body_end].strip()
+            if body:
+                result.append((heading, body))
+    return result
+
+
+def _snap_word_start(text: str, pos: int, limit: int) -> int:
+    """Avança o início do overlap até a fronteira de palavra para não cortar palavras ao meio."""
+    if pos <= 0 or text[pos - 1].isspace():
+        return pos
+    candidates = [found + 1 for sep in (" ", "\n") if (found := text.find(sep, pos, limit)) != -1]
+    return min(candidates) if candidates else pos
+
+
+def _tcc_query_tokens(query: str) -> set[str]:
+    base = _tokens(query)
+    filtered = [tok for tok in base if tok not in _TCC_QUERY_NOISE]
+    return set(filtered or base)
+
+
 def chunk_tcc_text(
     book: TCCBook,
     *,
@@ -62,13 +113,11 @@ def chunk_tcc_text(
     if chunk_chars < 100 or overlap_chars < 0 or overlap_chars >= chunk_chars:
         raise ValueError("Parâmetros de chunking inválidos")
 
-    sections = split_sections(book.full_text)
+    sections = _split_tcc_sections(book.full_text)
     chunks: list[TCCEvidence] = []
     step_floor = max(1, chunk_chars - overlap_chars)
 
-    for sec_idx, (sec_name, sec_body, role) in enumerate(sections, start=1):
-        if role == "bibliography" or not sec_body.strip():
-            continue
+    for sec_idx, (sec_name, sec_body) in enumerate(sections, start=1):
         start = 0
         text_len = len(sec_body)
         while start < text_len:
@@ -101,8 +150,9 @@ def chunk_tcc_text(
                 )
             if end >= text_len:
                 break
-            next_start = end - overlap_chars
-            start = max(start + step_floor // 2, next_start)
+            raw_next = max(start + step_floor // 2, end - overlap_chars)
+            snapped = _snap_word_start(sec_body, raw_next, end)
+            start = snapped if snapped > start else end
     return chunks
 
 
@@ -326,13 +376,17 @@ class TCCRetriever:
         use_dense: bool = True,
         model_name: str = DEFAULT_EMBEDDING_MODEL,
         encoder: Any | None = None,
-        min_dense_score: float = 0.25,
+        min_dense_score: float | None = None,
     ) -> None:
         self.store = store
         self.use_dense = use_dense
         self.model_name = model_name
         self._encoder = encoder
-        self.min_dense_score = min_dense_score
+        if min_dense_score is None:
+            resolved_name = str(getattr(encoder, "model_name", model_name)).lower()
+            self.min_dense_score = 0.84 if "e5" in resolved_name else 0.35
+        else:
+            self.min_dense_score = min_dense_score
         self._dense_unavailable = False
 
     def _get_encoder(self) -> Any | None:
@@ -345,7 +399,7 @@ class TCCRetriever:
 
             self._encoder = SBERTEmbedder(model_name=self.model_name, text_prefix="")
             return self._encoder
-        except Exception:
+        except (ImportError, OSError, RuntimeError, ValueError):
             self._dense_unavailable = True
             return None
 
@@ -371,7 +425,7 @@ class TCCRetriever:
     def _bm25_scores(chunks: list[TCCEvidence], query: str) -> list[float]:
         docs = [_tokens(f"{c.title} {c.section} {c.quote}") for c in chunks]
         counts = [Counter(tokens) for tokens in docs]
-        q_tokens = set(_tokens(query))
+        q_tokens = _tcc_query_tokens(query)
         n_docs = len(docs)
         avg_len = sum(map(len, docs)) / max(n_docs, 1)
         if not avg_len or not q_tokens:
@@ -408,7 +462,7 @@ class TCCRetriever:
                     to_store.append((chunk.chunk_id, h, vec))
                 self.store.save_cached_vectors(model_id, to_store)
             q_vec = self._encode_texts(encoder, [query], is_query=True)[0]
-        except Exception:
+        except (OSError, RuntimeError, ValueError, TypeError):
             self._dense_unavailable = True
             return None
 
@@ -446,9 +500,11 @@ class TCCRetriever:
                 for cid, s in sorted(dense_by_id.items(), key=lambda item: (-item[1], item[0]))
                 if s >= self.min_dense_score
             ]
-            rankings = [r for r in (bm25_ranking, dense_ranking) if r]
-            if not rankings:
+            # Se nenhum trecho atingiu o piso semântico, abstém em vez de devolver falso positivo lexical.
+            if not dense_ranking:
                 return []
+            bm25_filtered = [cid for cid in bm25_ranking if dense_by_id.get(cid, 0.0) >= self.min_dense_score]
+            rankings = [r for r in (dense_ranking, bm25_filtered) if r]
             fused_ids = reciprocal_rank_fusion(rankings, k=RRF_K)[:top_k]
             # Recalcula score normalizado do RRF para ordenação transparente.
             rrf_scores: dict[str, float] = {}

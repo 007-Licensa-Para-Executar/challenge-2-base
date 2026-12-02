@@ -35,6 +35,7 @@ bem-estar-evaluate = "evaluation.runner:main"
 bem-estar-train = "models.train:main"
 bem-estar-dataset = "data.synthetic_generator:main"
 bem-estar-copilot = "agents.copilot.cli:main"
+bem-estar-agent2 = "agents.correlator.cli:main"
 bem-estar-rag-evaluate = "evaluation.patient_rag:main"
 bem-estar-mlops = "mlops.cli:main"
 
@@ -51,6 +52,7 @@ packages = ["agents", "evaluation", "app", "models", "mlops", "data", "security"
 [tool.hatch.build.targets.wheel.force-include]
 "knowledge_base/patient_demo" = "knowledge_base/patient_demo"
 "knowledge_base/literature" = "knowledge_base/literature"
+"knowledge_base/tcc" = "knowledge_base/tcc"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,4 +62,4 @@ line-length = 100
 target-version = "py312"
 
 [tool.hatch.build.targets.sdist]
-include = ["/app", "/agents", "/evaluation", "/security", "/privacy", "/models", "/mlops", "/data", "/knowledge_base/patient_demo", "/knowledge_base/literature", "/tests", "/docs", "/README.md", "/README_MVP.md", "/pyproject.toml", "/uv.lock", "/.env.example"]
+include = ["/app", "/agents", "/evaluation", "/security", "/privacy", "/models", "/mlops", "/data", "/knowledge_base/patient_demo", "/knowledge_base/literature", "/knowledge_base/tcc", "/tests", "/docs", "/README.md", "/README_MVP.md", "/pyproject.toml", "/uv.lock", "/.env.example"]

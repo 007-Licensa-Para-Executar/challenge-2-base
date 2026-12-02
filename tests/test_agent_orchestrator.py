@@ -3,6 +3,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
+import httpx
 import pytest
 
 from agents.copilot.contracts import Query
@@ -392,3 +393,103 @@ def test_adapter_rejects_output_with_wrong_representation(integrated_orchestrato
             record,
             analysis.agent1_output.model_copy(update={"representation_id": "rep-v2"}),
         )
+
+
+def test_langgraph_routes_to_tools_and_logs_only_safe_step_names(integrated_orchestrator, caplog):
+    caplog.set_level("INFO", logger="agents.orchestrator.service")
+    orchestrator, _client, _store = integrated_orchestrator
+    orchestrator.process_entry(
+        source_entry_id="diary-entry-17",
+        patient_id=PATIENT_ID,
+        recorded_at=CREATED_AT,
+        treated_text=TREATED_TEXT,
+        representation_id="rep-v1",
+        detector_version="local-rules-v1",
+        macro_tema="saude_sono",
+        confidence=0.91,
+    )
+    orchestrator.answer(
+        Query(patient_id=PATIENT_ID, question=QUOTE, treated=True),
+        generation_mode="extractive",
+    )
+
+    steps = {record.step for record in caplog.records if hasattr(record, "step")}
+    assert steps == {"agent1", "agent2"}
+    assert TREATED_TEXT not in caplog.text
+
+
+def test_agent1_tool_failure_propagates_without_success_shaped_analysis(
+    integrated_orchestrator, caplog
+):
+    orchestrator, client, store = integrated_orchestrator
+    client.post.side_effect = httpx.ConnectError(f"unavailable: {TREATED_TEXT}")
+
+    with pytest.raises(httpx.ConnectError):
+        orchestrator.process_entry(
+            source_entry_id="diary-entry-17",
+            patient_id=PATIENT_ID,
+            recorded_at=CREATED_AT,
+            treated_text=TREATED_TEXT,
+            representation_id="rep-v1",
+            detector_version="local-rules-v1",
+            macro_tema="saude_sono",
+            confidence=0.91,
+        )
+
+    record_id = stable_record_id(PATIENT_ID, "diary-entry-17")
+    assert store.latest_analysis(PATIENT_ID, record_id) is None
+    failure = next(record for record in caplog.records if record.levelname == "WARNING")
+    assert failure.operation == "process_entry"
+    assert failure.error_type == "ConnectError"
+    assert TREATED_TEXT not in caplog.text
+
+
+def test_agent2_tool_failure_propagates_without_logging_the_question(
+    integrated_orchestrator, caplog, monkeypatch
+):
+    orchestrator, client, _store = integrated_orchestrator
+    monkeypatch.setattr(
+        orchestrator.copilot,
+        "answer",
+        Mock(side_effect=ValueError(f"invalid query: {TREATED_TEXT}")),
+    )
+
+    with pytest.raises(ValueError):
+        orchestrator.answer(
+            Query(patient_id=PATIENT_ID, question=TREATED_TEXT, treated=True),
+            generation_mode="extractive",
+        )
+
+    failure = next(record for record in caplog.records if record.levelname == "WARNING")
+    assert failure.operation == "answer"
+    assert failure.error_type == "ValueError"
+    assert TREATED_TEXT not in caplog.text
+    client.post.assert_not_called()
+
+
+@pytest.mark.parametrize("operation", ["agent1", "agent2"])
+def test_invalid_tool_result_is_not_returned_as_success(
+    integrated_orchestrator, monkeypatch, operation
+):
+    orchestrator, _client, _store = integrated_orchestrator
+    tool = Mock(invoke=Mock(return_value={"status": "ok"}))
+    if operation == "agent1":
+        monkeypatch.setattr(orchestrator, "_agent1_tool", tool)
+        with pytest.raises(TypeError, match="artefato inválido"):
+            orchestrator.process_entry(
+                source_entry_id="diary-entry-17",
+                patient_id=PATIENT_ID,
+                recorded_at=CREATED_AT,
+                treated_text=TREATED_TEXT,
+                representation_id="rep-v1",
+                detector_version="local-rules-v1",
+                macro_tema="saude_sono",
+                confidence=0.91,
+            )
+    else:
+        monkeypatch.setattr(orchestrator, "_agent2_tool", tool)
+        with pytest.raises(TypeError, match="resposta inválida"):
+            orchestrator.answer(
+                Query(patient_id=PATIENT_ID, question=QUOTE, treated=True),
+                generation_mode="extractive",
+            )

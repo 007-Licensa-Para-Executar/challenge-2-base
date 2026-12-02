@@ -20,6 +20,8 @@ dependencies = [
     "matplotlib>=3.8,<4",
     "faster-whisper>=1.1,<2",
     "av>=18,<19",
+    "langgraph>=1.0,<2",
+    "langchain-core>=1.0,<2",
 ]
 
 [project.optional-dependencies]

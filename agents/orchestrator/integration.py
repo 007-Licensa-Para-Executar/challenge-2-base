@@ -10,6 +10,7 @@ from typing import Any, Literal
 import httpx
 
 from agents.copilot.contracts import CopilotAnswer, DiaryRecord, Evidence, Query, ThemePrediction
+from agents.copilot.guardrails import contains_forbidden_clinical_claim
 from agents.copilot.ingestion import classify_record
 from agents.copilot.privacy_flow import map_patient, protect_query
 from agents.copilot.storage import ProtectedDiaryStore
@@ -379,7 +380,7 @@ def answer_clara_question(
                 representation_id=record.representation_id,
             )
             text = f"Trecho citado (sem síntese por LLM): [{evidence.chunk_id}] {quote}"
-            if orchestrator.copilot._contains_forbidden_clinical_claim(text):
+            if contains_forbidden_clinical_claim(text):
                 answer = CopilotAnswer(
                     status="insufficient_evidence",
                     patient_id=protected_query.patient_id,

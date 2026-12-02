@@ -148,6 +148,7 @@ dependencies = [
     { name = "faster-whisper" },
     { name = "httpx" },
     { name = "joblib" },
+    { name = "keybert" },
     { name = "matplotlib" },
     { name = "mlflow" },
     { name = "numpy" },
@@ -155,6 +156,7 @@ dependencies = [
     { name = "prompt-toolkit" },
     { name = "pydantic" },
     { name = "scikit-learn" },
+    { name = "sentence-transformers" },
     { name = "torch" },
     { name = "uvicorn" },
     { name = "vadersentiment" },
@@ -183,6 +185,7 @@ requires-dist = [
     { name = "faster-whisper", specifier = ">=1.1,<2" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "joblib", specifier = ">=1.3,<2" },
+    { name = "keybert", specifier = ">=0.9,<1" },
     { name = "matplotlib", specifier = ">=3.8,<4" },
     { name = "mlflow", specifier = ">=2.10,<4" },
     { name = "numpy", specifier = ">=1.26,<3" },
@@ -191,6 +194,7 @@ requires-dist = [
     { name = "prompt-toolkit", specifier = ">=3.0.50,<4" },
     { name = "pydantic", specifier = ">=2.11,<3" },
     { name = "scikit-learn", specifier = ">=1.4,<2" },
+    { name = "sentence-transformers", specifier = ">=3,<6" },
     { name = "sentence-transformers", marker = "extra == 'rag'", specifier = ">=3,<6" },
     { name = "spacy", marker = "extra == 'privacy'", specifier = ">=3.8,<3.9" },
     { name = "torch", specifier = ">=2.2,<3" },
@@ -483,7 +487,7 @@ cufft = [
     { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cufile", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cupti = [
     { name = "nvidia-cuda-cupti", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
@@ -960,6 +964,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/d5/1d/537ab090f302b838943a1b56497dd53059b9a9b46a074936470173a2e207/joblib-1.6.0.tar.gz", hash = "sha256:2ccc96785b12046c08fd6d55839c12857831b54a3c1673ffadd2f04bfc4eda03", size = 327903, upload-time = "2026-08-31T09:39:04.122Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/18/53/84099323c2ec4be98d935f63c033ac4151ee83836ca1050ede3b3aadf155/joblib-1.6.0-py3-none-any.whl", hash = "sha256:3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba", size = 306115, upload-time = "2026-08-31T09:39:02.298Z" },
+]
+
+[[package]]
+name = "keybert"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "rich" },
+    { name = "scikit-learn" },
+    { name = "sentence-transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b7/a8/a73003cc0f6a606eb30c9e19a85b5a89bef076e9adcb642aed29e47c693c/keybert-0.9.0.tar.gz", hash = "sha256:eec8ebd37d3d9fa238d7075e727adb993de4f3ed67c94112840e4cc0e55d7657", size = 32235, upload-time = "2025-02-07T08:45:13.187Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/07/e2f42a8ec3ff1935debbf2a5255570d22033fca3fe3180d5af99a6c9ee8c/keybert-0.9.0-py3-none-any.whl", hash = "sha256:afa2f300a72f69d279e4482bc85d8b34493b119876dc0818cb4f260466285b36", size = 41364, upload-time = "2025-02-07T08:45:08.093Z" },
 ]
 
 [[package]]

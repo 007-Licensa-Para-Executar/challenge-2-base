@@ -11,6 +11,7 @@ from sklearn.model_selection import train_test_split
 from mlops.config import MLOpsConfig
 from mlops.data import load_dataset
 from mlops.gate import should_promote
+from mlops.monitoring import build_reference_profile
 from mlops.plots import plot_confusion_matrix
 from mlops.tracker import MLOpsTracker
 from models.baseline import SentimentBaselineClassifier
@@ -122,11 +123,21 @@ def run_mlops_pipeline(config: MLOpsConfig) -> dict[str, Any]:
         tracker.log_figure(cm_fig, "confusion_matrix.png")
         plt.close(cm_fig)
         tracker.log_dict(val_metrics["report"], "classification_report.json")
+        reference_profile = build_reference_profile(x_train, y_train, unique_classes)
+        tracker.log_dict(reference_profile, "reference_profile.json")
+
+        champion_info = (
+            tracker.get_champion_info(config.model_name, alias=config.promote_alias)
+            if config.require_beat_champion
+            else None
+        )
+        champion_f1 = champion_info["val_f1_macro"] if champion_info else None
 
         is_promoted = should_promote(
             val_metrics["f1_macro"],
             baseline_metrics["f1_macro"],
             config.min_f1_macro,
+            champion_f1=champion_f1,
         )
         tracker.set_tag("promoted", "true" if is_promoted else "false")
         tracker.log_metrics({"promoted": 1.0 if is_promoted else 0.0})
@@ -135,6 +146,7 @@ def run_mlops_pipeline(config: MLOpsConfig) -> dict[str, Any]:
             tracker.log_model(
                 nn_model.pipeline,
                 registered_model_name=config.model_name,
+                alias=config.promote_alias,
             )
             registered_model = config.model_name
 
@@ -162,5 +174,7 @@ def run_mlops_pipeline(config: MLOpsConfig) -> dict[str, Any]:
         "val_f1_macro": val_metrics["f1_macro"],
         "promoted": is_promoted,
         "registered_model": registered_model,
+        "promote_alias": config.promote_alias if is_promoted else None,
+        "champion_before": champion_info,
         "holdout": holdout_metrics,
     }

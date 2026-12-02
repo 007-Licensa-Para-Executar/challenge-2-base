@@ -1,4 +1,4 @@
-import { autenticarPaciente } from "../_backend";
+import { autenticarPaciente } from "../_backend.js";
 
 export const runtime = "nodejs";
 
@@ -21,7 +21,7 @@ export async function POST(request) {
   }
 
   try {
-    const sessao = await autenticarPaciente(email, senha);
+    const sessao = await autenticarPaciente(email, senha, request);
     if (!sessao) {
       return Response.json(
         { message: "E-mail ou senha não conferem." },

@@ -1,14 +1,11 @@
-import { getPsychologistProfilePhoto } from "../../../auth/_database";
+import { getPsychologistProfilePhoto } from "../../../auth/_database.js";
+import { requirePsicologaAuth } from "../../_auth.js";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  if (process.env.NODE_ENV === "production") {
-    return Response.json(
-      { message: "A foto do perfil requer autenticação profissional." },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+export async function GET(request) {
+  const authError = requirePsicologaAuth(request);
+  if (authError) return authError;
 
   try {
     const photo = getPsychologistProfilePhoto();

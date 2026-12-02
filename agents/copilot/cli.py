@@ -16,11 +16,12 @@ from privacy.contracts import DEFAULT_URL, DEMO_DIR
 
 from .contracts import DiaryRecord, Query
 from .ingestion import classify_record
+from .integration import IntegratedStore
 from .model import OllamaGenerator
-from .privacy_flow import map_patient, protect_diary, protect_query
+from .privacy_flow import map_patient, opaque_record_id, protect_diary, protect_query
 from .retriever import RetrievalError, Retriever
 from .service import CopilotService
-from .storage import DiaryStore, DuplicateRecordError, ProtectedDiaryStore
+from .storage import DiaryStore, DuplicateRecordError
 
 DEMO = Path(__file__).resolve().parents[2] / "knowledge_base" / "patient_demo" / "diaries.jsonl"
 
@@ -33,6 +34,16 @@ def _classify(record, args):
     if not args.classify:
         return record
     return classify_record(record, model_path=args.model_path, vectorizer_path=args.vectorizer_path)
+
+
+def _protect_for_storage(record, client, directory, store):
+    patient_id = map_patient(record.patient_id, directory)
+    public_id = opaque_record_id(record.record_id, patient_id)
+    if public_id != record.record_id:
+        existing = store.list_records(Query(patient_id=patient_id, question="listar"))
+        if not any(item.record_id == record.record_id for item in existing):
+            record = record.model_copy(update={"record_id": public_id})
+    return protect_diary(record, client, directory)
 
 
 def _matching_record(store, record):
@@ -48,7 +59,7 @@ def _matching_record(store, record):
     return None
 
 
-def _extract_subtopics(record: DiaryRecord, args):
+def _extract_subtopics(record: DiaryRecord, args, modalidade="texto"):
     from agents.extractor.config import Settings
     from agents.extractor.service import Agent1Service
 
@@ -64,9 +75,9 @@ def _extract_subtopics(record: DiaryRecord, args):
             patient_id=record.patient_id,
             text=record.analysis_text,
             macro_tema=prediction.primary_theme,
-            confidence=prediction.candidate_score,
+            confidence=prediction.candidate_score, modalidade=modalidade,
         )
-    return output.model_dump(mode="json")
+    return output
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -130,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         directory = args.privacy_dir
         store = (
-            ProtectedDiaryStore(args.db or directory / "analytics.sqlite3") if args.privacy
+            IntegratedStore(args.db or directory / "analytics.sqlite3") if args.privacy
             else DiaryStore(args.db or Path("data/copilot_demo.sqlite3"))
         )
         privacy = (
@@ -146,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
             if len({record.record_id for record in records}) != len(records):
                 raise ValueError("Identificadores duplicados no arquivo de importação")
             if privacy:
-                records = [protect_diary(record, privacy, directory) for record in records]
+                records = [_protect_for_storage(record, privacy, directory, store) for record in records]
             saved, skipped, errors = 0, 0, 0
             for record in records:
                 if _matching_record(store, record) is not None:
@@ -185,10 +196,9 @@ def main(argv: list[str] | None = None) -> int:
                 fields["record_id"] = args.record_id
             record = DiaryRecord.model_validate(fields)
             if privacy:
-                record = protect_diary(record, privacy, directory)
+                record = _protect_for_storage(record, privacy, directory, store)
             previous = _matching_record(store, record) if privacy else None
             record = previous if previous is not None else _classify(record, args)
-            subtopics = _extract_subtopics(record, args) if args.subtopics else None
             if previous is None:
                 try:
                     store.save(record)
@@ -200,9 +210,12 @@ def main(argv: list[str] | None = None) -> int:
             excluded = {"original_text"} if privacy else {
                 "treated_text", "representation_id", "detector_version",
             }
+            excluded.add("input_type")
             result = record.model_dump(mode="json", exclude=excluded)
-            if subtopics is not None:
-                result["agent1"] = subtopics
+            if args.subtopics:
+                subtopics = _extract_subtopics(record, args)
+                store.publish(record, subtopics)
+                result["agent1"] = subtopics.model_dump(mode="json")
             _emit(result)
             return 1 if record.classification.status == "error" else 0
         question = "listar"

@@ -1,5 +1,8 @@
 """Contract tests with controlled weights, independent of local trained artefacts."""
 
+import sys
+from types import SimpleNamespace
+
 import joblib
 import numpy as np
 import pytest
@@ -8,6 +11,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 from models.embedder import ClinicalTextEmbedder
 from models.predictor import ClinicalThemePredictor, DiaryTopicBreakdown, TopicDistribution
+from models.sbert_embedder import SBERTEmbedder
 from models.torch_mlp import THEME_CLASSES, ClinicalThemeMLP
 
 
@@ -83,6 +87,38 @@ def test_load_embedder_checkpoint_without_phantom_embedding_bag(tmp_path):
     assert loaded.score_semantics == "temperature_scaled_softmax"
     encoded = loaded._encode_text("desempenho trabalho")
     np.testing.assert_allclose(np.linalg.norm(encoded, axis=1), np.ones(1), atol=1e-5)
+
+
+def test_saved_sbert_uses_cpu_and_cached_model_only(tmp_path, monkeypatch):
+    calls = []
+
+    def load_model(name, *, device, local_files_only):
+        calls.append((device, local_files_only))
+        return SimpleNamespace(get_embedding_dimension=lambda: 384)
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(
+        SentenceTransformer=load_model,
+    ))
+    embedder_path = tmp_path / "embedder.joblib"
+    model_path = tmp_path / "pesos.pt"
+    joblib.dump(SBERTEmbedder(), embedder_path)
+    torch.save(ClinicalThemeMLP(input_dim=384).state_dict(), model_path)
+
+    predictor = ClinicalThemePredictor(model_path=model_path, vectorizer_path=embedder_path)
+    assert predictor.vectorizer.embedding_dim == 384
+    assert calls == [("cpu", True)]
+    assert SBERTEmbedder().embedding_dim == 384
+    assert calls[-1] == ("cpu", False)
+
+
+def test_legacy_weights_cannot_be_interpreted_as_six_new_themes(components, tmp_path):
+    _, vectorizer = components
+    model = ClinicalThemeMLP(input_dim=len(vectorizer.vocabulary_), num_classes=9)
+    weights = tmp_path / "legacy.pt"
+    torch.save(model.state_dict(), weights)
+
+    with pytest.raises(ValueError, match="taxonomia atual de seis temas"):
+        ClinicalThemePredictor(vectorizer=vectorizer, model_path=weights)
 
 
 def test_missing_artefacts_are_explicit(tmp_path):
@@ -289,5 +325,3 @@ def test_long_multi_paragraph_diary_preserves_late_themes_and_exact_spans(predic
     assert "rupturas" in breakdown.detected_topics
     for seg in breakdown.segments:
         assert text[seg.start_char : seg.end_char] == seg.quote
-
-

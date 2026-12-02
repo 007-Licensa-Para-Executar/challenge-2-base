@@ -1,3 +1,4 @@
+import { integrationEnabled, integrationPatient, localDemo } from "../../../../lib/integrationDemo.js";
 import {
   listarAnotacoesSubtemas,
   listarDiarios,
@@ -8,7 +9,7 @@ import {
   salvarAnotacaoSubtema,
   salvarRelatorioPaciente,
 } from "../../../auth/_backend.js";
-import { runDashboardCli } from "../../../../lib/dashboardBridge.js";
+import { runDashboardCli, runIntegration } from "../../../../lib/dashboardBridge.js";
 import {
   getDemoPatientEntries,
   getDemoPatientSummary,
@@ -16,6 +17,7 @@ import {
 } from "../../../../lib/demoPatient.js";
 import { requirePsicologaAuth } from "../../_auth.js";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const CURRENT_THEME_ANALYSIS = "theme_mlp_primary_v1";
 
 export const runtime = "nodejs";
@@ -236,6 +238,17 @@ async function buildPatientDashboardPayload(
   };
 }
 
+function demoDashboard(result, patient, days, valence) {
+  if (result.status === "error") {
+    return Response.json({ message: result.answer }, { status: 422, headers: NO_STORE_HEADERS });
+  }
+  return Response.json({
+    ...result, patient, filters: { days, valence },
+    wheel: applyAnnotationsToWheel(result.wheel, result.annotations),
+    summary: { entryCount: result.entries.length },
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function GET(request, context) {
   const authError = requirePsicologaAuth(request);
   if (authError) return authError;
@@ -246,12 +259,23 @@ export async function GET(request, context) {
     const days = searchParams.get("days") || "all";
     const valence = searchParams.get("valence") || "all";
 
+    if (integrationEnabled()) {
+      const patient = integrationPatient(id);
+      if (!localDemo(request) || !patient) {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+      const result = await runIntegration("dashboard", { patient: id, days, valence });
+      return demoDashboard(result, patient, days, valence);
+    }
     const payload = await buildPatientDashboardPayload(id, { days, valence });
     if (!payload) {
       return Response.json({ message: "Paciente não encontrado." }, { status: 404 });
     }
     return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (integrationEnabled()) {
+      return Response.json({ message: "Análise integrada indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
     console.error("Erro em GET /api/psicologa/paciente/[id]:", error);
     return Response.json(
       { message: "Não foi possível carregar a análise clínica do paciente.", detail: error.message },
@@ -274,6 +298,19 @@ export async function POST(request, context) {
       );
     }
     const action = body.action;
+
+    if (integrationEnabled()) {
+      const patient = integrationPatient(id);
+      if (!localDemo(request) || !patient) {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+      if (!["annotate_subtopic", "add_report", "remove_report"].includes(action)) {
+        return Response.json({ message: "Ação indisponível na demonstração." }, { status: 400, headers: NO_STORE_HEADERS });
+      }
+      const { days = "all", valence = "all" } = body;
+      const result = await runIntegration("presentation", { ...body, patient: id, days, valence });
+      return demoDashboard(result, patient, days, valence);
+    }
 
     if (action === "reprocess") {
       const payload = await buildPatientDashboardPayload(id, {
@@ -384,6 +421,9 @@ export async function POST(request, context) {
 
     return Response.json({ message: "Ação não suportada." }, { status: 400 });
   } catch (error) {
+    if (integrationEnabled()) {
+      return Response.json({ message: "Operação integrada indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
     console.error("Erro em POST /api/psicologa/paciente/[id]:", error);
     return Response.json(
       { message: "Não foi possível processar a solicitação.", detail: error.message },

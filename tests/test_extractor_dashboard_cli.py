@@ -7,6 +7,8 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 import agents.extractor.dashboard_cli as cli
 
 
@@ -22,15 +24,17 @@ def test_abstained_theme_stays_indeterminate_in_dashboard():
     assert cli._resolve_macro_theme(dist) == ("outros_indeterminado", 0.31)
 
 
-def test_structural_subtopics_support_six_class_taxonomy():
-    clauses = [("Estou com sobrecarga de prazo e cobrança do chefe.", 0, 50)]
-    subs = cli._detect_subtopics_structural("desempenho", clauses)
-    assert subs
-    assert subs[0].nome == "Sobrecarga e prazos"
-
-    clauses_fisico = [("Tive insônia forte na madrugada.", 0, 32)]
-    subs_fisico = cli._detect_subtopics_structural("fisico", clauses_fisico)
-    assert subs_fisico[0].nome == "Insônia e privação de sono"
+@pytest.mark.parametrize("theme,text,expected", [
+    ("desempenho", "Estou com medo da prova na faculdade.", "Ansiedade com provas e notas"),
+    ("vinculos", "Tive uma briga com meu pai.", "Conflito e tensão familiar"),
+    ("fisico", "Passei a madrugada com insônia.", "Insônia e privação de sono"),
+    ("desempenho", "Estou com sobrecarga de prazo e cobrança do chefe.", "Sobrecarga e prazos"),
+    ("fisico", "Tive insônia forte na madrugada.", "Insônia e privação de sono"),
+])
+def test_six_theme_labels_keep_existing_structural_rules(theme, text, expected):
+    result = cli._detect_subtopics_structural(theme, cli._split_clauses_with_spans(text))
+    assert result[0].nome == expected
+    assert result[0].evidencias[0].quote_text == text
 
     # Negação não deve disparar subtema positivo ("consegui" em "não consegui dormir")
     clauses_mixed = [

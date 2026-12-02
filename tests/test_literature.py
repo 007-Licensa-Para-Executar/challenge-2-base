@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 import sqlite3
 import subprocess
 import zlib
@@ -475,6 +476,7 @@ def test_diary_retrieval_stays_independent_of_literature(tmp_path):
     assert "biblioteca" in diary.answer
 
 
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="Requer Poppler")
 def test_pdf_reading_order_accents_and_ingest_metadata(tmp_path):
     path = tmp_path / "artigo.pdf"
     path.write_bytes(page_pdf([
@@ -497,6 +499,7 @@ def test_pdf_reading_order_accents_and_ingest_metadata(tmp_path):
     assert saved.chunk_ids
 
 
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="Requer Poppler")
 def test_pdf_rejects_corrupt_empty_fragmented_and_timeout(tmp_path, monkeypatch):
     corrupt = tmp_path / "ruim.pdf"
     corrupt.write_bytes(b"%PDF-1.4\nisto nao e um corpo de pdf")
@@ -532,6 +535,7 @@ def test_pdf_joins_a_hyphen_split_across_lines(tmp_path, monkeypatch):
         returncode = 0
         stdout = "psico-\nterapia e saúde\fReferências finais\n".encode()
 
+    monkeypatch.setattr("agents.copilot.literature.shutil.which", lambda _name: "pdftotext")
     monkeypatch.setattr("agents.copilot.literature.subprocess.run", lambda *args, **kwargs: Result())
     assert read_document(path) == "psicoterapia e saúde\n\nReferências finais"
 

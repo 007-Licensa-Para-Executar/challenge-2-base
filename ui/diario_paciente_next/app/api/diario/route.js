@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { runDashboardCli, runIntegration } from "../../lib/dashboardBridge.js";
+import { integrationEnabled, localDemo, patientAlias } from "../../lib/integrationDemo.js";
 import {
   listarDiarios,
   obterPacienteLogado,
@@ -5,10 +8,16 @@ import {
   salvarAnaliseEntrada,
 } from "../auth/_backend.js";
 import { analisarRelatoComRedeNeural } from "../../lib/emotionService.js";
-import { runDashboardCli } from "../../lib/dashboardBridge.js";
+import {
+  INTEGRATION_DIARY_LIMIT,
+  legacyDiaryEntry,
+  listProtectedDiaries,
+  protectedDiaryEntry,
+} from "../../lib/patientDiary.js";
 
 export const runtime = "nodejs";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const MAX_TEXT_LENGTH = 20_000;
 const MAX_AUDIO_DATA_LENGTH = 36_000_000;
 const DEFAULT_PIPELINE_TIMEOUT_MS = 45_000;
@@ -27,11 +36,23 @@ export async function GET(request) {
     );
   }
 
-  const relatos = listarDiarios(paciente.id);
+  const patient = { id: paciente.id, name: paciente.name, email: paciente.email };
+  if (integrationEnabled()) {
+    const alias = patientAlias(paciente.email);
+    if (!localDemo(request) || !alias) {
+      return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: NO_STORE_HEADERS });
+    }
+    try {
+      const relatos = await listProtectedDiaries(alias, patient.id);
+      return Response.json({ paciente: patient, relatos }, { headers: NO_STORE_HEADERS });
+    } catch {
+      return Response.json({ message: "Histórico indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
+  }
   return Response.json({
-    paciente: { id: paciente.id, name: paciente.name, email: paciente.email },
-    relatos,
-  });
+    paciente: patient,
+    relatos: listarDiarios(patient.id).map(legacyDiaryEntry),
+  }, { headers: NO_STORE_HEADERS });
 }
 
 export async function POST(request) {
@@ -41,6 +62,12 @@ export async function POST(request) {
       { message: "Acesso não autorizado. Faça login para continuar." },
       { status: 401 },
     );
+  }
+
+  const protectedDemo = integrationEnabled();
+  const alias = protectedDemo ? patientAlias(paciente.email) : null;
+  if (protectedDemo && (!localDemo(request) || !alias)) {
+    return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: NO_STORE_HEADERS });
   }
 
   const body = await request.json().catch(() => null);
@@ -78,6 +105,35 @@ export async function POST(request) {
       { message: "inputType inválido. Use 'text' ou 'audio'." },
       { status: 400 },
     );
+  }
+
+  if (protectedDemo) {
+    if ([...cleanText].length > INTEGRATION_DIARY_LIMIT) {
+      return Response.json({ message: "Limite de 2.400 caracteres." }, { status: 400, headers: NO_STORE_HEADERS });
+    }
+    const id = randomUUID();
+    const date = new Date();
+    try {
+      const analysis = await runIntegration("ingest", {
+        patient: alias,
+        record_id: id,
+        recorded_at: date.toISOString(),
+        text: cleanText,
+        audio: inputType === "audio",
+      });
+      if (analysis.record_id !== id || typeof analysis.treated_text !== "string") {
+        throw new Error("Resposta inválida ao salvar diário protegido.");
+      }
+      const entry = protectedDiaryEntry({
+        id,
+        text: analysis.treated_text,
+        input_type: inputType,
+        created_at: date.getTime(),
+      }, paciente.id);
+      return Response.json({ ok: true, entry }, { headers: NO_STORE_HEADERS });
+    } catch {
+      return Response.json({ message: "Falha ao proteger ou guardar o diário." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
   }
 
   const audioData = body.audioData === undefined ? null : body.audioData;
@@ -120,7 +176,6 @@ export async function POST(request) {
       audioData,
     });
 
-    let neuralAnalysis = null;
     let analysisWarning = null;
     try {
       const remainingMs = Math.max(2_000, deadlineMs - Date.now());
@@ -152,16 +207,8 @@ export async function POST(request) {
         agent1Json: JSON.stringify(item.agent1),
         analysisSource: item.analysis_source,
       });
-      neuralAnalysis = {
-        theme_macro: item.macro_tema,
-        theme_confidence: item.macro_confidence,
-        theme_scores: item.theme_percentages || {},
-        polarity_score: item.polarity_score,
-        analysis_source: item.analysis_source,
-        agent1: item.agent1,
-      };
-    } catch (error) {
-      console.error("Falha ao extrair tema e sentimento do relato:", error);
+    } catch {
+      console.error("Não foi possível persistir a análise temática do diário legado.");
       analysisWarning = "Tema e sentimento não puderam ser analisados agora.";
     }
 
@@ -176,7 +223,6 @@ export async function POST(request) {
         patient_id: paciente.id,
         text: cleanText,
         ...finalEmotion,
-        ...neuralAnalysis,
         classification_warning: classificationWarning,
         input_type: inputType,
         audio_name: audioName,
@@ -184,7 +230,7 @@ export async function POST(request) {
         audio_data: audioData,
         created_at,
       },
-    });
+    }, { headers: NO_STORE_HEADERS });
   } catch {
     return Response.json(
       { message: "Falha ao gravar relato no diário." },

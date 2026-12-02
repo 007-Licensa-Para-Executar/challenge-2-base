@@ -69,24 +69,27 @@ class DiaryStore:
         # URI keeps paths containing spaces/accents portable and prevents creation/writes.
         uri = self.db_path.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as conn:
-            if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (self.table,)
-            ).fetchone():
-                return []
-            clauses = ["patient_id = ?"]
-            params = [query.patient_id]
-            if query.start_at is not None:
-                clauses.append("recorded_at >= ?")
-                params.append(_timestamp(query.start_at))
-            if query.end_at is not None:
-                clauses.append("recorded_at <= ?")
-                params.append(_timestamp(query.end_at))
-            rows = conn.execute(
-                f"SELECT record_id, recorded_at, record_json FROM {self.table} WHERE "
-                + " AND ".join(clauses)
-                + " ORDER BY recorded_at, record_id",
-                params,
-            ).fetchall()
+            return self._list_records(conn, query)
+
+    def _list_records(self, conn: sqlite3.Connection, query: Query) -> list[DiaryRecord]:
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (self.table,)
+        ).fetchone():
+            return []
+        clauses = ["patient_id = ?"]
+        params = [query.patient_id]
+        if query.start_at is not None:
+            clauses.append("recorded_at >= ?")
+            params.append(_timestamp(query.start_at))
+        if query.end_at is not None:
+            clauses.append("recorded_at <= ?")
+            params.append(_timestamp(query.end_at))
+        rows = conn.execute(
+            f"SELECT record_id, recorded_at, record_json FROM {self.table} WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY recorded_at, record_id",
+            params,
+        ).fetchall()
         result = []
         for record_id, recorded_at, payload in rows:
             record = DiaryRecord.model_validate_json(payload)

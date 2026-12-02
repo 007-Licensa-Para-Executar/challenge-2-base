@@ -215,7 +215,7 @@ def _detect_subtopics_structural(
         canonical_macro = remap_legacy_label(macro_tema)
     except ValueError:
         canonical_macro = SAFEGUARD_CLASS
-    rules = _THEME_SUBTOPIC_RULES.get(canonical_macro, _THEME_SUBTOPIC_RULES[SAFEGUARD_CLASS])
+    rules = _THEME_SUBTOPIC_RULES[canonical_macro]
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
     fallback_spans: list[EvidenceSpan] = []
 

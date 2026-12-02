@@ -148,6 +148,7 @@ dependencies = [
     { name = "faster-whisper" },
     { name = "httpx" },
     { name = "joblib" },
+    { name = "keybert" },
     { name = "langchain-core" },
     { name = "langgraph" },
     { name = "matplotlib" },
@@ -157,6 +158,7 @@ dependencies = [
     { name = "prompt-toolkit" },
     { name = "pydantic" },
     { name = "scikit-learn" },
+    { name = "sentence-transformers" },
     { name = "torch" },
     { name = "uvicorn" },
     { name = "vadersentiment" },
@@ -185,6 +187,7 @@ requires-dist = [
     { name = "faster-whisper", specifier = ">=1.1,<2" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "joblib", specifier = ">=1.3,<2" },
+    { name = "keybert", specifier = ">=0.9,<1" },
     { name = "langchain-core", specifier = ">=1.0,<2" },
     { name = "langgraph", specifier = ">=1.0,<2" },
     { name = "matplotlib", specifier = ">=3.8,<4" },
@@ -195,6 +198,7 @@ requires-dist = [
     { name = "prompt-toolkit", specifier = ">=3.0.50,<4" },
     { name = "pydantic", specifier = ">=2.11,<3" },
     { name = "scikit-learn", specifier = ">=1.4,<2" },
+    { name = "sentence-transformers", specifier = ">=3,<6" },
     { name = "sentence-transformers", marker = "extra == 'rag'", specifier = ">=3,<6" },
     { name = "spacy", marker = "extra == 'privacy'", specifier = ">=3.8,<3.9" },
     { name = "torch", specifier = ">=2.2,<3" },
@@ -994,6 +998,21 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/46/cb/2c3112a061a718d93866c2555dad1e9d53865e4703d0f3be550d252b277b/jsonpointer-3.12.tar.gz", hash = "sha256:7a3dcc11b64053eaa9c549e85e413f8d40a075215f793a331bed9182a14251ae", size = 23217, upload-time = "2026-11-11T09:34:22.894Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/72/07/3c953fceee478798f6bdf7b39e0da0793f437e8b5f9e9e1360fba32fb25c/jsonpointer-3.12-py3-none-any.whl", hash = "sha256:89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19", size = 10562, upload-time = "2026-11-11T09:34:21.711Z" },
+]
+
+[[package]]
+name = "keybert"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "rich" },
+    { name = "scikit-learn" },
+    { name = "sentence-transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b7/a8/a73003cc0f6a606eb30c9e19a85b5a89bef076e9adcb642aed29e47c693c/keybert-0.9.0.tar.gz", hash = "sha256:eec8ebd37d3d9fa238d7075e727adb993de4f3ed67c94112840e4cc0e55d7657", size = 32235, upload-time = "2025-02-07T08:45:13.187Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/07/e2f42a8ec3ff1935debbf2a5255570d22033fca3fe3180d5af99a6c9ee8c/keybert-0.9.0-py3-none-any.whl", hash = "sha256:afa2f300a72f69d279e4482bc85d8b34493b119876dc0818cb4f260466285b36", size = 41364, upload-time = "2025-02-07T08:45:08.093Z" },
 ]
 
 [[package]]

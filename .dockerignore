@@ -11,8 +11,13 @@ venv
 **/*.mp3
 **/*.m4a
 **/*.webm
-data
-ui
+data/*
+!data/__init__.py
+!data/taxonomy.py
+ui/diario_paciente_next/node_modules
+ui/diario_paciente_next/.next
+ui/diario_paciente_next/data
+ui/diario_paciente_next/*.tsbuildinfo
 mlruns
 mlartifacts
 web

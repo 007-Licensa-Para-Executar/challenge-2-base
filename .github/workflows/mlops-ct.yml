@@ -1,0 +1,46 @@
+name: MLOps Continuous Training
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+  push:
+    paths:
+      - "mlops/**"
+      - "models/**"
+      - "data/synthetic/**"
+      - ".github/workflows/mlops-ct.yml"
+  pull_request:
+    paths:
+      - "mlops/**"
+      - "models/**"
+      - "data/synthetic/**"
+      - ".github/workflows/mlops-ct.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  continuous-training:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.11.15"
+          enable-cache: true
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff check mlops tests/test_mlops.py
+      - run: uv run pytest tests/test_mlops.py -q
+      - name: Run continuous MLOps cycle (CT + Registry + Serving check)
+        run: uv run python -m mlops.cli --continuous --holdout --beat-champion --output dist/mlops_summary.json
+      - name: Verify serving from MLflow Model Registry
+        run: uv run python -m mlops.cli --serve-check "Hoje consegui descansar e conversar com calma."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mlops-ct-artifacts
+          path: |
+            dist/mlops_summary.json
+            mlflow.db
+            mlflow-artifacts/
+          retention-days: 14

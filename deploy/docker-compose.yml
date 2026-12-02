@@ -1,0 +1,32 @@
+services:
+  diario-app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      REPO_ROOT: /app
+      PYTHON_EXECUTABLE: /usr/local/bin/python
+      AUTH_DATABASE_PATH: /data/auth.sqlite
+      DIARIO_PIPELINE_TIMEOUT_MS: "${DIARIO_PIPELINE_TIMEOUT_MS:-45000}"
+      OLLAMA_EMOTION_TIMEOUT_MS: "${OLLAMA_EMOTION_TIMEOUT_MS:-8000}"
+      ENABLE_OLLAMA_EMOTION: "${ENABLE_OLLAMA_EMOTION:-true}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      REQUIRE_PSICOLOGA_AUTH: "${REQUIRE_PSICOLOGA_AUTH:-false}"
+      PSICOLOGA_ACCESS_TOKEN: "${PSICOLOGA_ACCESS_TOKEN:-}"
+      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-1}"
+      TRANSFORMERS_OFFLINE: "${TRANSFORMERS_OFFLINE:-1}"
+      HF_HOME: /opt/hf-cache
+    volumes:
+      - diario_sqlite:/data
+      # Opcional: monte um cache HuggingFace externo já populado com intfloat/multilingual-e5-small
+      # (não monte um volume vazio sobre /opt/hf-cache, pois ocultaria o cache pré-baixado na imagem)
+      # - ${HF_HOST_CACHE}:/opt/hf-cache
+    restart: unless-stopped
+
+volumes:
+  diario_sqlite:

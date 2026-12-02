@@ -17,6 +17,20 @@ function formatDateTime(ts) {
   }).format(d);
 }
 
+function formatSentiment(value) {
+  const labels = {
+    alegria: "Alegria",
+    tristeza: "Tristeza",
+    raiva: "Raiva",
+    medo: "Medo",
+    preocupacao: "Preocupação",
+    frustracao: "Frustração",
+    calma: "Calma",
+    nao_identificado: "Não identificado",
+  };
+  return labels[value] || "Não identificado";
+}
+
 function renderHighlightedText(text, span) {
   const full = String(text || "");
   if (!span) return full;
@@ -65,37 +79,11 @@ export default function DrillDownPanel({
   const [editNote, setEditNote] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Copiloto RAG embutido no 4º painel (detalhe da evidência)
-  const [ragQuestion, setRagQuestion] = useState("");
-  const [ragLoading, setRagLoading] = useState(false);
-  const [ragResult, setRagResult] = useState(null);
-  const [ragError, setRagError] = useState("");
-
   useEffect(() => {
     setEditingSub(false);
     setEditName(activeSub?.label || "");
     setEditNote(activeSub?.clinicalNote || "");
   }, [activeSub]);
-
-  useEffect(() => {
-    setRagResult(null);
-    setRagError("");
-    if (selectedOccurrence?.primarySpan?.quote_text) {
-      const keywords = selectedOccurrence.primarySpan.quote_text
-        .replace(/[^\p{L}\p{N}\s]/gu, " ")
-        .split(/\s+/)
-        .filter((w) => w.length >= 4)
-        .slice(0, 4)
-        .join(" ");
-      setRagQuestion(
-        keywords
-          ? `Em quais momentos apareceram relatos com "${keywords}" ou ${activeSub?.parentLabel || "esse tema"}?`
-          : `Quando "${activeSub?.parentLabel || activeSub?.label}" surgiu antes nos relatos?`,
-      );
-    } else if (activeSub) {
-      setRagQuestion(`Quando "${activeSub.parentLabel || activeSub.label}" surgiu antes nos relatos?`);
-    }
-  }, [selectedOccurrence?.occurrenceId, selectedOccurrence?.primarySpan?.quote_text, activeSub]);
 
   async function handleSaveEdit(e) {
     e.preventDefault();
@@ -111,45 +99,6 @@ export default function DrillDownPanel({
       setEditingSub(false);
     } finally {
       setSavingEdit(false);
-    }
-  }
-
-  async function runQuickRag(customQuestion, mode = "extractive", useSelectedEvidence = false) {
-    const q = (customQuestion || ragQuestion || "").trim();
-    if (!q || !patient?.id) return;
-    setRagQuestion(q);
-    setRagLoading(true);
-    setRagError("");
-    try {
-      const body = {
-        patientId: patient.id,
-        question: q,
-        days,
-        generationMode: mode,
-      };
-      if (useSelectedEvidence && selectedOccurrence?.entry.protected) {
-        const span = selectedOccurrence.primarySpan;
-        body.selectedEvidence = {
-          record_id: selectedOccurrence.entry.record_id,
-          entry_id: selectedOccurrence.entry.entry_id,
-          representation_id: selectedOccurrence.entry.representation_id,
-          quote: span.quote_text,
-          start_char: span.start_char,
-          end_char: span.end_char,
-        };
-      }
-      const res = await fetch("/api/psicologa/rag", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Falha ao consultar Copiloto RAG.");
-      setRagResult(data);
-    } catch (err) {
-      setRagError(err.message);
-    } finally {
-      setRagLoading(false);
     }
   }
 
@@ -484,8 +433,9 @@ export default function DrillDownPanel({
                 </strong>
               </div>
               <div>
-                <span>Sentimento / Taxonomia</span>
+                <span>Sentimento e emoção</span>
                 <strong>
+                  {formatSentiment(selectedOccurrence.entry.agent1?.sentimento_predominante)} ·{" "}
                   {selectedOccurrence.entry.sub_emotion_symbol}{" "}
                   {selectedOccurrence.entry.character} · {selectedOccurrence.entry.sub_emotion_name}
                 </strong>
@@ -540,85 +490,6 @@ export default function DrillDownPanel({
               </div>
             )}
 
-            {/* COPILOTO RAG EMBUTIDO */}
-            <div className={styles.embeddedRagBox}>
-              <div className={styles.ragBoxHeader}>
-                <strong>Copiloto RAG (sobre relatos deste paciente)</strong>
-                <span>BM25 + Evidência literal</span>
-              </div>
-
-              <div className={styles.ragQuickChips}>
-                {selectedOccurrence.entry.protected && selectedOccurrence.primarySpan && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      runQuickRag(
-                        `Consulte esta evidência: "${selectedOccurrence.primarySpan.quote_text}"`,
-                        "extractive",
-                        true,
-                      )
-                    }
-                  >
-                    Consultar este trecho validado
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => runQuickRag(ragQuestion, "extractive")}
-                >
-                  Recorrência desse trecho
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    runQuickRag(`Quais eventos acompanham "${activeMacro?.label}"?`, "extractive")
-                  }
-                >
-                  Contexto de {activeMacro?.label}
-                </button>
-              </div>
-
-              <div className={styles.ragInputRow}>
-                <input
-                  type="text"
-                  value={ragQuestion}
-                  onChange={(e) => setRagQuestion(e.target.value)}
-                  placeholder="Perguntar ao histórico com citação literal..."
-                />
-                <button
-                  type="button"
-                  disabled={ragLoading || !ragQuestion.trim()}
-                  onClick={() => runQuickRag(ragQuestion, "extractive")}
-                >
-                  {ragLoading ? "Buscando..." : "Consultar"}
-                </button>
-              </div>
-
-              {ragError && <p className={styles.ragErr}>{ragError}</p>}
-
-              {ragResult && (
-                <div className={styles.ragAnswerCard}>
-                  <p className={styles.ragAnswerText}>{ragResult.answer}</p>
-                  {ragResult.evidence?.length > 0 && (
-                    <ul className={styles.ragEvidenceList}>
-                      {ragResult.evidence.map((ev) => (
-                        <li key={ev.chunk_id}>
-                          <blockquote>“{ev.quote}”</blockquote>
-                          <small>
-                            {formatDateTime(ev.recorded_at)} · score {Number(ev.score).toFixed(2)}
-                            {ev.record_id && ` · Diário ${ev.record_id}`}
-                            {ev.entry_id && ` · Análise ${ev.entry_id}`}
-                            {ev.representation_id && ` · Representação ${ev.representation_id}`}
-                            {Number.isInteger(ev.start_char) && Number.isInteger(ev.end_char) &&
-                              ` · caracteres [${ev.start_char}, ${ev.end_char})`}
-                          </small>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       )}

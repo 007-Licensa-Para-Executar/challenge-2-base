@@ -68,3 +68,29 @@ class MLOpsConfig(BaseModel):
         le=1.0,
         description="F1 macro mínimo na validação para promover o modelo",
     )
+    promote_alias: str = Field(
+        default="champion",
+        description="Alias atribuído no Model Registry ao modelo promovido",
+    )
+    require_beat_champion: bool = Field(
+        default=False,
+        description="Exige superar ou igualar o F1 macro do champion atual no Registry",
+    )
+    drift_oov_threshold: float = Field(
+        default=0.45,
+        ge=0.0,
+        le=1.0,
+        description="Taxa máxima de tokens fora do vocabulário antes de sinalizar drift",
+    )
+    drift_low_conf_threshold: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
+        description="Taxa máxima de predições de baixa confiança antes de sinalizar drift",
+    )
+    low_confidence_cutoff: float = Field(
+        default=0.45,
+        ge=0.0,
+        le=1.0,
+        description="Limiar de probabilidade abaixo do qual a predição é incerta",
+    )

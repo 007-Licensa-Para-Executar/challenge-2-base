@@ -7,8 +7,10 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 from dataclasses import asdict
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -30,6 +32,7 @@ from agents.extractor.contracts import (
 )
 from agents.extractor.service import Agent1Service, analyze_polarity, validate_polarity
 from agents.extractor.wheel import SubtopicWheelTracker
+from data.taxonomy import SAFEGUARD_CLASS, remap_legacy_label
 
 _PT_POSITIVE = {
     "feliz", "alegre", "alegria", "bem", "calmo", "calma", "tranquilo", "tranquila",
@@ -52,54 +55,44 @@ _PT_RISK = {
 }
 
 _THEME_SUBTOPIC_RULES: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {
-    "trabalho": [
-        ("Sobrecarga e prazos", "Menções a excesso de demandas, pressão por metas ou prazos.", ("prazo", "meta", "chefe", "cobranca", "cobrança", "hora extra", "sobrecarga", "reuniao", "reunião")),
-        ("Esgotamento profissional", "Sinais de cansaço extremo ou desgaste ligado à rotina laboral.", ("exaust", "burnout", "esgot", "cansad", "cansac", "trabalho")),
-        ("Reconhecimento e carreira", "Reflexões sobre crescimento, feedback ou realizações no trabalho.", ("elogio", "promoc", "promov", "salario", "salário", "carreira", "projeto", "conquista")),
-    ],
-    "familia": [
-        ("Conflito e tensão familiar", "Atritos, cobranças ou discussões no convívio familiar.", ("briga", "discuss", "pai", "mae", "mãe", "irmao", "irmão", "filho", "casa", "cobranca")),
-        ("Saudade e vínculo afetivo", "Relatos de apoio, acolhimento ou saudade entre familiares.", ("saudade", "abraco", "abraço", "apoio", "familia", "família", "junto", "carinho")),
-    ],
-    "relacionamentos": [
-        ("Impulsos e conflito interpessoal", "Reações de raiva, frustração intensa ou conflito com outra pessoa.", ("raiva", "explodir", "briga", "ciume", "ciúme", "termino", "término", "distanci", "irritad")),
-        ("Afeto e reciprocidade", "Vivências de alegria, conexão, amizade ou cuidado mútuo.", ("feliz", "amor", "namor", "amigo", "amiga", "carinho", "acolh", "junto", "convers")),
-    ],
-    "estudos": [
-        ("Ansiedade com provas e notas", "Preocupação, medo ou desgaste ligados a exames e entregas acadêmicas.", ("prova", "exame", "nota", "faculdade", "escola", "tcc", "reprovar", "estudar", "materia", "matéria")),
-        ("Progresso e aprendizado", "Senso de evolução, foco ou conclusão de tarefas acadêmicas.", ("aprendi", "passei", "consegui", "estudo", "livro", "aula", "pesquisa")),
-    ],
-    "saude_sono": [
-        ("Insônia e privação de sono", "Dificuldade para dormir, despertares ou cansaço ao acordar.", ("insonia", "insônia", "dormir", "sono", "madrugada", "pesadelo", "acord")),
-        ("Sintomas físicos e fadiga", "Mal-estar corporal, aperto no peito, dores ou falta de energia.", ("peito", "dor", "cabeca", "cabeça", "corpo", "cans", "remedio", "remédio", "medico", "médico", "terapia")),
-    ],
-    "financas": [
-        ("Preocupação financeira", "Insegurança com contas, dívidas, orçamento ou renda.", ("divida", "dívida", "boleto", "conta", "dinheiro", "pagar", "aluguel", "gasto", "caro")),
-        ("Organização e estabilidade", "Planejamento financeiro ou alívio em relação a gastos.", ("economi", "poup", "renda", "comprei", "salario", "salário")),
-    ],
-    "luto": [
-        ("Luto e dor da perda", "Sofrimento profundo por ausência, perda, choro ou aperto emocional.", ("luto", "perda", "morreu", "falec", "chorei", "choro", "aperto", "saudade", "ausencia", "ausência")),
-        ("Elaboração emocional e sobrecarga", "Abalo intenso frente a frustrações ou dias emocionalmente pesados.", ("pessimo", "péssimo", "triste", "vazio", "pesado", "dificil", "difícil", "nao aguento")),
-    ],
-    "autoestima": [
-        ("Autocrítica e insegurança", "Dúvidas sobre o próprio valor, culpa ou sentimento de incapacidade.", ("culpa", "incapaz", "feio", "inutil", "inútil", "vergonha", "compare", "erro", "fracass")),
+    "autopercepcao": [
+        ("Autocrítica e insegurança", "Dúvidas sobre o próprio valor, culpa ou sentimento de incapacidade.", ("culpa", "incapaz", "feio", "inutil", "inútil", "vergonha", "compare", "erro", "fracass", "fraude")),
+        ("Autoimagem e identidade", "Percepções sobre aparência, postura, identidade e aceitação pessoal.", ("espelho", "imagem", "corpo", "identidade", "insuficien")),
         ("Autoconfiança e autovalorização", "Reconhecimento das próprias conquistas e limites saudáveis.", ("orgulho", "consegui", "capaz", "limites", "merec", "cuidei")),
     ],
-    "outros_indeterminado": [
+    "vinculos": [
+        ("Conflito e tensão familiar", "Atritos, cobranças ou discussões no convívio familiar.", ("briga", "discuss", "pai", "mae", "mãe", "irmao", "irmão", "filho", "casa", "cobranca")),
+        ("Saudade e vínculo afetivo", "Relatos de apoio, acolhimento ou saudade entre familiares.", ("saudade", "abraco", "abraço", "apoio", "familia", "família", "junto", "carinho")),
+        ("Impulsos e conflito interpessoal", "Reações de raiva, ciúme, término ou conflito com outra pessoa.", ("raiva", "explodir", "ciume", "ciúme", "termino", "término", "distanci", "irritad", "traic", "traiç")),
+        ("Afeto e reciprocidade", "Vivências de alegria, conexão, amizade ou cuidado mútuo.", ("feliz", "amor", "namor", "amigo", "amiga", "acolh", "convers")),
+    ],
+    "desempenho": [
+        ("Sobrecarga e prazos", "Menções a excesso de demandas, pressão por metas ou prazos no trabalho.", ("prazo", "meta", "chefe", "cobranca", "cobrança", "hora extra", "sobrecarga", "reuniao", "reunião", "trabalho", "emprego")),
+        ("Ansiedade com provas e notas", "Preocupação, medo ou desgaste ligados a exames e entregas acadêmicas.", ("prova", "exame", "nota", "faculdade", "escola", "tcc", "reprovar", "estudar", "materia", "matéria")),
+        ("Preocupação financeira", "Insegurança com contas, dívidas, orçamento ou renda.", ("divida", "dívida", "boleto", "conta", "dinheiro", "pagar", "aluguel", "gasto", "caro", "salario", "salário")),
+        ("Reconhecimento e progresso", "Senso de evolução, foco, aprendizado ou realização profissional/acadêmica.", ("elogio", "promoc", "promov", "carreira", "projeto", "conquista", "aprendi", "passei", "consegui")),
+    ],
+    "fisico": [
+        ("Insônia e privação de sono", "Dificuldade para dormir, despertares ou cansaço ao acordar.", ("insonia", "insônia", "dormir", "sono", "madrugada", "pesadelo", "acord")),
+        ("Sintomas físicos e fadiga", "Mal-estar corporal, aperto no peito, dores ou falta de energia.", ("peito", "dor", "cabeca", "cabeça", "corpo", "cans", "exaust", "fadiga", "taquicardia", "estomago", "estômago")),
+        ("Cuidado médico e tratamento", "Referências a consultas, medicação, terapia ou hábitos corporais.", ("remedio", "remédio", "medico", "médico", "terapia", "exame", "caminh")),
+    ],
+    "rupturas": [
+        ("Luto e dor da perda", "Sofrimento profundo por ausência, morte, choro ou aperto emocional.", ("luto", "perda", "morreu", "falec", "velorio", "velório", "enterro", "chorei", "choro", "saudade", "ausencia", "ausência")),
+        ("Elaboração emocional da ausência", "Abalo intenso frente a perdas irreparáveis ou memórias afetivas.", ("pessimo", "péssimo", "triste", "vazio", "pesado", "dificil", "difícil", "cicatriz")),
+    ],
+    "outros": [
         ("Vivência cotidiana", "Registro geral de humor, rotina ou percepção do dia.", ()),
     ],
 }
 
 _THEME_DEFAULT_SUBTOPIC: dict[str, tuple[str, str]] = {
-    "trabalho": ("Vivências no trabalho", "Aspectos emocionais e rotina profissional relatados no diário."),
-    "familia": ("Convivência familiar", "Dinâmicas, afetos e tensões no ambiente familiar."),
-    "relacionamentos": ("Vínculos e relações", "Experiências interpessoais e reações afetivas com outras pessoas."),
-    "estudos": ("Rotina e desempenho acadêmico", "Demandas de estudo, avaliações e aprendizado."),
-    "saude_sono": ("Saúde, corpo e sono", "Percepções sobre bem-estar físico, energia e descanso."),
-    "financas": ("Questões financeiras", "Impacto do orçamento, gastos ou estabilidade material."),
-    "luto": ("Sofrimento, perda e abatimento", "Momentos de choro, tristeza intensa, perda ou desgaste agudo."),
-    "autoestima": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal, culpa ou confiança."),
-    "outros_indeterminado": ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
+    "autopercepcao": ("Autoimagem e valor próprio", "Percepções sobre capacidade pessoal, culpa, identidade ou confiança."),
+    "vinculos": ("Vínculos e relações", "Dinâmicas familiares, afetivas, amizades e conflitos interpessoais."),
+    "desempenho": ("Trabalho, estudos e finanças", "Demandas profissionais, acadêmicas, metas ou preocupações financeiras."),
+    "fisico": ("Saúde, corpo e sono", "Percepções sobre bem-estar físico, sintomas, energia e descanso."),
+    "rupturas": ("Perdas e luto", "Elaboração de perdas por morte, saudade intensa e ausência."),
+    "outros": ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
 }
 
 
@@ -107,7 +100,7 @@ def _to_macro_enum(raw_theme: str) -> MacroTema:
     try:
         return MacroTema(raw_theme)
     except ValueError:
-        return MacroTema.OUTROS_INDETERMINADO
+        return MacroTema.OUTROS
 
 
 def _map_emotion_to_sentimento(primary_emotion: str | None, polarity: float) -> Sentimento:
@@ -190,29 +183,50 @@ def _match_audio_window(
     return None, None
 
 
+_POSITIVE_KEYWORDS = frozenset({
+    "orgulho", "consegui", "capaz", "merec", "cuidei", "elogio",
+    "promoc", "promov", "conquista", "aprendi", "passei",
+})
+
+
+def _fold_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _keyword_matches(folded_clause: str, keyword: str) -> bool:
+    kw = _fold_text(keyword)
+    pattern = rf"\b{re.escape(kw)}"
+    for match in re.finditer(pattern, folded_clause):
+        if keyword in _POSITIVE_KEYWORDS:
+            prefix = folded_clause[max(0, match.start() - 24) : match.start()]
+            if re.search(r"\b(?:nao|nem|nunca|jamais|sem)\s+(?:\w+\s+){0,2}$", prefix):
+                continue
+        return True
+    return False
+
+
 def _detect_subtopics_structural(
     macro_tema: str,
     clauses: list[tuple[str, int, int]],
     audio_segments: list[dict[str, Any]] | None = None,
 ) -> list[SubTemaItem]:
-    rules = _THEME_SUBTOPIC_RULES.get(macro_tema, _THEME_SUBTOPIC_RULES["outros_indeterminado"])
+    try:
+        canonical_macro = remap_legacy_label(macro_tema)
+    except ValueError:
+        canonical_macro = SAFEGUARD_CLASS
+    rules = _THEME_SUBTOPIC_RULES.get(canonical_macro, _THEME_SUBTOPIC_RULES[SAFEGUARD_CLASS])
     found: dict[str, tuple[str, list[EvidenceSpan]]] = {}
+    fallback_spans: list[EvidenceSpan] = []
 
     for clause_text, start, end in clauses:
-        lowered = clause_text.lower()
+        folded = _fold_text(clause_text)
         matched_rule = None
         for title, desc, keywords in rules:
-            if any(kw in lowered for kw in keywords):
+            if any(_keyword_matches(folded, kw) for kw in keywords):
                 matched_rule = (title, desc)
                 break
-        if not matched_rule:
-            default_title, default_desc = _THEME_DEFAULT_SUBTOPIC.get(
-                macro_tema,
-                ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
-            )
-            matched_rule = (default_title, default_desc)
 
-        title, desc = matched_rule
         a_start, a_end = _match_audio_window(clause_text, audio_segments)
         span = EvidenceSpan(
             quote_text=clause_text[:500],
@@ -221,10 +235,22 @@ def _detect_subtopics_structural(
             audio_start_sec=a_start,
             audio_end_sec=a_end,
         )
+        if not matched_rule:
+            fallback_spans.append(span)
+            continue
+
+        title, desc = matched_rule
         if title not in found:
             found[title] = (desc, [span])
         elif len(found[title][1]) < 3:
             found[title][1].append(span)
+
+    if not found and fallback_spans:
+        default_title, default_desc = _THEME_DEFAULT_SUBTOPIC.get(
+            canonical_macro,
+            ("Contexto emocional geral", "Relato aberto sem macro-tema predominante único."),
+        )
+        found[default_title] = (default_desc, fallback_spans[:3])
 
     return [
         SubTemaItem(nome=name, descricao=desc, evidencias=spans)
@@ -276,29 +302,59 @@ def _modalidade(raw: str | None) -> str:
 
 
 def _resolve_macro_theme(dist: Any) -> tuple[str, float]:
-    macro_str = str(dist.primary_theme)
-    if macro_str == "outros_indeterminado":
-        ranked = [
-            item["tema"]
-            for item in getattr(dist, "ranking", [])
-            if item.get("tema") and item["tema"] != "outros_indeterminado"
-        ]
-        candidate = dist.candidate_theme if dist.candidate_theme != "outros_indeterminado" else (ranked[0] if ranked else None)
-        if candidate and float(dist.probabilities.get(candidate, 0.0)) >= 0.18:
-            macro_str = candidate
-    return macro_str, float(dist.probabilities.get(macro_str, dist.confidence))
+    # Preserve the predictor's abstention; the UI must show the class the MLP accepted.
+    return str(dist.primary_theme), float(dist.confidence)
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_DIST_DIR = _REPO_ROOT / "dist"
+_EMOTION_MODEL_PATH = _DIST_DIR / "emotion_classifier.joblib"
+_THEME_MODEL_PATH = _DIST_DIR / "best_theme_mlp.pt"
+_THEME_EMBEDDER_PATH = _DIST_DIR / "theme_embedder.joblib"
+_LEGACY_VECTORIZER_PATH = _DIST_DIR / "tfidf_vectorizer.joblib"
+
+_EMOTION_PREDICTOR: Any = None
+_THEME_PREDICTOR: Any = None
+
+
+def _get_emotion_predictor() -> Any:
+    global _EMOTION_PREDICTOR
+    if _EMOTION_PREDICTOR is None:
+        from models.emotion_predictor import EmotionDiaryPredictor
+
+        _EMOTION_PREDICTOR = EmotionDiaryPredictor(model_path=_EMOTION_MODEL_PATH)
+    return _EMOTION_PREDICTOR
+
+
+def _get_theme_predictor() -> Any:
+    global _THEME_PREDICTOR
+    if _THEME_PREDICTOR is None:
+        from models.predictor import ClinicalThemePredictor
+
+        vectorizer_path = (
+            _THEME_EMBEDDER_PATH
+            if _THEME_EMBEDDER_PATH.exists()
+            else (
+                _LEGACY_VECTORIZER_PATH
+                if _LEGACY_VECTORIZER_PATH.exists()
+                else _THEME_EMBEDDER_PATH
+            )
+        )
+        _THEME_PREDICTOR = ClinicalThemePredictor(
+            model_path=_THEME_MODEL_PATH,
+            vectorizer_path=vectorizer_path,
+        )
+    return _THEME_PREDICTOR
 
 
 def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
-    from models.predictor import ClinicalThemePredictor
-
     patient_id = str(payload.get("patient_id") or "PACIENTE")
     entries = payload.get("entries") or []
     use_ollama = bool(payload.get("use_ollama", False))
     requested_model = payload.get("model_name")
     max_subtemas = int(payload.get("max_subtemas") or 24)
 
-    predictor = ClinicalThemePredictor()
+    predictor = _get_theme_predictor()
     settings = Settings()
     selected_ollama_model = (
         _detect_ollama_model(settings.host, requested_model) if use_ollama else None
@@ -331,12 +387,15 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         is_risk = bool(raw.get("is_risk_emotion"))
         audio_segments = raw.get("audio_segments")
 
-        dist = predictor.predict_text(text)
         breakdown = predictor.destrinchar_diario(text)
-        macro_str, macro_conf = _resolve_macro_theme(dist)
+        macro_str = str(breakdown.global_theme)
+        macro_conf = float(breakdown.global_confidence)
+        is_theme_fallback = bool(
+            breakdown.global_abstention_reason is not None and macro_str == SAFEGUARD_CLASS
+        )
 
         agent1_out: Agent1Output | None = None
-        analysis_source = "mlp+estrutural"
+        analysis_source = "theme_mlp_primary_v1+estrutural"
 
         if agent1_service is not None:
             try:
@@ -348,7 +407,7 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                     modalidade=modal,
                     audio_segments=audio_segments,
                 )
-                analysis_source = f"mlp+agent1_ollama:{selected_ollama_model}"
+                analysis_source = f"theme_mlp_primary_v1+agent1_ollama:{selected_ollama_model}"
             except (httpx.HTTPError, ValueError, RuntimeError):
                 agent1_out = None
 
@@ -388,8 +447,11 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                 "entry_id": entry_id,
                 "macro_tema": agent1_out.macro_tema_validado.value,
                 "macro_confidence": float(agent1_out.confianca_macro_tema),
-                "theme_percentages": dist.percentages,
-                "theme_is_fallback": bool(dist.is_fallback),
+                "theme_percentages": breakdown.theme_percentages,
+                "topic_weights": breakdown.topic_weights,
+                "composition_percentages": breakdown.composition_percentages,
+                "coverage_ratio": round(float(breakdown.coverage_ratio), 4),
+                "theme_is_fallback": is_theme_fallback,
                 "segments": [
                     {
                         "text": seg.quote,
@@ -444,7 +506,8 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
     safe_pid = re.sub(r"[^A-Za-z0-9_-]", "_", raw_pid)[:80] or "PACIENTE"
     question = str(payload.get("question") or "").strip()
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
-    top_k = max(1, min(8, int(payload.get("top_k") or 4)))
+    raw_top_k = payload.get("top_k")
+    top_k = max(1, min(5, int(4 if raw_top_k in (None, "") else raw_top_k)))
     entries = payload.get("entries") or []
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -488,6 +551,54 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
         return ans.model_dump(mode="json")
 
 
+def _word_cloud(payload: dict[str, Any]) -> dict[str, Any]:
+    from agents.extractor.wordcloud import extract_word_cloud
+
+    return extract_word_cloud(payload.get("entries") or [])
+
+
+def _emotion(payload: Any) -> dict[str, Any]:
+    if isinstance(payload, str):
+        text = payload
+    elif isinstance(payload, dict):
+        text = str(payload.get("text") or "")
+    else:
+        raise TypeError("Payload inválido para emotion; esperado objeto com 'text'.")
+    return _get_emotion_predictor().predict(text).to_dict()
+
+
+def _warmup() -> dict[str, Any]:
+    _get_emotion_predictor()
+    theme_predictor = _get_theme_predictor()
+    load_fn = getattr(theme_predictor.vectorizer, "_load", None)
+    if callable(load_fn):
+        load_fn()
+    return {"warm": True}
+
+
+def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
+    if cmd == "ping":
+        return {
+            "pong": True,
+            "warm": _EMOTION_PREDICTOR is not None and _THEME_PREDICTOR is not None,
+        }
+    if cmd == "warmup":
+        return _warmup()
+    if cmd == "emotion":
+        return _emotion(payload)
+    if not isinstance(payload, dict):
+        raise TypeError(f"Payload inválido para '{cmd}'; esperado objeto JSON.")
+    if cmd == "analyze-batch":
+        return _analyze_batch(payload)
+    if cmd == "build-wheel":
+        return _build_wheel(payload)
+    if cmd == "rag-query":
+        return _rag_query(payload)
+    if cmd == "word-cloud":
+        return _word_cloud(payload)
+    raise ValueError(f"Comando desconhecido: {cmd}")
+
+
 def _json_default(obj: Any) -> Any:
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json")
@@ -495,29 +606,83 @@ def _json_default(obj: Any) -> Any:
         return obj.isoformat()
     if isinstance(obj, UUID):
         return str(obj)
+    if hasattr(obj, "item") and callable(obj.item):
+        return obj.item()
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def _serve() -> int:
+    real_stdout = sys.stdout
+    while True:
+        line = sys.stdin.readline()
+        if line == "":
+            break
+        stripped = line.strip()
+        if not stripped:
+            continue
+
+        req_id: Any = None
+        try:
+            req = json.loads(stripped)
+            if not isinstance(req, dict):
+                raise TypeError("Requisição NDJSON deve ser um objeto JSON.")
+            req_id = req.get("id")
+            cmd = req.get("command")
+            if not isinstance(cmd, str) or not cmd.strip():
+                raise ValueError("Campo 'command' inválido.")
+            payload = req.get("payload")
+            if payload is None:
+                payload = {}
+
+            sys.stdout = sys.stderr
+            try:
+                result = _dispatch(cmd, payload)
+            finally:
+                sys.stdout = real_stdout
+            response: dict[str, Any] = {"id": req_id, "ok": True, "result": result}
+        except Exception as exc:  # noqa: BLE001
+            sys.stdout = real_stdout
+            msg = re.sub(r"\s+", " ", str(exc)).strip()[:500] or type(exc).__name__
+            response = {"id": req_id, "ok": False, "error": msg}
+
+        real_stdout.write(json.dumps(response, ensure_ascii=False, default=_json_default) + "\n")
+        real_stdout.flush()
+    return 0
 
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
 
     cmd = sys.argv[1] if len(sys.argv) > 1 else "analyze-batch"
+    if cmd == "serve":
+        return _serve()
+
     raw_in = sys.stdin.read().strip()
-    payload = json.loads(raw_in) if raw_in else {}
-
-    if cmd == "analyze-batch":
-        result = _analyze_batch(payload)
-    elif cmd == "build-wheel":
-        result = _build_wheel(payload)
-    elif cmd == "rag-query":
-        result = _rag_query(payload)
+    if not raw_in:
+        payload: Any = {}
     else:
-        raise ValueError(f"Comando desconhecido: {cmd}")
+        try:
+            payload = json.loads(raw_in)
+        except json.JSONDecodeError:
+            if cmd == "emotion":
+                payload = {"text": raw_in}
+            else:
+                raise
 
-    sys.stdout.write(json.dumps(result, ensure_ascii=False, default=_json_default))
+    real_stdout = sys.stdout
+    sys.stdout = sys.stderr
+    try:
+        result = _dispatch(cmd, payload)
+    finally:
+        sys.stdout = real_stdout
+
+    real_stdout.write(json.dumps(result, ensure_ascii=False, default=_json_default))
+    real_stdout.flush()
     return 0
 
 

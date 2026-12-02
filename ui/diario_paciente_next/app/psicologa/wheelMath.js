@@ -1,6 +1,37 @@
 // Geometria do Sunburst (2 anéis concêntricos) e gradiente polar estilo MIT ImpactBench.
 
 export const MACRO_THEME_META = {
+  autopercepcao: {
+    label: "Autopercepção",
+    shortLabel: "AUTOPERCEPÇÃO",
+    description: "Autoestima, identidade, imagem corporal e sensação de incapacidade ou inadequação.",
+  },
+  vinculos: {
+    label: "Vínculos",
+    shortLabel: "VÍNCULOS",
+    description: "Relacionamentos amorosos, amizades, família, términos, traições e separações.",
+  },
+  desempenho: {
+    label: "Desempenho",
+    shortLabel: "DESEMPENHO",
+    description: "Trabalho, estudos e finanças (cobranças, metas, provas, dívidas).",
+  },
+  fisico: {
+    label: "Físico",
+    shortLabel: "FÍSICO",
+    description: "Saúde física e mental em sintomas, sono, tratamento médico, dores e sonhos.",
+  },
+  rupturas: {
+    label: "Rupturas",
+    shortLabel: "RUPTURAS",
+    description: "Perdas por morte e luto.",
+  },
+  outros: {
+    label: "Outros",
+    shortLabel: "OUTROS",
+    description: "Relatos sem tema clínico claro ou relato neutro.",
+  },
+  // Aliases legados (taxonomia antiga de 9 classes)
   familia: {
     label: "Família",
     shortLabel: "FAMÍLIA",
@@ -42,7 +73,7 @@ export const MACRO_THEME_META = {
     description: "Autocrítica, comparação social, culpa, confiança e valor próprio.",
   },
   outros_indeterminado: {
-    label: "Outros / Geral",
+    label: "Outros / Indeterminado",
     shortLabel: "OUTROS",
     description: "Relatos abertos sem um único macro-tema predominante na rede neural.",
   },
@@ -216,14 +247,12 @@ export function buildSunburstGeometry(wheel, entries = []) {
   // Fallback quando paciente ainda não tem entradas no período
   if (rawMacros.length === 0) {
     const defaultKeys = [
-      "familia",
-      "trabalho",
-      "relacionamentos",
-      "estudos",
-      "saude_sono",
-      "financas",
-      "luto",
-      "autoestima",
+      "autopercepcao",
+      "vinculos",
+      "desempenho",
+      "fisico",
+      "rupturas",
+      "outros",
     ];
     const step = 360 / defaultKeys.length;
     return {

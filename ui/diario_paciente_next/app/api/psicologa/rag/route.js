@@ -1,16 +1,27 @@
 import { listarDiarios, obterPacientePorId } from "../../auth/_backend.js";
-import { runDashboardCli, runOrchestratorCli } from "../../../lib/dashboardBridge.js";
-import {
-  DEMO_PATIENT_ID,
-  getDemoPatientEntries,
-  isDemoPatientId,
-} from "../../../lib/demoPatient.js";
+import { integrationEnabled, integrationPatient, localDemo } from "../../../lib/integrationDemo.js";
+import { runDashboardCli, runIntegration, runOrchestratorCli } from "../../../lib/dashboardBridge.js";
+import { DEMO_PATIENT_ID, getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
 import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
 const noStore = { "Cache-Control": "no-store" };
 const MAX_QUESTION_LENGTH = 2000;
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
+export async function GET(request) {
+  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
+      !localDemo(request)) {
+    return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers: NO_STORE_HEADERS });
+  }
+  try {
+    const result = integrationEnabled() ? await runIntegration("tools", {}) : { tools: [] };
+    return Response.json(result, { headers: NO_STORE_HEADERS });
+  } catch {
+    return Response.json({ message: "Catálogo indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+  }
+}
 
 function isProtectedDemoEnabled() {
   return (
@@ -44,6 +55,7 @@ export async function POST(request) {
   const authError = requirePsicologaAuth(request);
   if (authError) return authError;
 
+  let requestPatientId = "";
   try {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -51,6 +63,7 @@ export async function POST(request) {
     }
 
     const patientId = typeof body.patientId === "string" ? body.patientId.trim() : "";
+    requestPatientId = patientId;
     const question = typeof body.question === "string" ? body.question.trim() : "";
     const days = body.days || "all";
     const requestedGenerationMode = body.generationMode || "extractive";
@@ -63,7 +76,7 @@ export async function POST(request) {
         { status: 400, headers: noStore },
       );
     }
-    if (question.length > MAX_QUESTION_LENGTH) {
+    if ([...question].length > MAX_QUESTION_LENGTH) {
       return Response.json(
         { message: `A pergunta deve ter no máximo ${MAX_QUESTION_LENGTH} caracteres.` },
         { status: 400, headers: noStore },
@@ -110,6 +123,20 @@ export async function POST(request) {
         generationMode === "ollama" ? 150000 : 45000,
       );
       return Response.json(result, { headers: noStore });
+    }
+
+    if (integrationEnabled()) {
+      if (!localDemo(request) || !integrationPatient(patientId)) {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+      const result = await runIntegration("chat", {
+        patient: patientId, question, days, generation_mode: generationMode,
+        topic: body.topic, record_id: body.recordId, representation_id: body.representationId,
+        entry_id: body.entryId,
+        start_char: body.startChar, end_char: body.endChar,
+        confirmed: body.confirmed === true,
+      });
+      return Response.json(result, { headers: NO_STORE_HEADERS });
     }
 
     if (selectedEvidence !== undefined) {
@@ -170,6 +197,16 @@ export async function POST(request) {
 
     return Response.json(result, { headers: noStore });
   } catch (error) {
+    if (requestPatientId === DEMO_PATIENT_ID) {
+      console.error("Falha na consulta protegida:", error);
+      return Response.json(
+        { message: "Não foi possível consultar os registros protegidos." },
+        { status: 503, headers: noStore },
+      );
+    }
+    if (integrationEnabled()) {
+      return Response.json({ message: "Consulta integrada indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
     console.error("Erro em POST /api/psicologa/rag:", error);
     return Response.json(
       { message: "Falha ao consultar o Copiloto RAG.", detail: error.message },

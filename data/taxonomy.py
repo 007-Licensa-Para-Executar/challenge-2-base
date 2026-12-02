@@ -64,4 +64,8 @@ def remap_legacy_label(label: str) -> str:
         return label
     if label in LEGACY_TO_NEW:
         return LEGACY_TO_NEW[label]
+    if label == "saude":
+        return "fisico"
+    if label == "nao_identificado":
+        return SAFEGUARD_CLASS
     raise ValueError(f"Rótulo desconhecido: {label!r}")

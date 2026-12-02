@@ -44,12 +44,39 @@ jobs:
       - run: uv sync --locked --python 3.12
       - run: uv run ruff check .
       - name: Prepare model for dashboard integration tests
-        run: uv run python -m models.train --epochs 1 --batch-size 128 --init-strategy gaussian --dist-dir dist
+        run: uv run python -m models.train --embedder clinical --epochs 1 --batch-size 128 --init-strategy gaussian --dist-dir dist
       - run: uv run pytest -q
       - name: Shell entry point
         run: uv run bem-estar --help
+      - name: MLOps entry point
+        run: uv run bem-estar-mlops --help
       - name: Native terminal input smoke (CMD on Windows)
         run: uv run python -m tests.smoke_shell
       - name: RAG shell integration smoke (offline, CMD on Windows)
         run: uv run python -m tests.smoke_rag_shell
       - run: uv build
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui/diario_paciente_next
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with:
+          version: "0.11.15"
+          enable-cache: true
+      - name: Prepare model for frontend API tests
+        working-directory: .
+        run: |
+          uv sync --locked --python 3.12
+          uv run python -m models.train --embedder clinical --epochs 1 --batch-size 128 --init-strategy gaussian --dist-dir dist
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/diario_paciente_next/package-lock.json
+      - run: npm ci
+      - run: node --experimental-strip-types --test 'tests/*.test.mjs'
+      - run: npm run build
+      - run: npm run typecheck

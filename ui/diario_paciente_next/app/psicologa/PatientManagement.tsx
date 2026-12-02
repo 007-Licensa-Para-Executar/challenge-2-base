@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
 import ProtectedAnalysisPanel from "./ProtectedAnalysisPanel";
 import ExternalSupervisors from "./ExternalSupervisors";
+import LiteratureSearch from "./LiteratureSearch";
 import ReportUpload from "./ReportUpload";
+import CopilotPrompt from "./CopilotPrompt";
 import PsychologistWorkspace from "./PsychologistWorkspace";
 import PsychologistProfileEditor, {
   getPsychologistInitials,
@@ -31,6 +34,8 @@ const sections = [
   { id: "explorar", label: "Explorar Roda" },
   { id: "timeline", label: "Linha do Tempo & Relatórios" },
   { id: "palavras", label: "Insight" },
+  { id: "rag", label: "Copiloto RAG" },
+  { id: "literatura", label: "Literatura científica" },
 ] as const;
 type SectionId = (typeof sections)[number]["id"];
 const sectionIds = new Set<string>(sections.map((section) => section.id));
@@ -58,7 +63,6 @@ function isPortalPatientRecord(value: unknown): value is PortalPatientRecord {
     typeof record.email === "string" &&
     typeof record.createdAt === "string" &&
     !Number.isNaN(Date.parse(record.createdAt)) &&
-    (record.isDemo === undefined || typeof record.isDemo === "boolean") &&
     typeof record.address === "string" &&
     (record.isDemo === undefined || typeof record.isDemo === "boolean") &&
     (record.age === null ||
@@ -203,10 +207,16 @@ function buildDiaryHistoryItem(entry: ApiPatientDiaryEntry): PatientHistoryItem 
 }
 
 // A lista vem do mesmo banco que recebe os cadastros do portal.
-export default function PatientManagement({ initialSection }: { initialSection?: string }) {
+export default function PatientManagement({ initialSection, integrated }: { initialSection?: string; integrated: boolean }) {
   const [patients, setPatients] = useState<PortalPatient[]>([]);
   const [psychologistProfile, setPsychologistProfile] = useState(defaultPsychologistProfile);
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
+  const router = useRouter();
+  const [chatResults, setChatResults] = useState<HTMLElement | null>(null);
+  const [generationMode, setGenerationMode] = useState("extractive");
+  const [days, setDays] = useState("all");
+  const [analysisRevision, setAnalysisRevision] = useState(0);
+  const copilot = useRef<{ showEvidence(occurrence: unknown): void } | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -219,6 +229,9 @@ export default function PatientManagement({ initialSection }: { initialSection?:
     evidence: SelectedEvidence;
   } | null>(null);
   const chatPromptSequence = useRef(0);
+  const clearChatPromptSeed = useCallback((seedId: number) => {
+    setChatPromptSeed((current) => current?.id === seedId ? null : current);
+  }, []);
   const [detailLoadingPatientId, setDetailLoadingPatientId] = useState("");
   const [detailError, setDetailError] = useState("");
   const [reportError, setReportError] = useState("");
@@ -637,6 +650,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
 
   function handleAnalysisPeriodChange(period: AnalysisPeriod) {
     setAnalysisPeriod(period);
+    setDays(String(period));
     setChatPromptSeed(null);
   }
 
@@ -647,7 +661,8 @@ export default function PatientManagement({ initialSection }: { initialSection?:
       question,
       evidence,
     });
-    setActiveSection("explorar");
+    setDays(String(analysisPeriod));
+    setActiveSection("rag");
   }
 
   return (
@@ -726,7 +741,29 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           onSave={setPsychologistProfile}
         />
 
-        {activeSection === "gestao" &&
+        {activeSection !== "literatura" &&
+        !(activeSection === "gestao" && selectedPatient?.id === DEMO_PATIENT_ID) && (
+          <CopilotPrompt
+            key={`copilot:${selectedPatientId}:${days}`}
+            ref={copilot}
+            integrated={integrated}
+            patient={selectedPatient ? { id: selectedPatient.id, name: selectedPatient.fullName } : null}
+            days={days}
+            onDaysChange={setDays}
+            showPeriod={activeSection === "gestao" || activeSection === "rag"}
+            mode={generationMode}
+            onModeChange={setGenerationMode}
+            promptSeed={chatPromptSeed}
+            onPromptSeedConsumed={clearChatPromptSeed}
+            resultsTarget={activeSection === "rag" ? chatResults : null}
+            onOpenHistory={() => router.push("/psicologa?secao=timeline")}
+            onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
+          />
+        )}
+
+        {activeSection === "literatura" ? (
+          <LiteratureSearch integrated={integrated} />
+        ) : activeSection === "gestao" &&
         selectedPatient?.isDemo &&
         selectedPatient.id === DEMO_PATIENT_ID ? (
           <ProtectedAnalysisPanel
@@ -740,7 +777,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
           <section className={`${styles.card} ${styles.noPatient}`}>
             <h2>Caso fictício de demonstração</h2>
             <p>
-              Os diários sintéticos estão disponíveis em Explorar Roda, Linha do Tempo &amp; Relatórios e Insight.
+              Os diários sintéticos estão disponíveis em Explorar Roda, Linha do Tempo &amp; Relatórios, Insight e Copiloto RAG.
               Eles ficam separados do cadastro e dos registros reais do paciente.
             </p>
           </section>
@@ -769,14 +806,17 @@ export default function PatientManagement({ initialSection }: { initialSection?:
                 : "Quando alguém criar um acesso em /cadastro, o cadastro aparecerá nesta lista."}
             </p>
           </section>
+        ) : selectedPatient && activeSection === "rag" ? (
+          <section className={styles.copilotPage} ref={setChatResults} aria-label="Respostas do copiloto" />
         ) : selectedPatient ? (
           <PsychologistWorkspace
-            key={selectedPatient.id}
+            key={`workspace:${selectedPatient.id}:${days}`}
             activeNav={activeSection === "explorar" ? "explore" : activeSection === "timeline" ? "timeline" : "words"}
             selectedPatientId={selectedPatient.id}
-            initialDays={String(analysisPeriod)}
-            onDaysChange={handleAnalysisPeriodChange}
-            promptSeed={chatPromptSeed}
+            days={days}
+            onDaysChange={setDays}
+            analysisRevision={analysisRevision}
+            onShowEvidence={(occurrence: unknown) => copilot.current?.showEvidence(occurrence)}
           />
         ) : (
           <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
@@ -784,7 +824,7 @@ export default function PatientManagement({ initialSection }: { initialSection?:
             <p>
               {isLoading
                 ? "Buscando os cadastros criados pelo portal."
-                : "Cadastre um paciente para explorar a Roda, a linha do tempo e o Insight."}
+                : "Cadastre um paciente para explorar a Roda, a linha do tempo, o Insight e o Copiloto RAG."}
             </p>
           </section>
         )}

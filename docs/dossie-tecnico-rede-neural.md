@@ -1,7 +1,9 @@
 # Dossiê Técnico e Teórico: Deep Learning & Rede Neural com SBERT
 
-> **Documento Oficial de Domínio Técnico e Fundamentação Científica**  
-> **Componente:** Classificador Neural dos 6 Temas Clínicos (`models/`)  
+> **Documento Oficial de Domínio Técnico e Fundamentação Científica**
+>
+> **Componente:** Classificador Neural dos 6 Temas Clínicos (`models/`)
+>
 > **Público-Alvo:** Engenheiros de ML, Pesquisadores e Banca Avaliadora de Pós-Graduação/Mestrado
 
 ---

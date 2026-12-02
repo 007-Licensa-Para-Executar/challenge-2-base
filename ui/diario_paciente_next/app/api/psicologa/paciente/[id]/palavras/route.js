@@ -1,16 +1,20 @@
 import { createHash } from "node:crypto";
-import { NextResponse } from "next/server";
 import { listarDiarios, obterPacientePorId } from "../../../../auth/_backend.js";
-import { runDashboardCli } from "../../../../../lib/dashboardBridge.js";
+import { runDashboardCli, runOrchestratorCli } from "../../../../../lib/dashboardBridge.js";
 import {
+  DEMO_PATIENT_ID,
   getDemoPatientEntries,
   getDemoPatientSummary,
   isDemoPatientId,
 } from "../../../../../lib/demoPatient.js";
+import { integrationEnabled, integrationPatient, localDemo } from "../../../../../lib/integrationDemo.js";
+import { listProtectedDiaries } from "../../../../../lib/patientDiary.js";
+import { protectedAnalysisToDashboard } from "../../../../../psicologa/protectedWheelData.js";
 import { requirePsicologaAuth } from "../../../_auth.js";
 
 export const runtime = "nodejs";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const WORD_CLOUD_CACHE = Symbol.for("meu-diario.word-cloud-cache.v1");
 const WORD_CLOUD_CACHE_LIMIT = 16;
 
@@ -19,9 +23,9 @@ function getWordCloudCache() {
   return globalThis[WORD_CLOUD_CACHE];
 }
 
-function getWordCloudCacheKey(entries) {
+function getWordCloudCacheKey(patientId, entries) {
   const source = entries.map((entry) => [entry.created_at, entry.text]);
-  return createHash("sha256").update(JSON.stringify(source)).digest("hex");
+  return createHash("sha256").update(JSON.stringify([patientId, source])).digest("hex");
 }
 
 function periodDaysToMs(value) {
@@ -36,15 +40,49 @@ export async function GET(request, context) {
 
   try {
     const { id } = await context.params;
-    const demo = isDemoPatientId(id);
-    const patient = demo ? getDemoPatientSummary(id) : obterPacientePorId(id);
-    if (!patient) {
-      return NextResponse.json({ message: "Paciente não encontrado." }, { status: 404 });
+    const days = new URL(request.url).searchParams.get("days") || "all";
+    if (id === DEMO_PATIENT_ID && !["all", "7", "14", "30"].includes(days)) {
+      return Response.json({ message: "Período inválido." }, { status: 400, headers: NO_STORE_HEADERS });
     }
-
-    const entries = demo ? getDemoPatientEntries(id) : listarDiarios(id);
-    const windowMs = periodDaysToMs(new URL(request.url).searchParams.get("days"));
+    const windowMs = periodDaysToMs(days);
     const now = Date.now();
+    let entries;
+    if (integrationEnabled()) {
+      if (!localDemo(request)) {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+      if (id === DEMO_PATIENT_ID) {
+        const demoEntries = getDemoPatientEntries()
+          .filter((entry) => {
+            const createdAt = Number(entry.created_at);
+            return windowMs === null || (createdAt >= now - windowMs && createdAt <= now);
+          })
+          .map((entry) => ({
+            id: entry.id,
+            recorded_at: new Date(Number(entry.created_at)).toISOString(),
+          }));
+        const payload = await runOrchestratorCli("list", {
+          patient_key: "patient_clara",
+          entries: demoEntries,
+        });
+        entries = protectedAnalysisToDashboard(payload, {
+          patientId: id,
+          days,
+          valence: "all",
+        }).entries;
+      } else if (integrationPatient(id)) {
+        entries = await listProtectedDiaries(id, id);
+      } else {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
+    } else {
+      const demo = isDemoPatientId(id);
+      const patient = demo ? getDemoPatientSummary(id) : obterPacientePorId(id);
+      if (!patient) {
+        return Response.json({ message: "Paciente não encontrado." }, { status: 404 });
+      }
+      entries = demo ? getDemoPatientEntries(id) : listarDiarios(id);
+    }
     const currentEntries = windowMs === null
       ? entries
       : entries.filter((entry) => {
@@ -53,7 +91,7 @@ export async function GET(request, context) {
         });
 
     const cache = getWordCloudCache();
-    const cacheKey = getWordCloudCacheKey(currentEntries);
+    const cacheKey = getWordCloudCacheKey(id, currentEntries);
     let wordCloudPromise = cache.get(cacheKey);
     if (wordCloudPromise) {
       cache.delete(cacheKey);
@@ -78,18 +116,21 @@ export async function GET(request, context) {
       throw error;
     }
 
-    return NextResponse.json(
+    return Response.json(
       {
         wordCloud: {
           entryCount: wordCloud.entryCount,
           words: wordCloud.words,
         },
       },
-      { headers: { "Cache-Control": "no-store" } },
+      { headers: NO_STORE_HEADERS },
     );
   } catch (error) {
+    if (integrationEnabled()) {
+      return Response.json({ message: "Histórico protegido indisponível." }, { status: 503, headers: NO_STORE_HEADERS });
+    }
     console.error("Erro em GET /api/psicologa/paciente/[id]/palavras:", error);
-    return NextResponse.json(
+    return Response.json(
       { message: "Não foi possível extrair palavras-chave dos relatos." },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );

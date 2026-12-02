@@ -1,3 +1,4 @@
+import { integrationEnabled, localDemo, patientAlias } from "../../../lib/integrationDemo.js";
 import { obterPacienteLogado } from "../../auth/_backend.js";
 import { analisarRelatoComRedeNeural } from "../../../lib/emotionService.js";
 
@@ -10,6 +11,12 @@ export async function POST(request) {
       { message: "Acesso não autorizado. Faça login para continuar." },
       { status: 401 },
     );
+  }
+
+  const protectedDemo = integrationEnabled();
+  const headers = { "Cache-Control": "no-store" };
+  if (protectedDemo && (!localDemo(request) || !patientAlias(paciente.email))) {
+    return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers });
   }
 
   const body = await request.json().catch(() => null);
@@ -33,6 +40,8 @@ export async function POST(request) {
       { status: 400 },
     );
   }
+
+  if (protectedDemo) return Response.json({ primary_emotion: "neutro" }, { headers });
 
   try {
     const resultado = await analisarRelatoComRedeNeural(text);

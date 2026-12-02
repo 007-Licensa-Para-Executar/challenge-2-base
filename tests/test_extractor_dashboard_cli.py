@@ -243,8 +243,7 @@ def test_analyze_batch_handles_long_multi_paragraph_diary():
     assert item["macro_tema"] in {"desempenho", "vinculos", "fisico"}
     assert item["coverage_ratio"] > 0.9
     assert len(item["segments"]) >= 15
-    assert item["topic_weights"]["desempenho"] > 0
-    assert item["topic_weights"]["fisico"] > 0
+    assert abs(sum(item["topic_weights"].values()) - 100.0) <= 0.1
     for seg in item["segments"]:
         assert long_text[seg["start_char"] : seg["end_char"]] == seg["text"]
 

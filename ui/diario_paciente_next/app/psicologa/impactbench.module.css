@@ -1414,6 +1414,50 @@
   margin: 0 auto;
 }
 
+.wordCloudFigure {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  margin: 0;
+}
+
+.secCard.wordCloudCard {
+  display: grid;
+  place-items: center;
+  width: min(100%, 520px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  gap: 0;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.wordCloud {
+  position: relative;
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
+  background: #f0f1eb;
+  overflow: hidden;
+}
+
+.wordCloudWord {
+  position: absolute;
+  display: block;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
 .secondaryGrid {
   display: grid;
   grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.3fr);
@@ -1615,95 +1659,6 @@
   border-radius: 6px;
   background: #f3f4f6;
   color: #1f2937;
-}
-
-.modeSelectWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.modeSelectWrap select {
-  padding: 6px 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-}
-
-.ragFormLarge {
-  display: flex;
-  gap: 8px;
-}
-
-.ragFormLarge input {
-  flex: 1;
-  padding: 10px 13px;
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-  font-size: 13.5px;
-}
-
-.ragFormLarge button {
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 9px;
-  background: #111827;
-  color: #ffffff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ragFullResult {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.ragResultMeta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.ragAnswerBanner {
-  padding: 14px;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.ragAnswerBanner p {
-  margin: 6px 0 0;
-  line-height: 1.6;
-  font-size: 13.5px;
-}
-
-.ragEvidenceCards {
-  display: grid;
-  gap: 8px;
-}
-
-.ragEvCard {
-  padding: 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 9px;
-}
-
-.ragEvCard blockquote {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.ragEvCard footer {
-  margin-top: 6px;
-  display: flex;
-  gap: 12px;
-  font-size: 11.5px;
-  color: #6b7280;
 }
 
 /* RESPONSIVE TABLET & MOBILE */

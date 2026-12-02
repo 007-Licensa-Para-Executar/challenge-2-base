@@ -352,16 +352,16 @@
   color: #ffffff;
 }
 
-.sectionNavExternal {
-  margin-left: auto;
-  color: var(--cor-primaria);
-}
-
 .sectionNavLink:focus-visible,
 .sectionNavLinkActive:focus-visible,
 .sectionNavExternal:focus-visible {
   outline: 3px solid var(--cor-secundaria);
   outline-offset: 2px;
+}
+
+.sectionNavExternal {
+  margin-left: auto;
+  color: var(--cor-primaria);
 }
 
 .pageHeader h1 {

@@ -551,6 +551,12 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
         return ans.model_dump(mode="json")
 
 
+def _word_cloud(payload: dict[str, Any]) -> dict[str, Any]:
+    from agents.extractor.wordcloud import extract_word_cloud
+
+    return extract_word_cloud(payload.get("entries") or [])
+
+
 def _emotion(payload: Any) -> dict[str, Any]:
     if isinstance(payload, str):
         text = payload
@@ -588,6 +594,8 @@ def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
         return _build_wheel(payload)
     if cmd == "rag-query":
         return _rag_query(payload)
+    if cmd == "word-cloud":
+        return _word_cloud(payload)
     raise ValueError(f"Comando desconhecido: {cmd}")
 
 

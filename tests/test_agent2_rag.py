@@ -13,6 +13,7 @@ from agents.copilot.tcc_rag import (
     TCCRetriever,
     TCCStore,
     chunk_tcc_text,
+    ingest_tcc_file,
     load_tcc_directory,
 )
 from agents.correlator import Agent2Draft, Agent2Orchestrator, Agent2Request
@@ -196,9 +197,8 @@ def test_agent1_count_mentions_supports_pseudonymized_tokens(tmp_path: Path):
 
 def test_tcc_hybrid_rag_retrieves_synonyms_and_caches_embeddings(tmp_path: Path):
     tcc_store = TCCStore(tmp_path / "tcc.sqlite3")
-    saved = load_tcc_directory(tcc_store, TCC_ROOT)
-    assert saved >= 1
-    assert load_tcc_directory(tcc_store, TCC_ROOT) == 0
+    assert ingest_tcc_file(tcc_store, TCC_ROOT / "guia_tcc_inicial.md") == "saved"
+    assert ingest_tcc_file(tcc_store, TCC_ROOT / "guia_tcc_inicial.md") == "skipped"
 
     encoder = _CountingFakeEncoder()
     retriever = TCCRetriever(tcc_store, use_dense=True, encoder=encoder, min_dense_score=0.2)
@@ -262,7 +262,7 @@ def test_agent2_routes_diary_count_and_tcc_hybrid_guidance(tmp_path: Path):
     )
 
     tcc_store = TCCStore(tmp_path / "tcc.sqlite3")
-    load_tcc_directory(tcc_store, TCC_ROOT)
+    ingest_tcc_file(tcc_store, TCC_ROOT / "guia_tcc_inicial.md")
     tcc_retriever = TCCRetriever(tcc_store, use_dense=True, encoder=_CountingFakeEncoder())
 
     orchestrator = Agent2Orchestrator(Agent1Toolbox(agent1_store), tcc_retriever)
@@ -327,7 +327,7 @@ def test_agent2_llm_validates_citations_and_rejects_fabricated_ids(tmp_path: Pat
         )
     )
     tcc_store = TCCStore(tmp_path / "tcc.sqlite3")
-    load_tcc_directory(tcc_store, TCC_ROOT)
+    ingest_tcc_file(tcc_store, TCC_ROOT / "guia_tcc_inicial.md")
     tcc_retriever = TCCRetriever(tcc_store, use_dense=False)
 
     # Primeiro descobre um chunk_id real de TCC
@@ -384,8 +384,14 @@ def test_agent2_llm_validates_citations_and_rejects_fabricated_ids(tmp_path: Pat
 def test_correlator_cli_and_dashboard_agent2_query(tmp_path: Path):
     tcc_db = tmp_path / "tcc_cli.sqlite3"
     agent1_db = tmp_path / "agent1_cli.sqlite3"
+    tcc_dir = tmp_path / "tcc_docs"
+    tcc_dir.mkdir()
+    (tcc_dir / "guia_tcc_inicial.md").write_text(
+        (TCC_ROOT / "guia_tcc_inicial.md").read_text(encoding="utf-8-sig"),
+        encoding="utf-8",
+    )
 
-    assert correlator_cli_main(["ingest-tcc", "--tcc-db", str(tcc_db), "--path", str(TCC_ROOT)]) == 0
+    assert correlator_cli_main(["ingest-tcc", "--tcc-db", str(tcc_db), "--path", str(tcc_dir), "--no-dense"]) == 0
     assert (
         correlator_cli_main(
             [
@@ -406,6 +412,7 @@ def test_correlator_cli_and_dashboard_agent2_query(tmp_path: Path):
             "patient_id": "pac_lucas",
             "question": "Quantas vezes citou Joana na semana passada?",
             "reference_time": "2026-12-01T12:00:00+00:00",
+            "tcc_db": str(tcc_db),
             "use_dense": False,
             "entries": [
                 {
@@ -424,7 +431,13 @@ def test_correlator_cli_and_dashboard_agent2_query(tmp_path: Path):
 
 def test_tcc_overlap_keeps_word_boundaries_and_benchmark_evaluator_runs(tmp_path: Path):
     tcc_store = TCCStore(tmp_path / "tcc_eval.sqlite3")
-    load_tcc_directory(tcc_store, TCC_ROOT)
+    tcc_dir = tmp_path / "tcc_docs"
+    tcc_dir.mkdir()
+    (tcc_dir / "guia_tcc_inicial.md").write_text(
+        (TCC_ROOT / "guia_tcc_inicial.md").read_text(encoding="utf-8-sig"),
+        encoding="utf-8",
+    )
+    load_tcc_directory(tcc_store, tcc_dir)
     chunks = tcc_store.list_chunks()
     assert chunks
     from agents.copilot.tcc_rag import _split_tcc_sections

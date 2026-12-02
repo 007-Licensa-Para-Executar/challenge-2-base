@@ -7,6 +7,7 @@ import json
 import math
 import re
 import sqlite3
+import unicodedata
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -53,7 +54,7 @@ class TCCEvidence(Contract):
     retrieval_method: Literal["bm25", "hybrid_rrf"]
 
 
-_SUBHEADING_RE = re.compile(r"(?m)^#{2,3} +(.+)$")
+_SUBHEADING_RE = re.compile(r"(?m)^(?:#{2,3} +(.+)|(T[ÉE]CNICA\s+\d{1,3}\s*[:\-–]\s*.+))$")
 _TCC_QUERY_NOISE = frozenset({
     "estou", "tendo", "dificuldade", "ajude", "ajudar", "entender", "posso", "poderia",
     "abordar", "conduzir", "tratar", "lidar", "esse", "essa", "este", "esta", "isso",
@@ -80,7 +81,7 @@ def _split_tcc_sections(full_text: str) -> list[tuple[str, str]]:
         ):
             result.append((sec_name, preamble))
         for idx, match in enumerate(matches):
-            heading = match.group(1).strip()
+            heading = (match.group(1) or match.group(2) or "").strip()
             body_start = match.end()
             body_end = matches[idx + 1].start() if idx + 1 < len(matches) else len(sec_body)
             body = sec_body[body_start:body_end].strip()
@@ -101,6 +102,26 @@ def _tcc_query_tokens(query: str) -> set[str]:
     base = _tokens(query)
     filtered = [tok for tok in base if tok not in _TCC_QUERY_NOISE]
     return set(filtered or base)
+
+
+_TOC_LINE_RE = re.compile(r"\.{4,}\s*\d*\s*$")
+_BOILERPLATE_RE = re.compile(
+    r"(?:ficha\s+catalogr[aá]fica|todos\s+os\s+direitos\s+reservados|"
+    r"reservados\s+todos\s+os\s+direitos|proibida\s+a\s+reprodu[cç][aã]o|"
+    r"copyright\s*©|©\s*\d{4})",
+    re.IGNORECASE,
+)
+
+
+def _is_low_value_chunk(quote: str) -> bool:
+    """Descarta trechos de sumário (.... pág) e avisos editoriais/copyright."""
+    lines = [line.strip() for line in quote.splitlines() if line.strip()]
+    if not lines:
+        return True
+    toc_lines = sum(bool(_TOC_LINE_RE.search(line)) for line in lines)
+    if toc_lines >= 2 or (len(lines) <= 4 and toc_lines >= 1):
+        return True
+    return bool(_BOILERPLATE_RE.search(quote) and len(quote) < 600)
 
 
 def chunk_tcc_text(
@@ -131,7 +152,7 @@ def chunk_tcc_text(
                 if boundary > start:
                     end = boundary + (2 if sec_body[boundary : boundary + 2] == ". " else 1)
             quote = sec_body[start:end].strip()
-            if quote:
+            if quote and not _is_low_value_chunk(quote):
                 chunk_id = f"{book.book_id}_s{sec_idx}:{start}:{end}"
                 chunks.append(
                     TCCEvidence(
@@ -202,6 +223,11 @@ class TCCStore:
             ).fetchone()
             if row is not None and row[0] == text_hash:
                 return "skipped"
+            conn.execute(
+                "DELETE FROM tcc_embeddings WHERE chunk_id IN "
+                "(SELECT chunk_id FROM tcc_chunks WHERE book_id = ?)",
+                (book.book_id,),
+            )
             conn.execute("DELETE FROM tcc_chunks WHERE book_id = ?", (book.book_id,))
             conn.execute(
                 "INSERT OR REPLACE INTO tcc_books VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -319,6 +345,23 @@ def _parse_book_metadata(path: Path, text: str) -> tuple[str, str, int | None]:
     return title, author, year
 
 
+def _read_tcc_pdf(path: Path) -> str:
+    """Extrai texto de PDF de TCC via pypdf (portátil) com fallback para read_document."""
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(str(path))
+        pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        joined = "\n\n".join(p for p in pages if p)
+        joined = re.sub(r"(\w)-\n(\w)", r"\1\2", joined)
+        joined = re.sub(r"\n{3,}", "\n\n", joined).strip()
+        if joined:
+            return joined
+    except (ImportError, OSError, ValueError):
+        pass
+    return read_document(path)
+
+
 def ingest_tcc_file(
     store: TCCStore,
     path: str | Path,
@@ -333,12 +376,15 @@ def ingest_tcc_file(
     suffix = file_path.suffix.casefold()
     if suffix == ".md":
         text = file_path.read_text(encoding="utf-8-sig")
+    elif suffix == ".pdf":
+        text = _read_tcc_pdf(file_path)
     else:
         text = read_document(file_path)
     parsed_title, parsed_author, parsed_year = _parse_book_metadata(file_path, text)
-    safe_id = book_id or "".join(
-        c if c.isalnum() or c in "_-" else "_" for c in file_path.stem
-    )[:80]
+    ascii_stem = "".join(
+        c for c in unicodedata.normalize("NFKD", file_path.stem) if not unicodedata.combining(c)
+    )
+    safe_id = book_id or re.sub(r"[^A-Za-z0-9_-]+", "_", ascii_stem).strip("_")[:80] or "tcc_doc"
     book = TCCBook(
         book_id=safe_id,
         title=title or parsed_title,
@@ -384,7 +430,7 @@ class TCCRetriever:
         self._encoder = encoder
         if min_dense_score is None:
             resolved_name = str(getattr(encoder, "model_name", model_name)).lower()
-            self.min_dense_score = 0.84 if "e5" in resolved_name else 0.35
+            self.min_dense_score = 0.865 if "e5" in resolved_name else 0.35
         else:
             self.min_dense_score = min_dense_score
         self._dense_unavailable = False
@@ -472,6 +518,26 @@ class TCCRetriever:
             if vec is not None and vec.shape[0] == q_vec.shape[0]:
                 scores[chunk.chunk_id] = float(q_vec @ vec)
         return scores
+
+    def warm_index(self) -> int:
+        """Pré-computa e persiste embeddings de todos os chunks no SQLite."""
+        chunks = self.store.list_chunks()
+        encoder = self._get_encoder()
+        if not chunks or encoder is None:
+            return 0
+        model_id = str(getattr(encoder, "model_name", self.model_name))
+        cached = self.store.load_cached_vectors(model_id)
+        missing = [c for c in chunks if c.chunk_id not in cached]
+        if missing:
+            new_vecs = self._encode_texts(
+                encoder, [f"{c.section}: {c.quote}" for c in missing], is_query=False
+            )
+            to_store = []
+            for chunk, vec in zip(missing, new_vecs, strict=True):
+                h = hashlib.sha256(chunk.quote.encode("utf-8")).hexdigest()
+                to_store.append((chunk.chunk_id, h, vec))
+            self.store.save_cached_vectors(model_id, to_store)
+        return len(chunks)
 
     def search(self, query: str, *, top_k: int = 4) -> list[TCCEvidence]:
         """Recupera os trechos mais relevantes de TCC via RRF (BM25 + denso) ou BM25."""

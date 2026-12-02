@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     ingest_tcc = sub.add_parser("ingest-tcc", help="Ingerir apostilas/livros de TCC (.md/.txt/.pdf)")
     ingest_tcc.add_argument("--tcc-db", type=Path, default=DEFAULT_TCC_DB)
     ingest_tcc.add_argument("--path", type=Path, default=TCC_ROOT)
+    ingest_tcc.add_argument("--no-dense", action="store_true", help="Não calcular embeddings agora")
 
     ask = sub.add_parser("ask", help="Consultar Agente 2 (tools do Agente 1 + RAG TCC)")
     ask.add_argument("question")
@@ -52,10 +53,34 @@ def main(argv: list[str] | None = None) -> int:
         target = args.path
         if target.is_dir():
             saved = load_tcc_directory(store, target)
-            print(json.dumps({"status": "ok", "saved_books": saved, "db": str(args.tcc_db)}, ensure_ascii=False))
+            indexed = 0 if args.no_dense else TCCRetriever(store, use_dense=True).warm_index()
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "saved_books": saved,
+                        "total_chunks": len(store.list_chunks()),
+                        "indexed_embeddings": indexed,
+                        "db": str(args.tcc_db),
+                    },
+                    ensure_ascii=False,
+                )
+            )
         else:
             status = ingest_tcc_file(store, target)
-            print(json.dumps({"status": status, "file": str(target), "db": str(args.tcc_db)}, ensure_ascii=False))
+            indexed = 0 if args.no_dense else TCCRetriever(store, use_dense=True).warm_index()
+            print(
+                json.dumps(
+                    {
+                        "status": status,
+                        "file": str(target),
+                        "total_chunks": len(store.list_chunks()),
+                        "indexed_embeddings": indexed,
+                        "db": str(args.tcc_db),
+                    },
+                    ensure_ascii=False,
+                )
+            )
         return 0
 
     toolbox = Agent1Toolbox(Agent1Store(args.agent1_db))

@@ -64,3 +64,5 @@ Os documentos técnicos abaixo podem conter propostas, detalhes históricos ou n
 * [**`mlops-pipeline.md`**](mlops-pipeline.md): **Esteira de MLOps (uv, GitHub Actions e MLflow)**.
   - *O que faz:* descreve a rodada real: SQLite, artefatos ao lado do banco, gate por F1 macro e o Pytest do CI.
   - *Código:* `mlops/pipeline.py`, `mlops/tracker.py` e [`mlops.md`](mlops.md).
+
+- [Avaliação e observabilidade](observabilidade.md)

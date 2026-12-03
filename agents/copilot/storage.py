@@ -86,35 +86,38 @@ class DiaryStore:
         # URI keeps paths containing spaces/accents portable and prevents creation/writes.
         uri = self.db_path.resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as conn:
-            if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (self.table,)
-            ).fetchone():
-                return []
-            columns = {
-                row[1] for row in conn.execute(f"PRAGMA table_info({self.table})").fetchall()
-            }
-            time_expr = (
-                "COALESCE(created_at, recorded_at)" if "created_at" in columns else "recorded_at"
-            )
-            select_cols = (
-                "record_id, recorded_at, COALESCE(created_at, recorded_at), record_json"
-                if "created_at" in columns
-                else "record_id, recorded_at, recorded_at, record_json"
-            )
-            clauses = ["patient_id = ?"]
-            params: list[str] = [query.patient_id]
-            if query.start_at is not None:
-                clauses.append(f"{time_expr} >= ?")
-                params.append(_timestamp(query.start_at))
-            if query.end_at is not None:
-                clauses.append(f"{time_expr} <= ?")
-                params.append(_timestamp(query.end_at))
-            rows = conn.execute(
-                f"SELECT {select_cols} FROM {self.table} WHERE "
-                + " AND ".join(clauses)
-                + f" ORDER BY {time_expr}, record_id",
-                params,
-            ).fetchall()
+            return self._list_records(conn, query)
+
+    def _list_records(self, conn: sqlite3.Connection, query: Query) -> list[DiaryRecord]:
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (self.table,)
+        ).fetchone():
+            return []
+        columns = {
+            row[1] for row in conn.execute(f"PRAGMA table_info({self.table})").fetchall()
+        }
+        time_expr = (
+            "COALESCE(created_at, recorded_at)" if "created_at" in columns else "recorded_at"
+        )
+        select_cols = (
+            "record_id, recorded_at, COALESCE(created_at, recorded_at), record_json"
+            if "created_at" in columns
+            else "record_id, recorded_at, recorded_at, record_json"
+        )
+        clauses = ["patient_id = ?"]
+        params: list[str] = [query.patient_id]
+        if query.start_at is not None:
+            clauses.append(f"{time_expr} >= ?")
+            params.append(_timestamp(query.start_at))
+        if query.end_at is not None:
+            clauses.append(f"{time_expr} <= ?")
+            params.append(_timestamp(query.end_at))
+        rows = conn.execute(
+            f"SELECT {select_cols} FROM {self.table} WHERE "
+            + " AND ".join(clauses)
+            + f" ORDER BY {time_expr}, record_id",
+            params,
+        ).fetchall()
         result = []
         for record_id, recorded_at, created_at_col, payload in rows:
             record = DiaryRecord.model_validate_json(payload)

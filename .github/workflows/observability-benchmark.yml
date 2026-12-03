@@ -1,0 +1,51 @@
+name: Offline observability benchmark
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.11.15"
+          enable-cache: true
+      - name: Select comparison revisions
+        id: revisions
+        shell: bash
+        run: |
+          echo "base=$PR_BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - name: Create base checkout
+        run: git worktree add --detach "$RUNNER_TEMP/observability-base" "${{ steps.revisions.outputs.base }}"
+      - name: Install dependencies
+        run: uv sync --locked --python 3.12
+      - name: Run base versus head benchmark
+        run: >-
+          uv run python evaluation/observability_report.py
+          --base-dir "$RUNNER_TEMP/observability-base"
+          --head-dir "$GITHUB_WORKSPACE"
+          --base-revision "${{ steps.revisions.outputs.base }}"
+          --head-revision "${{ steps.revisions.outputs.head }}"
+          --output-dir dist/observability
+      - name: Add report to job summary
+        if: always()
+        run: |
+          if test -f dist/observability/benchmark.md; then
+            cat dist/observability/benchmark.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: observability-benchmark
+          path: dist/observability/benchmark.*
+          retention-days: 14

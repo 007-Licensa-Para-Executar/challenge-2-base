@@ -45,6 +45,17 @@ jobs:
       - run: uv run ruff check .
       - name: Prepare model for dashboard integration tests
         run: uv run python -m models.train --embedder clinical --epochs 1 --batch-size 128 --init-strategy gaussian --dist-dir dist
+      - name: Publish thematic training evidence
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: thematic-training-evidence
+          path: |
+            dist/comparison_report.json
+            dist/threshold_classification_report.json
+            dist/confusion_matrix.png
+            dist/learning_curves.json
+          retention-days: 14
       - run: uv run pytest -q
       - name: Shell entry point
         run: uv run bem-estar --help

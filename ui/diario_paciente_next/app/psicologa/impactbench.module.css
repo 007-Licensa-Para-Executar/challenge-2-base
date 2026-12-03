@@ -1836,8 +1836,12 @@
 }
 
 .copilotDock {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 45;
+  flex-shrink: 0;
   min-width: 0;
-  margin-bottom: 16px;
+  margin-top: auto;
   padding: 12px 14px;
   gap: 8px;
 }
@@ -1962,4 +1966,15 @@
 
 .copilotResponseBar button:hover {
   background: #e9f0ec;
+}
+
+@media (max-width: 620px) {
+  .copilotDock .ragQuickChips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .copilotDock .ragQuickChips button {
+    flex: 0 0 auto;
+  }
 }

@@ -7,6 +7,8 @@ import pickle
 from pathlib import Path
 from typing import Any
 
+from agents.telemetry import timed
+
 from .contracts import DiaryRecord, ThemePrediction
 
 
@@ -30,6 +32,7 @@ def classify_record(
     artefatos é um erro de classificação explícito, não uma categoria temática.
     """
     model_version = None
+    finish = timed("classifier")
     try:
         if predictor is None:
             from models.predictor import (
@@ -72,4 +75,5 @@ def classify_record(
         classification = ThemePrediction(
             status="error", error_code="classification_failed", model_version=model_version
         )
+    finish("ok" if classification.status == "ok" else "error")
     return record.model_copy(update={"classification": classification})

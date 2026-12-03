@@ -695,6 +695,35 @@ def _json_default(obj: Any) -> Any:
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
+def _dispatch(command: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise TypeError("O conteúdo da requisição deve ser um objeto JSON.")
+
+    if command == "ping":
+        return {"pong": True}
+    if command == "warmup":
+        _get_emotion_predictor()
+        _get_theme_predictor()
+        return {"warm": True}
+    if command == "emotion":
+        result = _get_emotion_predictor().predict(str(payload.get("text") or ""))
+        return result.to_dict()
+    if command == "analyze-batch":
+        return _analyze_batch(payload)
+    if command == "build-wheel":
+        return _build_wheel(payload)
+    if command == "rag-query":
+        return _rag_query(payload)
+    if command == "agent2-query":
+        return _agent2_query(payload)
+    if command == "word-cloud":
+        from agents.extractor.wordcloud import extract_word_cloud
+
+        return extract_word_cloud(payload.get("entries") or [])
+
+    raise ValueError(f"Comando desconhecido: {command}")
+
+
 def _serve() -> int:
     real_stdout = sys.stdout
     while True:

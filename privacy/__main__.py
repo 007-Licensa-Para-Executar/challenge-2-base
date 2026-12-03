@@ -65,10 +65,20 @@ def main(argv=None):
         client = PrivacyClient(directory / "identity.token", f"http://127.0.0.1:{args.port}")
         if args.command == "register-demo":
             mapping = {}
-            for alias, name in {"patient_ana": "Ana de Exemplo", "patient_bruno": "Bruno de Exemplo"}.items():
-                result = client.request("POST", "/v1/identity/patients", {
-                    "patient_key": alias, "display_name": name, "synthetic": True,
-                })
+            for alias, name in {
+                "patient_ana": "Ana de Exemplo",
+                "patient_bruno": "Bruno de Exemplo",
+                "patient_clara": "Clara Mendes (Demo sintético)",
+            }.items():
+                result = client.request(
+                    "POST",
+                    "/v1/identity/patients",
+                    {
+                        "patient_key": alias,
+                        "display_name": name,
+                        "synthetic": True,
+                    },
+                )
                 mapping[alias] = str(UUID(result["patient_id"]))
             path = directory / "demo-patients.json"
             temporary = path.with_suffix(".tmp")
@@ -86,7 +96,9 @@ def main(argv=None):
             print(json.dumps(client.request("GET", path), ensure_ascii=True))
         return 0
     except (PrivacyError, ValueError, OSError, RuntimeError, ImportError, KeyError):
-        print("Operação local indisponível. Confira serviço, modelo e configuração.", file=sys.stderr)
+        print(
+            "Operação local indisponível. Confira serviço, modelo e configuração.", file=sys.stderr
+        )
         return 2
 
 

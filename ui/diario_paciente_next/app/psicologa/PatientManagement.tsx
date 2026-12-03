@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
+import ProtectedAnalysisPanel from "./ProtectedAnalysisPanel";
 import ExternalSupervisors from "./ExternalSupervisors";
 import LiteratureSearch from "./LiteratureSearch";
 import ReportUpload from "./ReportUpload";
@@ -15,6 +16,7 @@ import PsychologistProfileEditor, {
   type PsychologistProfile,
 } from "./PsychologistProfileEditor";
 import { getMacroMeta } from "./wheelMath";
+import { DEMO_PATIENT_ID } from "../lib/demoPatientConstants.js";
 import type {
   PatientHistoryItem,
   PortalPatient,
@@ -22,6 +24,7 @@ import type {
   ThemeDistribution,
   UploadedReport,
 } from "./types";
+import type { AnalysisPeriod, SelectedEvidence } from "./patientChatService";
 import { DASHBOARD_THEMES } from "./types";
 import styles from "./patient-management.module.css";
 
@@ -91,7 +94,7 @@ function toPortalPatient(record: PortalPatientRecord): PortalPatient {
     psychiatricTreatment: record.psychiatricTreatment,
     initials: initials.toLocaleUpperCase("pt-BR"),
     registeredAt: record.createdAt,
-    source: "portal_cadastro",
+    source: record.isDemo ? "sintetico_demo" : "portal_cadastro",
     linkStatus: "aguardando_vinculo",
     psychologistId: null,
     reports: [],
@@ -219,6 +222,16 @@ export default function PatientManagement({ initialSection, integrated }: { init
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [analysisPeriod, setAnalysisPeriod] = useState<AnalysisPeriod>("all");
+  const [chatPromptSeed, setChatPromptSeed] = useState<{
+    id: number;
+    question: string;
+    evidence: SelectedEvidence;
+  } | null>(null);
+  const chatPromptSequence = useRef(0);
+  const clearChatPromptSeed = useCallback((seedId: number) => {
+    setChatPromptSeed((current) => current?.id === seedId ? null : current);
+  }, []);
   const [detailLoadingPatientId, setDetailLoadingPatientId] = useState("");
   const [detailError, setDetailError] = useState("");
   const [reportError, setReportError] = useState("");
@@ -629,6 +642,29 @@ export default function PatientManagement({ initialSection, integrated }: { init
     }
   }
 
+  function handlePatientSelect(patientId: string) {
+    setSelectedPatientId(patientId);
+    setAnalysisPeriod("all");
+    setChatPromptSeed(null);
+  }
+
+  function handleAnalysisPeriodChange(period: AnalysisPeriod) {
+    setAnalysisPeriod(period);
+    setDays(String(period));
+    setChatPromptSeed(null);
+  }
+
+  function handleAskAboutEvidence(question: string, evidence: SelectedEvidence) {
+    chatPromptSequence.current += 1;
+    setChatPromptSeed({
+      id: chatPromptSequence.current,
+      question,
+      evidence,
+    });
+    setDays(String(analysisPeriod));
+    setActiveSection("rag");
+  }
+
   return (
     <div className={styles.workspace}>
       <PatientList
@@ -639,7 +675,7 @@ export default function PatientManagement({ initialSection, integrated }: { init
         loadError={loadError}
         onRetry={() => setRetryCount((count) => count + 1)}
         onSearchChange={setSearchTerm}
-        onSelectPatient={setSelectedPatientId}
+        onSelectPatient={handlePatientSelect}
       />
 
       <main className={styles.mainContent}>
@@ -707,6 +743,16 @@ export default function PatientManagement({ initialSection, integrated }: { init
 
         {activeSection === "literatura" ? (
           <LiteratureSearch integrated={integrated} />
+        ) : activeSection === "gestao" &&
+        selectedPatient?.isDemo &&
+        selectedPatient.id === DEMO_PATIENT_ID ? (
+          <ProtectedAnalysisPanel
+            key={`${selectedPatient.id}-${analysisPeriod}`}
+            patientId={selectedPatient.id}
+            days={analysisPeriod}
+            onDaysChange={handleAnalysisPeriodChange}
+            onAskAboutEvidence={handleAskAboutEvidence}
+          />
         ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
           <section className={`${styles.card} ${styles.noPatient}`}>
             <h2>Caso fictício de demonstração</h2>

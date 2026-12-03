@@ -43,9 +43,10 @@ const LEGACY_SHORTCUTS = {
 
 export default function CopilotPrompt({
   ref, integrated, patient, days, onDaysChange, showPeriod, mode, onModeChange,
-  resultsTarget, onOpenHistory, onReprocessed,
+  resultsTarget, onOpenHistory, onReprocessed, promptSeed, onPromptSeedConsumed,
 }) {
   const [question, setQuestion] = useState("");
+  const [selectedEvidence, setSelectedEvidence] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [responseExpanded, setResponseExpanded] = useState(true);
@@ -58,6 +59,13 @@ export default function CopilotPrompt({
   const requestRef = useRef(null);
   const inputRef = useRef(null);
   const responseId = useId();
+
+  useEffect(() => {
+    if (!promptSeed) return;
+    setQuestion(promptSeed.question);
+    setSelectedEvidence(promptSeed.evidence);
+    onPromptSeedConsumed?.(promptSeed.id);
+  }, [promptSeed, onPromptSeedConsumed]);
 
   useEffect(() => {
     const catalogueRequest = new AbortController();
@@ -82,6 +90,8 @@ export default function CopilotPrompt({
   async function submit(text, { confirmed = false, evidence, generationMode = mode } = {}) {
     const prompt = text.trim();
     if (!prompt || !patient?.id) return;
+    const requestEvidence = evidence ?? (selectedEvidence ? { selectedEvidence } : {});
+    setSelectedEvidence(null);
     requestRef.current?.abort();
     const request = new AbortController();
     requestRef.current = request;
@@ -98,7 +108,7 @@ export default function CopilotPrompt({
         signal: request.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          patientId: patient.id, question: prompt, days, generationMode, confirmed, ...evidence,
+          patientId: patient.id, question: prompt, days, generationMode, confirmed, ...requestEvidence,
         }),
       });
       const data = await response.json();
@@ -127,14 +137,33 @@ export default function CopilotPrompt({
     showEvidence(occurrence) {
       const { entry, primarySpan, originalSubtopicName } = occurrence;
       if (!entry.representation_id || !entry.agent1?.entry_id || !primarySpan) return;
+      if (
+        entry.protected &&
+        (!entry.record_id ||
+          typeof primarySpan.quote_text !== "string" ||
+          !Number.isInteger(primarySpan.start_char) ||
+          !Number.isInteger(primarySpan.end_char))
+      ) return;
       inputRef.current?.focus();
+      const evidence = entry.protected
+        ? {
+            selectedEvidence: {
+              record_id: entry.record_id,
+              entry_id: entry.agent1.entry_id,
+              representation_id: entry.representation_id,
+              quote: primarySpan.quote_text,
+              start_char: primarySpan.start_char,
+              end_char: primarySpan.end_char,
+            },
+          }
+        : {
+            topic: originalSubtopicName, entryId: entry.agent1.entry_id, recordId: entry.id,
+            representationId: entry.representation_id,
+            startChar: primarySpan.start_char, endChar: primarySpan.end_char,
+          };
       void submit("/diarios Mostre o trecho selecionado", {
         generationMode: "extractive",
-        evidence: {
-          topic: originalSubtopicName, entryId: entry.agent1.entry_id, recordId: entry.id,
-          representationId: entry.representation_id,
-          startChar: primarySpan.start_char, endChar: primarySpan.end_char,
-        },
+        evidence,
       });
     },
   }));

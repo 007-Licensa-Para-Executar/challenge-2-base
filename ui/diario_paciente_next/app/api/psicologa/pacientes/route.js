@@ -1,6 +1,6 @@
 import { integrationEnabled, integrationPatients, localDemo } from "../../../lib/integrationDemo.js";
 import { listarPacientesDoPortal } from "../../auth/_database.js";
-import { getDemoPatientSummaries } from "../../../lib/demoPatient.js";
+import { DEMO_PATIENT_ID, getDemoPatientSummaries } from "../../../lib/demoPatient.js";
 import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
@@ -11,7 +11,20 @@ export async function GET(request) {
 
   if (integrationEnabled()) {
     return localDemo(request)
-      ? Response.json({ patients: integrationPatients() }, { headers: { "Cache-Control": "no-store" } })
+      ? Response.json({
+          patients: [
+            ...integrationPatients(),
+            ...getDemoPatientSummaries()
+              .filter((patient) => patient.id === DEMO_PATIENT_ID)
+              .map((patient) => ({
+                ...patient,
+                address: "",
+                age: null,
+                treatmentDurationMonths: null,
+                psychiatricTreatment: false,
+              })),
+          ],
+        }, { headers: { "Cache-Control": "no-store" } })
       : Response.json({ message: "Demonstração local." }, { status: 403 });
   }
   try {
@@ -19,7 +32,10 @@ export async function GET(request) {
       ...p,
       isDemo: false,
     }));
-    if (new URL(request.url).searchParams.get("includeDemo") === "true") {
+    if (
+      process.env.DIARY_INTEGRATION_DEMO === "1" &&
+      new URL(request.url).searchParams.get("includeDemo") === "true"
+    ) {
       patients.push(
         ...getDemoPatientSummaries().map((patient) => ({
           ...patient,

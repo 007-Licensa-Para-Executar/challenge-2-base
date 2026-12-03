@@ -166,7 +166,7 @@ class IntegratedStore(ProtectedDiaryStore):
             return []
         with closing(sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             db.execute("BEGIN")
-            records = self._list_records(db, query)
+            records = self.list_records(query)
             if not records:
                 return []
             exists = db.execute(

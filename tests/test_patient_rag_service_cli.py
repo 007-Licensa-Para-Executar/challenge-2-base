@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 
@@ -117,6 +118,37 @@ def test_invalid_evidence_never_reaches_generator(store):
     generator.generate.assert_not_called()
 
 
+def test_evidence_from_another_agent1_entry_is_rejected(store):
+    query = Query(patient_id="ana", question="avós")
+    ev = Retriever().search(store.list_records(query), query.question)[0]
+    retriever = Mock(backend="bm25")
+    retriever.search.return_value = [ev.model_copy(update={"entry_id": uuid4()})]
+    generator = Mock(model="fake")
+
+    result = CopilotService(store, retriever, generator).answer(query)
+
+    assert result.error_code == "invalid_evidence"
+    assert result.evidence == []
+    generator.generate.assert_not_called()
+
+
+def test_selected_evidence_can_reference_a_separate_analysis(store):
+    query = Query(patient_id="ana", question="avós")
+    record = store.list_records(query)[0]
+    evidence = Retriever().search([record], query.question)[0].model_copy(
+        update={"entry_id": uuid4()},
+    )
+
+    result = CopilotService(store, Retriever()).answer(
+        query,
+        "extractive",
+        select_evidence=lambda _records, _limit: [evidence],
+    )
+
+    assert result.status == "ok"
+    assert result.evidence[0].entry_id == evidence.entry_id
+
+
 def test_generation_preserves_backend_counts_and_sources(store):
     query = Query(patient_id="ana", question="avós", start_at="2026-11-01T00:00:00Z")
     generator = Mock(model="fake")
@@ -174,6 +206,32 @@ def test_structured_schema_and_service_allow_generator_abstention(store):
     )
     assert result.status == "insufficient_evidence"
     assert result.evidence == []
+
+
+def test_extractive_guardrail_blocks_forbidden_claim_and_logs_no_content(store, caplog):
+    forbidden_text = "O relato afirma que a pessoa recebeu um diagnóstico clínico."
+    store.save(
+        DiaryRecord(
+            record_id="a_clinical",
+            patient_id="ana",
+            recorded_at="2026-11-02T13:00:00Z",
+            original_text=forbidden_text,
+            classification=ThemePrediction(status="error", error_code="missing_model"),
+        )
+    )
+
+    result = CopilotService(store, Retriever()).answer(
+        Query(patient_id="ana", question="diagnóstico"),
+        generation_mode="extractive",
+    )
+
+    assert result.status == "insufficient_evidence"
+    assert result.evidence == []
+    assert "diagnóstico" not in result.answer
+    blocked = next(record for record in caplog.records if hasattr(record, "guardrail"))
+    assert blocked.guardrail == "forbidden_clinical_claim"
+    assert blocked.generation_mode == "extractive"
+    assert forbidden_text not in caplog.text
 
 
 def test_seed_query_list_and_idempotent_seed_from_clean_checkout(tmp_path, capsys):
@@ -263,3 +321,27 @@ def test_cli_records_explicit_classification_error_without_losing_original(tmp_p
         DiaryStore(db).list_records(Query(patient_id="ana", question="avós"))[0].original_text
         == result["original_text"]
     )
+
+
+def test_copilot_blocks_forbidden_clinical_claims_in_generator_output(store, caplog):
+    forbidden_text = "Isso indica um diagnóstico clínico e recomendo que inicie terapia."
+    generator = Mock(model="fake")
+    ev = Retriever().search(store.list_records(Query(patient_id="ana", question="avós")), "avós")[0]
+    generator.generate.return_value = DraftAnswer(
+        statements=[
+            Statement(
+                text=forbidden_text,
+                evidence_ids=[ev.chunk_id],
+            )
+        ]
+    )
+    result = CopilotService(store, Retriever(), generator).answer(
+        Query(patient_id="ana", question="avós")
+    )
+    assert result.status == "insufficient_evidence"
+    assert result.evidence == []
+    assert forbidden_text not in result.answer
+    blocked = next(record for record in caplog.records if hasattr(record, "guardrail"))
+    assert blocked.guardrail == "forbidden_clinical_claim"
+    assert blocked.generation_mode == "ollama"
+    assert forbidden_text not in caplog.text

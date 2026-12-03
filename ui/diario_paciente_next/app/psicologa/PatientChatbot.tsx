@@ -2,25 +2,43 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { requestPatientChatReply } from "./patientChatService";
+import type {
+  AnalysisPeriod,
+  ChatEvidence,
+  PatientChatReply,
+  SelectedEvidence,
+} from "./patientChatService";
 import styles from "./patient-management.module.css";
 
 type Message = {
   id: string;
   role: "psychologist" | "assistant";
   text: string;
+  status?: PatientChatReply["status"];
+  evidence?: ChatEvidence[];
 };
 
 type PatientChatbotProps = {
   patientId: string;
   patientName: string;
+  isDemo: boolean;
+  days: AnalysisPeriod;
+  promptSeed: { id: number; question: string; evidence: SelectedEvidence } | null;
 };
 
-export default function PatientChatbot({ patientId, patientName }: PatientChatbotProps) {
+export default function PatientChatbot({
+  patientId,
+  patientName,
+  isDemo,
+  days,
+  promptSeed,
+}: PatientChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [draftEvidence, setDraftEvidence] = useState<SelectedEvidence | undefined>();
   const dialogId = useId();
   const inputId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -46,24 +64,53 @@ export default function PatientChatbot({ patientId, patientName }: PatientChatbo
     }
   }, [isOpen, isLoading, messages]);
 
-  function createMessage(role: Message["role"], text: string): Message {
+  useEffect(() => {
+    if (!promptSeed) return;
+    setDraft(promptSeed.question);
+    setDraftEvidence(promptSeed.evidence);
+    setError("");
+    setIsOpen(true);
+  }, [promptSeed]);
+
+  function createMessage(
+    role: Message["role"],
+    text: string,
+    extras: Pick<Message, "status" | "evidence"> = {},
+  ): Message {
     messageSequence.current += 1;
-    return { id: `${patientId}-${messageSequence.current}`, role, text };
+    return { id: `${patientId}-${messageSequence.current}`, role, text, ...extras };
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = draft.trim();
     if (!question || isLoading) return;
+    if (!isDemo) {
+      setError("O copiloto está habilitado somente para a demonstração sintética autorizada.");
+      return;
+    }
 
     setError("");
     setDraft("");
+    const selectedEvidence = draftEvidence;
+    setDraftEvidence(undefined);
     setMessages((current) => [...current, createMessage("psychologist", question)]);
     setIsLoading(true);
 
     try {
-      const reply = await requestPatientChatReply({ patientId, question });
-      setMessages((current) => [...current, createMessage("assistant", reply)]);
+      const reply = await requestPatientChatReply({
+        patientId,
+        question,
+        days,
+        selectedEvidence,
+      });
+      setMessages((current) => [
+        ...current,
+        createMessage("assistant", reply.answer, {
+          status: reply.status,
+          evidence: reply.evidence,
+        }),
+      ]);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -79,12 +126,23 @@ export default function PatientChatbot({ patientId, patientName }: PatientChatbo
     if (event.target === event.currentTarget) setIsOpen(false);
   }
 
+  if (!isDemo) {
+    return (
+      <section className={styles.patientChatLauncher} aria-label="Copiloto desabilitado">
+        <div className={styles.patientChatLauncherCopy}>
+          <h2>Copiloto indisponível</h2>
+          <p>O fluxo de IA está limitado à demonstração sintética. Dados reais não são enviados.</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       <section className={styles.patientChatLauncher} aria-labelledby={`${dialogId}-launcher-title`}>
         <div className={styles.patientChatLauncherCopy}>
           <h2 id={`${dialogId}-launcher-title`}>Converse sobre este paciente</h2>
-          <p>Abra o chatbot para organizar perguntas sobre o acompanhamento.</p>
+          <p>Consulte trechos da base protegida do paciente sintético selecionado.</p>
         </div>
         <button
           className={`${styles.secondaryButton} ${styles.patientChatLauncherButton}`}
@@ -134,7 +192,7 @@ export default function PatientChatbot({ patientId, patientName }: PatientChatbo
             <div className={styles.patientChatEmpty}>
               <strong>Inicie uma conversa</strong>
               <p>Digite uma pergunta sobre {patientName} para começar.</p>
-              <span>A integração com IA ainda não está conectada.</span>
+              <span>As perguntas passam pela API local de privacidade antes da consulta.</span>
             </div>
           ) : (
             messages.map((message) => (
@@ -150,6 +208,27 @@ export default function PatientChatbot({ patientId, patientName }: PatientChatbo
                   {message.role === "psychologist" ? "Você" : "Assistente"}
                 </span>
                 <p>{message.text}</p>
+                {message.status && message.status !== "ok" ? (
+                  <small className={styles.patientChatStatus}>
+                    {message.status === "insufficient_evidence"
+                      ? "Evidência insuficiente"
+                      : "Falha operacional"}
+                  </small>
+                ) : null}
+                {message.evidence?.length ? (
+                  <ul className={styles.patientChatCitations}>
+                    {message.evidence.map((source) => (
+                      <li key={source.chunk_id}>
+                        <blockquote>{source.quote}</blockquote>
+                        <small>
+                          Diário {source.record_id} · análise {source.entry_id} ·
+                          representação {source.representation_id} · caracteres [
+                          {source.start_char}, {source.end_char})
+                        </small>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </article>
             ))
           )}
@@ -174,7 +253,12 @@ export default function PatientChatbot({ patientId, patientName }: PatientChatbo
               id={inputId}
               className={styles.patientChatInput}
               value={draft}
-              onChange={(event) => setDraft(event.currentTarget.value)}
+              onChange={(event) => {
+                setDraft(event.currentTarget.value);
+                if (event.currentTarget.value !== promptSeed?.question) {
+                  setDraftEvidence(undefined);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();

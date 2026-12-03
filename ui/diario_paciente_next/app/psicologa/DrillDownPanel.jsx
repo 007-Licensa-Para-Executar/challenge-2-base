@@ -457,21 +457,32 @@ export default function DrillDownPanel({
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>
-                <span>Texto completo do paciente com trecho literal destacado</span>
+                <span>
+                  {selectedOccurrence.entry.protected
+                    ? "Citação literal do texto tratado"
+                    : "Texto completo do paciente com trecho literal destacado"}
+                </span>
                 <span className={styles.sourceTag}>
                   {selectedOccurrence.entry.analysis_source || "mlp+agent1"}
                 </span>
               </div>
               <p className={styles.fullEntryText}>
-                {renderHighlightedText(
-                  selectedOccurrence.entry.text,
-                  selectedOccurrence.primarySpan,
+                {selectedOccurrence.entry.protected ? (
+                  <mark className={styles.literalHighlight}>
+                    {selectedOccurrence.primarySpan?.quote_text || ""}
+                  </mark>
+                ) : (
+                  renderHighlightedText(
+                    selectedOccurrence.entry.text,
+                    selectedOccurrence.primarySpan,
+                  )
                 )}
               </p>
               {selectedOccurrence.primarySpan && (
                 <p className={styles.spanCoords}>
-                  Span literal verificado: caracteres {selectedOccurrence.primarySpan.start_char}–
-                  {selectedOccurrence.primarySpan.end_char}
+                  {selectedOccurrence.entry.protected
+                    ? `Trecho validado no texto tratado: caracteres [${selectedOccurrence.primarySpan.start_char}, ${selectedOccurrence.primarySpan.end_char}) · Diário ${selectedOccurrence.entry.record_id} · Análise ${selectedOccurrence.entry.entry_id} · Representação ${selectedOccurrence.entry.representation_id}`
+                    : `Span literal verificado: caracteres ${selectedOccurrence.primarySpan.start_char}–${selectedOccurrence.primarySpan.end_char}`}
                 </p>
               )}
             </div>

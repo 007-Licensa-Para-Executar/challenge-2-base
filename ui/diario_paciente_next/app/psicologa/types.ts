@@ -75,12 +75,12 @@ export interface PortalPatient {
   psychiatricTreatment: boolean;
   initials: string;
   registeredAt: string;
-  source: "portal_cadastro";
+  source: "portal_cadastro" | "sintetico_demo";
+  isDemo: boolean;
   linkStatus: LinkStatus;
   psychologistId: string | null;
   reports: UploadedReport[];
   history: PatientHistoryItem[];
   weeklyDiaryCounts: WeeklyDiaryCount[];
   themeDistribution: ThemeDistribution;
-  isDemo?: boolean;
 }

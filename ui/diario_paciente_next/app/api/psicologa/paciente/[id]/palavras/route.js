@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
 import { listarDiarios, obterPacientePorId } from "../../../../auth/_backend.js";
-import { runDashboardCli } from "../../../../../lib/dashboardBridge.js";
+import { runDashboardCli, runOrchestratorCli } from "../../../../../lib/dashboardBridge.js";
 import {
+  DEMO_PATIENT_ID,
   getDemoPatientEntries,
   getDemoPatientSummary,
   isDemoPatientId,
 } from "../../../../../lib/demoPatient.js";
 import { integrationEnabled, integrationPatient, localDemo } from "../../../../../lib/integrationDemo.js";
 import { listProtectedDiaries } from "../../../../../lib/patientDiary.js";
+import { protectedAnalysisToDashboard } from "../../../../../psicologa/protectedWheelData.js";
 import { requirePsicologaAuth } from "../../../_auth.js";
 
 export const runtime = "nodejs";
@@ -38,12 +40,41 @@ export async function GET(request, context) {
 
   try {
     const { id } = await context.params;
+    const days = new URL(request.url).searchParams.get("days") || "all";
+    if (id === DEMO_PATIENT_ID && !["all", "7", "14", "30"].includes(days)) {
+      return Response.json({ message: "Período inválido." }, { status: 400, headers: NO_STORE_HEADERS });
+    }
+    const windowMs = periodDaysToMs(days);
+    const now = Date.now();
     let entries;
     if (integrationEnabled()) {
-      if (!localDemo(request) || !integrationPatient(id)) {
+      if (!localDemo(request)) {
         return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
       }
-      entries = await listProtectedDiaries(id, id);
+      if (id === DEMO_PATIENT_ID) {
+        const demoEntries = getDemoPatientEntries()
+          .filter((entry) => {
+            const createdAt = Number(entry.created_at);
+            return windowMs === null || (createdAt >= now - windowMs && createdAt <= now);
+          })
+          .map((entry) => ({
+            id: entry.id,
+            recorded_at: new Date(Number(entry.created_at)).toISOString(),
+          }));
+        const payload = await runOrchestratorCli("list", {
+          patient_key: "patient_clara",
+          entries: demoEntries,
+        });
+        entries = protectedAnalysisToDashboard(payload, {
+          patientId: id,
+          days,
+          valence: "all",
+        }).entries;
+      } else if (integrationPatient(id)) {
+        entries = await listProtectedDiaries(id, id);
+      } else {
+        return Response.json({ message: "Paciente fora da demonstração." }, { status: 403, headers: NO_STORE_HEADERS });
+      }
     } else {
       const demo = isDemoPatientId(id);
       const patient = demo ? getDemoPatientSummary(id) : obterPacientePorId(id);
@@ -52,8 +83,6 @@ export async function GET(request, context) {
       }
       entries = demo ? getDemoPatientEntries(id) : listarDiarios(id);
     }
-    const windowMs = periodDaysToMs(new URL(request.url).searchParams.get("days"));
-    const now = Date.now();
     const currentEntries = windowMs === null
       ? entries
       : entries.filter((entry) => {

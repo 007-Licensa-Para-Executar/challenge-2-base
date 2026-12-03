@@ -705,23 +705,6 @@ export default function PatientManagement({ initialSection, integrated }: { init
           onSave={setPsychologistProfile}
         />
 
-        {activeSection !== "literatura" && (
-          <CopilotPrompt
-            key={`copilot:${selectedPatientId}:${days}`}
-            ref={copilot}
-            integrated={integrated}
-            patient={selectedPatient ? { id: selectedPatient.id, name: selectedPatient.fullName } : null}
-            days={days}
-            onDaysChange={setDays}
-            showPeriod={activeSection === "gestao" || activeSection === "rag"}
-            mode={generationMode}
-            onModeChange={setGenerationMode}
-            resultsTarget={activeSection === "rag" ? chatResults : null}
-            onOpenHistory={() => router.push("/psicologa?secao=timeline")}
-            onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
-          />
-        )}
-
         {activeSection === "literatura" ? (
           <LiteratureSearch integrated={integrated} />
         ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
@@ -778,6 +761,23 @@ export default function PatientManagement({ initialSection, integrated }: { init
                 : "Cadastre um paciente para explorar a Roda, a linha do tempo, o Insight e o Copiloto RAG."}
             </p>
           </section>
+        )}
+
+        {activeSection !== "literatura" && (
+          <CopilotPrompt
+            key={`copilot:${selectedPatientId}:${days}`}
+            ref={copilot}
+            integrated={integrated}
+            patient={selectedPatient ? { id: selectedPatient.id, name: selectedPatient.fullName } : null}
+            days={days}
+            onDaysChange={setDays}
+            showPeriod={activeSection === "gestao" || activeSection === "rag"}
+            mode={generationMode}
+            onModeChange={setGenerationMode}
+            resultsTarget={activeSection === "rag" ? chatResults : null}
+            onOpenHistory={() => router.push("/psicologa?secao=timeline")}
+            onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
+          />
         )}
       </main>
     </div>

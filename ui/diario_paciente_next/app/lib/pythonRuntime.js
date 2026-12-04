@@ -294,7 +294,19 @@ export function callPythonWorker(command, payload = {}, timeoutMs = 45000) {
   const state = getWorkerState();
   state.pendingCount += 1;
 
-  const run = () => runWorkerCommand(command, payload, timeoutMs);
+  const run = async () => {
+    try {
+      return await runWorkerCommand(command, payload, timeoutMs);
+    } catch (error) {
+      const isStaleReportWorker =
+        command === "extract-report" &&
+        /(?:Comando|Command) desconhecido|Unknown command/i.test(String(error?.message || error));
+      if (!isStaleReportWorker) throw error;
+
+      resetWorker(state);
+      return runWorkerCommand(command, payload, timeoutMs);
+    }
+  };
   const task = state.queue.then(run, run).finally(() => {
     state.pendingCount = Math.max(0, state.pendingCount - 1);
     syncIdleState(state);

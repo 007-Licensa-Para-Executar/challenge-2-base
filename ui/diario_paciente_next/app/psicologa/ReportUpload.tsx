@@ -16,6 +16,7 @@ interface ReportUploadProps {
 }
 
 const allowedExtensions = ["pdf", "doc", "docx", "txt"];
+const maxUploadBytes = 50 * 1024 * 1024;
 
 function formatDate(date: string) {
   const parsed = new Date(date);
@@ -48,6 +49,10 @@ export default function ReportUpload({
     const extension = file.name.split(".").pop()?.toLocaleLowerCase("pt-BR");
     if (!extension || !allowedExtensions.includes(extension)) {
       setError("Escolha um arquivo PDF, DOC, DOCX ou TXT.");
+      return;
+    }
+    if (file.size > maxUploadBytes) {
+      setError("O arquivo deve ter no máximo 50 MB.");
       return;
     }
 
@@ -90,7 +95,7 @@ export default function ReportUpload({
 
       {displayedError && <p className={styles.formError} role="alert">{displayedError}</p>}
       <p className={styles.uploadDisclaimer}>
-        Os registros de relatórios ficam salvos no histórico do paciente no banco de dados.
+        O texto de PDFs com conteúdo selecionável pode ser buscado pelo Copiloto. O limite é 50 MB por arquivo.
       </p>
 
       {isLoading && reports.length === 0 ? (

@@ -19,6 +19,7 @@ import { requirePsicologaAuth } from "../../_auth.js";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const CURRENT_THEME_ANALYSIS = "theme_mlp_primary_v1";
+const MAX_REPORT_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export const runtime = "nodejs";
 
@@ -290,7 +291,30 @@ export async function POST(request, context) {
 
   try {
     const { id } = await context.params;
-    const body = await request.json().catch(() => null);
+    const isMultipart = (request.headers.get("content-type") || "")
+      .toLowerCase()
+      .startsWith("multipart/form-data");
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (isMultipart && contentLength > MAX_REPORT_UPLOAD_BYTES + 256 * 1024) {
+      return Response.json(
+        { message: "O arquivo deve ter no máximo 50 MB." },
+        { status: 413, headers: NO_STORE_HEADERS },
+      );
+    }
+    const form = isMultipart ? await request.formData().catch(() => null) : null;
+    const formFile = form?.get("file") || null;
+    const body = isMultipart
+      ? form
+        ? {
+            action: form.get("action"),
+            file: formFile,
+            fileName: form.get("fileName") || formFile?.name,
+            fileSize: typeof formFile?.size === "number" ? formFile.size : undefined,
+            mimeType: formFile?.type || form.get("mimeType") || "",
+            notes: form.get("notes") || "",
+          }
+        : null
+      : await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return Response.json(
         { message: "Corpo JSON inválido." },
@@ -298,6 +322,10 @@ export async function POST(request, context) {
       );
     }
     const action = body.action;
+    const uploadedFile =
+      body.file && typeof body.file.arrayBuffer === "function" && typeof body.file.name === "string"
+        ? body.file
+        : null;
 
     if (integrationEnabled()) {
       const patient = integrationPatient(id);
@@ -307,8 +335,10 @@ export async function POST(request, context) {
       if (!["annotate_subtopic", "add_report", "remove_report"].includes(action)) {
         return Response.json({ message: "Ação indisponível na demonstração." }, { status: 400, headers: NO_STORE_HEADERS });
       }
-      const { days = "all", valence = "all" } = body;
-      const result = await runIntegration("presentation", { ...body, patient: id, days, valence });
+      const integrationBody = { ...body };
+      delete integrationBody.file;
+      const { days = "all", valence = "all" } = integrationBody;
+      const result = await runIntegration("presentation", { ...integrationBody, patient: id, days, valence });
       return demoDashboard(result, patient, days, valence);
     }
 
@@ -374,6 +404,12 @@ export async function POST(request, context) {
     }
 
     if (action === "add_report") {
+      if (isMultipart && !uploadedFile) {
+        return Response.json(
+          { message: "Selecione um arquivo para enviar." },
+          { status: 400, headers: NO_STORE_HEADERS },
+        );
+      }
       if (typeof body.fileName !== "string" || !body.fileName.trim()) {
         return Response.json(
           { message: "Nome do relatório é obrigatório." },
@@ -390,25 +426,64 @@ export async function POST(request, context) {
         );
       }
       let fileSize = 0;
-      if (body.fileSize !== undefined && body.fileSize !== null) {
-        if (typeof body.fileSize !== "number" || !Number.isFinite(body.fileSize) || body.fileSize < 0) {
+      const submittedFileSize = uploadedFile ? uploadedFile.size : body.fileSize;
+      if (submittedFileSize !== undefined && submittedFileSize !== null) {
+        if (typeof submittedFileSize !== "number" || !Number.isFinite(submittedFileSize) || submittedFileSize < 0) {
           return Response.json(
             { message: "fileSize deve ser um número não negativo." },
             { status: 400, headers: { "Cache-Control": "no-store" } },
           );
         }
-        fileSize = Math.trunc(body.fileSize);
+        fileSize = Math.trunc(submittedFileSize);
+      }
+      if (uploadedFile && fileSize > MAX_REPORT_UPLOAD_BYTES) {
+        return Response.json(
+          { message: "O arquivo deve ter no máximo 50 MB." },
+          { status: 413, headers: NO_STORE_HEADERS },
+        );
       }
 
-      const fileName = body.fileName.trim();
+      const fileName = (uploadedFile?.name || body.fileName).trim();
+      const mimeType = uploadedFile?.type || body.mimeType || "";
+      let extractedText = "";
+      let indexingWarning = "";
+      if (uploadedFile && /\.pdf$/i.test(fileName)) {
+        let extraction = null;
+        try {
+          const fileBytes = Buffer.from(await uploadedFile.arrayBuffer());
+          extraction = await runDashboardCli(
+            "extract-report",
+            { content_base64: fileBytes.toString("base64") },
+            90000,
+          );
+        } catch {
+          indexingWarning = "PDF anexado, mas o texto não pôde ser indexado agora. Tente enviar novamente.";
+        }
+        const extractionErrors = {
+          invalid_pdf: "PDF anexado, mas não foi possível extrair o texto. Confira se o arquivo abre corretamente.",
+          unsupported_pdf: "PDF anexado, mas protegido por senha ou com mais de 300 páginas, não foi indexado.",
+          no_text: "PDF anexado, mas sem texto selecionável; PDFs digitalizados precisam de OCR para entrar na busca.",
+          report_too_large: "PDF anexado, mas o texto excede o limite de indexação de 500 mil caracteres.",
+          file_too_large: "PDF anexado, mas excede o limite de 50 MB para indexação.",
+        };
+        if (extraction?.error) {
+          indexingWarning = extractionErrors[extraction.error] || "Não foi possível extrair o texto deste PDF.";
+        }
+        extractedText = typeof extraction?.text === "string" ? extraction.text.trim() : "";
+        if (!extractedText && !indexingWarning) indexingWarning = extractionErrors.no_text;
+      }
       const report = salvarRelatorioPaciente({
         patientId: id,
         fileName: fileName.slice(0, 180),
         fileSize,
-        mimeType: body.mimeType || "",
+        mimeType,
         notes: (body.notes || "").slice(0, 1000),
+        extractedText,
       });
-      return Response.json({ report }, { status: 201, headers: { "Cache-Control": "no-store" } });
+      return Response.json(
+        { report, ...(indexingWarning ? { warning: indexingWarning } : {}) },
+        { status: 201, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     if (action === "remove_report") {

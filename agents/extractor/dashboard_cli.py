@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -10,6 +12,7 @@ import tempfile
 import unicodedata
 from dataclasses import asdict
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -501,10 +504,66 @@ def _build_wheel(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _extract_report(payload: dict[str, Any]) -> dict[str, Any]:
+    encoded = payload.get("content_base64")
+    if not isinstance(encoded, str) or not encoded:
+        return {"error": "invalid_pdf"}
+
+    try:
+        pdf_bytes = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError, TypeError):
+        return {"error": "invalid_pdf"}
+
+    if not pdf_bytes:
+        return {"error": "invalid_pdf"}
+    if len(pdf_bytes) > 50 * 1024 * 1024:
+        return {"error": "file_too_large"}
+
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(pdf_bytes), strict=False)
+        if reader.is_encrypted or len(reader.pages) > 300:
+            return {"error": "unsupported_pdf"}
+
+        pages = []
+        total_chars = 0
+        for page_number, page in enumerate(reader.pages, start=1):
+            page_text = (page.extract_text() or "").strip()
+            if not page_text:
+                continue
+            section = f"[Página {page_number}]\n{page_text}"
+            total_chars += len(section)
+            if total_chars > 500_000:
+                return {"error": "report_too_large"}
+            pages.append(section)
+    except Exception:  # noqa: BLE001
+        return {"error": "invalid_pdf"}
+
+    text = "\n\n".join(pages).strip()
+    if not text:
+        return {"error": "no_text"}
+    return {"text": text}
+
+
+def _normalize_rag_question(question: str) -> str:
+    search_request = re.fullmatch(
+        r"(?:pesquise|pesquisar|busque|buscar|procure|procurar|encontre|localize)\s+"
+        r"(?:(?:sobre|por|a respeito de)\s+)?(?:o\s+)?"
+        r"(?:termo|c[oó]digo|palavra|express[aã]o)\s*:?[ \t]*(.+?)[?.!]*",
+        question.strip(),
+        flags=re.IGNORECASE,
+    )
+    if not search_request:
+        return question
+    subject = search_request.group(1).strip(" \t:?.!")
+    return f"O que os registros dizem sobre {subject}?" if subject else question
+
+
 def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
     raw_pid = str(payload.get("patient_id") or "PACIENTE")
     safe_pid = re.sub(r"[^A-Za-z0-9_-]", "_", raw_pid)[:80] or "PACIENTE"
-    question = str(payload.get("question") or "").strip()
+    question = _normalize_rag_question(str(payload.get("question") or "").strip())
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
     raw_top_k = payload.get("top_k")
     top_k = max(1, min(5, int(4 if raw_top_k in (None, "") else raw_top_k)))
@@ -529,7 +588,10 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
                     patient_id=safe_pid,
                     recorded_at=_parse_datetime(raw.get("created_at")),
                     original_text=text[:19500],
-                    source_title=f"Diário ({raw.get('input_type') or 'texto'})",
+                    source_title=str(
+                        raw.get("source_title")
+                        or f"Diário ({raw.get('input_type') or 'texto'})"
+                    )[:4096],
                     classification=pred,
                     synthetic=True,
                 )
@@ -714,6 +776,8 @@ def _dispatch(command: str, payload: dict[str, Any]) -> dict[str, Any]:
         return _build_wheel(payload)
     if command == "rag-query":
         return _rag_query(payload)
+    if command == "extract-report":
+        return _extract_report(payload)
     if command == "agent2-query":
         return _agent2_query(payload)
     if command == "word-cloud":

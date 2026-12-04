@@ -1,4 +1,9 @@
-import { listarDiarios, obterPacientePorId } from "../../auth/_backend.js";
+import {
+  listarDiarios,
+  listarRelatoriosPaciente,
+  listarTextosRelatoriosPaciente,
+  obterPacientePorId,
+} from "../../auth/_backend.js";
 import { integrationEnabled, integrationPatient, localDemo } from "../../../lib/integrationDemo.js";
 import { runDashboardCli, runIntegration, runOrchestratorCli } from "../../../lib/dashboardBridge.js";
 import { DEMO_PATIENT_ID, getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
@@ -49,6 +54,28 @@ function isValidSelectedEvidence(evidence) {
     evidence.start_char >= 0 &&
     evidence.end_char > evidence.start_char
   );
+}
+
+function splitReportText(text, maxLength = 19500) {
+  const chunks = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(start + maxLength, text.length);
+    if (end < text.length) {
+      const boundary = Math.max(text.lastIndexOf("\n", end), text.lastIndexOf(" ", end));
+      if (boundary > start + maxLength / 2) end = boundary + 1;
+    }
+    const chunk = text.slice(start, end).trim();
+    if (chunk) chunks.push(chunk);
+    start = end;
+  }
+  return chunks;
+}
+
+function reportTimestamp(value) {
+  if (typeof value === "number") return value;
+  const parsed = Date.parse(String(value || ""));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export async function POST(request) {
@@ -149,25 +176,60 @@ export async function POST(request) {
       return Response.json({ message: "Paciente não encontrado." }, { status: 404, headers: noStore });
     }
 
-    const rawEntries = isDemoPatientId(patientId)
+    const isSyntheticPatient = isDemoPatientId(patientId);
+    const rawEntries = isSyntheticPatient
       ? getDemoPatientEntries(patientId)
       : listarDiarios(patientId);
+    const reports = isSyntheticPatient ? [] : listarRelatoriosPaciente(patientId);
+    const reportTexts = isSyntheticPatient ? [] : listarTextosRelatoriosPaciente(patientId);
+    let cutoff = null;
     let filtered = rawEntries;
     if (days !== "all") {
       const daysNum = Number(days);
       if (Number.isFinite(daysNum) && daysNum > 0) {
-        const cutoff = Date.now() - daysNum * 86400000;
+        cutoff = Date.now() - daysNum * 86400000;
         filtered = rawEntries.filter((entry) => Number(entry.created_at) >= cutoff);
       }
     }
 
-    if (filtered.length === 0) {
+    const reportsInPeriod = (report) => cutoff === null || reportTimestamp(report.uploadedAt) >= cutoff;
+    const reportTextsInPeriod = reportTexts.filter(reportsInPeriod);
+    const indexedReportIds = new Set(reportTextsInPeriod.map((report) => report.id));
+    const unindexedReportCount = reports.filter(
+      (report) => reportsInPeriod(report) && !indexedReportIds.has(report.id),
+    ).length;
+    const reportEntries = reportTextsInPeriod
+      .flatMap((report) =>
+        splitReportText(String(report.text || "")).map((text, index) => ({
+          id: `report-${report.id}-${index + 1}`,
+          text,
+          created_at: report.uploadedAt,
+          input_type: "relatório pós-consulta",
+          macro_tema: null,
+          source_title: `Relatório pós-consulta: ${report.fileName}`,
+        })),
+      );
+    const entries = [
+      ...filtered.map((entry) => ({
+        id: entry.id,
+        text: entry.text,
+        created_at: entry.created_at,
+        input_type: entry.input_type || "text",
+        macro_tema: entry.theme_macro || null,
+      })),
+      ...reportEntries,
+    ];
+
+    if (entries.length === 0) {
+      const hasUnindexedReports = reports.some(reportsInPeriod);
       return Response.json(
         {
           status: "insufficient_evidence",
           patient_id: patientId,
           question,
-          answer: "Não há registros no período selecionado para embasar uma resposta.",
+          answer: hasUnindexedReports
+            ? "Há relatórios anexados neste período, mas nenhum tem texto disponível para busca. Reenvie PDFs com texto selecionável para indexá-los."
+            : "Não há registros no período selecionado para embasar uma resposta.",
           evidence: [],
           eligible_records: 0,
           generation_mode: generationMode,
@@ -184,18 +246,17 @@ export async function POST(request) {
         question,
         generation_mode: generationMode,
         top_k: 4,
-        entries: filtered.map((entry) => ({
-          id: entry.id,
-          text: entry.text,
-          created_at: entry.created_at,
-          input_type: entry.input_type || "text",
-          macro_tema: entry.theme_macro || null,
-        })),
+        entries,
       },
       generationMode === "ollama" ? 150000 : 25000,
     );
 
-    return Response.json(result, { headers: noStore });
+    const warnings = unindexedReportCount > 0
+      ? [unindexedReportCount === 1
+        ? "Há 1 relatório anexado sem texto indexado. Reenvie o PDF com texto selecionável para consultar seu conteúdo."
+        : `Há ${unindexedReportCount} relatórios anexados sem texto indexado. Reenvie os PDFs com texto selecionável para consultar seu conteúdo.`]
+      : [];
+    return Response.json({ ...result, warnings }, { headers: noStore });
   } catch (error) {
     if (requestPatientId === DEMO_PATIENT_ID) {
       console.error("Falha na consulta protegida:", error);

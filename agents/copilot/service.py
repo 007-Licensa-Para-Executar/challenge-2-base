@@ -134,7 +134,8 @@ class CopilotService:
             if error.code == "insufficient_evidence":
                 return CopilotAnswer(
                     status="insufficient_evidence",
-                    answer="Os trechos encontrados não sustentaram uma resposta.",
+                    answer="A síntese não foi gerada; os trechos encontrados estão disponíveis abaixo.",
+                    evidence=evidence,
                     **common,
                 )
             return failure(error.code)
@@ -142,7 +143,8 @@ class CopilotService:
         if not draft.statements:
             return CopilotAnswer(
                 status="insufficient_evidence",
-                answer="Os trechos encontrados não sustentaram uma resposta.",
+                answer="A síntese não foi gerada; os trechos encontrados estão disponíveis abaixo.",
+                evidence=evidence,
                 **common,
             )
         if any(

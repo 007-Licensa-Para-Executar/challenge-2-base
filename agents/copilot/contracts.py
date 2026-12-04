@@ -236,6 +236,4 @@ class CopilotAnswer(Contract):
             raise ValueError("Erro exige código operacional")
         if self.status != "error" and self.error_code:
             raise ValueError("Código operacional reservado a falhas")
-        if self.status == "insufficient_evidence" and self.evidence:
-            raise ValueError("Insuficiência não deve apresentar evidência como resposta")
         return self

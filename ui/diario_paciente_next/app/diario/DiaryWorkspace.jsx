@@ -87,35 +87,15 @@ function groupDominantEmotions(entries, protectedDemo) {
   }));
 }
 
-function createCalendarPreview(year, month) {
-  const options = Object.values(EMOTIONS_DIVERTIDAMENTE).flatMap((profile) =>
-    profile.subSentimentos.map((sub) => {
-      const detail = getSubEmotionProfile(profile.id, sub.id);
-      return {
-        label: detail.nome,
-        ...emotionSprite(profile.id, sub.id),
-        color: detail.corHex,
-        softColor: detail.corSecundariaHex,
-        isPreview: true,
-      };
-    }),
-  );
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  return new Map(Array.from({ length: daysInMonth }, (_, index) => {
-    const date = new Date(year, month, index + 1);
-    return [dateKey(date), options[index % options.length]];
-  }));
-}
-
 export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, historyUnavailable }) {
   const [paciente, setPaciente] = useState(initialPaciente);
-  const [relatos, setRelatos] = useState(initialRelatos || []);
+  const [relatos, setRelatos] = useState(() =>
+    (initialRelatos || []).filter((entry) => String(entry.patient_id) === String(initialPaciente.id)),
+  );
   const [texto, setTexto] = useState("");
   const [transcricao, setTranscricao] = useState("");
   const [monthOffset, setMonthOffset] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [showCalendarPreview, setShowCalendarPreview] = useState(!protectedDemo && process.env.NODE_ENV !== "production");
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [audioAttachment, setAudioAttachment] = useState(null);
@@ -203,16 +183,13 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
   const daysInMonth = new Date(monthYear, monthIndex + 1, 0).getDate();
   const calendarCellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
   const dominantByDay = groupDominantEmotions(relatos, protectedDemo);
-  const previewByDay = showCalendarPreview ? createCalendarPreview(monthYear, monthIndex) : new Map();
   const calendarDays = Array.from({ length: calendarCellCount }, (_, index) => {
     const date = new Date(monthYear, monthIndex, index - firstWeekday + 1);
     const isCurrentMonth = date.getMonth() === monthIndex;
     return {
       date,
       isCurrentMonth,
-      emotion: isCurrentMonth
-        ? dominantByDay.get(dateKey(date)) || previewByDay.get(dateKey(date)) || null
-        : null,
+      emotion: isCurrentMonth ? dominantByDay.get(dateKey(date)) || null : null,
     };
   });
   const recordedDays = calendarDays.filter((day) =>
@@ -390,19 +367,6 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                 </button>
               </div>
 
-              {!protectedDemo && process.env.NODE_ENV !== "production" && (
-                <div className={styles.calendarPreviewRow}>
-                  <button
-                    type="button"
-                    className={styles.calendarPreviewToggle}
-                    aria-pressed={showCalendarPreview}
-                    onClick={() => setShowCalendarPreview((visible) => !visible)}
-                  >
-                    {showCalendarPreview ? "Ocultar exemplos" : "Preencher mês"}
-                  </button>
-                </div>
-              )}
-
               <div className={styles.calendarGrid} role="group" aria-label={`${protectedDemo ? "Calendário de relatos" : "Calendário de emoções"} de ${monthLabel}`}>
                 {weekdays.map((day) => (
                   <span key={day} className={styles.calendarWeekday} aria-hidden="true">{day}</span>
@@ -412,9 +376,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                   const isToday = key === todayKey;
                   const label = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long" }).format(date);
                   const ariaLabel = emotion
-                    ? emotion.isPreview
-                      ? `${label}: exemplo de ${emotion.label}`
-                      : `${label}: ${emotion.label}, ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}`
+                    ? `${label}: ${emotion.label}, ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}`
                     : `${label}: sem relatos`;
 
                   return (
@@ -429,11 +391,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                       style={emotion ? { "--emotion-color": emotion.color, "--emotion-soft": emotion.softColor } : undefined}
                       role="group"
                       aria-label={ariaLabel}
-                      title={emotion
-                        ? emotion.isPreview
-                          ? `Exemplo visual: ${emotion.label}`
-                          : `${emotion.label} · ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}`
-                        : undefined}
+                      title={emotion ? `${emotion.label} · ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}` : undefined}
                     >
                       <span className={styles.calendarDayNumber}>{date.getDate()}</span>
                       {emotion && !protectedDemo && (
@@ -454,8 +412,6 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
               <p className={styles.calendarLegend}>
                 {protectedDemo
                   ? "Os dias destacados têm relatos salvos."
-                  : showCalendarPreview
-                    ? "Prévia visual: dias sem registro exibem exemplos; eles não são salvos no diário."
                   : relatos.length
                     ? "Os símbolos ajudam a perceber como suas emoções variam ao longo do tempo."
                     : "Os símbolos dos seus relatos aparecerão aqui quando você salvar o primeiro."}

@@ -325,8 +325,7 @@
 }
 
 .sectionNavLink,
-.sectionNavLinkActive,
-.sectionNavExternal {
+.sectionNavLinkActive {
   display: inline-flex;
   min-height: 38px;
   flex: 0 0 auto;
@@ -341,8 +340,7 @@
   white-space: nowrap;
 }
 
-.sectionNavLink:hover,
-.sectionNavExternal:hover {
+.sectionNavLink:hover {
   background: #f1f5f2;
   color: var(--cor-texto);
 }
@@ -353,15 +351,9 @@
 }
 
 .sectionNavLink:focus-visible,
-.sectionNavLinkActive:focus-visible,
-.sectionNavExternal:focus-visible {
+.sectionNavLinkActive:focus-visible {
   outline: 3px solid var(--cor-secundaria);
   outline-offset: 2px;
-}
-
-.sectionNavExternal {
-  margin-left: auto;
-  color: var(--cor-primaria);
 }
 
 .pageHeader h1 {
@@ -381,26 +373,54 @@
 
 .professionalBadge {
   display: flex;
+  box-sizing: border-box;
+  height: 48px;
   min-height: 48px;
   align-items: center;
   gap: 10px;
-  padding: 4px 12px 4px 4px;
+  padding: 4px;
   border: 1px solid rgba(49, 92, 80, 0.12);
   border-radius: 16px;
   background: #ffffff;
 }
 
+.professionalBadgeActive {
+  border-color: #315c50;
+  background: #315c50;
+}
+
 .professionalProfileButton {
   display: flex;
-  min-height: 44px;
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 38px;
   align-items: center;
   gap: 10px;
-  padding: 0;
+  padding: 0 8px 0 0;
   border: 0;
+  border-radius: 11px;
   background: transparent;
   color: inherit;
   cursor: pointer;
   text-align: left;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.professionalProfileButton:hover {
+  background: #f1f5f2;
+}
+
+.professionalProfileButton:active,
+.professionalProfileButton[aria-expanded="true"] {
+  background: #315c50;
+  color: #ffffff;
+}
+
+.professionalProfileButton[aria-expanded="true"] strong,
+.professionalProfileButton[aria-expanded="true"] small,
+.professionalBadgeActive strong,
+.professionalBadgeActive small {
+  color: #ffffff;
 }
 
 .professionalProfileButton:focus-visible {
@@ -2128,15 +2148,10 @@
   }
 
   .sectionNavLink,
-  .sectionNavLinkActive,
-  .sectionNavExternal {
+  .sectionNavLinkActive {
     min-height: 36px;
     padding: 0 9px;
     font-size: 11px;
-  }
-
-  .sectionNavExternal {
-    margin-left: 0;
   }
 
   .pageHeader h1 {
@@ -2369,17 +2384,19 @@
 }
 
 .externalSupervisorsTrigger {
-  min-height: 42px;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
   padding: 0 16px;
-  border: 1px solid #8f252a;
+  border: 1px solid rgba(49, 92, 80, 0.12);
   border-radius: 12px;
-  background: #a83237;
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--cor-texto-suave);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 140ms ease, transform 140ms ease;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
 .pageHeaderActions .externalSupervisorsTrigger {
@@ -2387,7 +2404,15 @@
 }
 
 .externalSupervisorsTrigger:hover {
-  background: #8f252a;
+  background: #f1f5f2;
+  color: var(--cor-texto);
+}
+
+.externalSupervisorsTrigger:active,
+.externalSupervisorsTrigger[aria-expanded="true"] {
+  border-color: #315c50;
+  background: #315c50;
+  color: #ffffff;
 }
 
 .externalSupervisorsTrigger:active {
@@ -2396,7 +2421,7 @@
 
 .externalSupervisorsTrigger:focus-visible,
 .externalSupervisorsClose:focus-visible {
-  outline: 3px solid rgba(168, 50, 55, 0.28);
+  outline: 3px solid rgba(49, 92, 80, 0.28);
   outline-offset: 2px;
 }
 
@@ -2563,9 +2588,4 @@
   .externalSupervisorExperience {
     align-self: flex-start;
   }
-}
-
-.copilotPage {
-  margin-bottom: 16px;
-  min-width: 0;
 }

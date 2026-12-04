@@ -106,7 +106,6 @@ class Agent1Service:
             "format": Agent1LLMExtraction.model_json_schema(),
             "options": {"temperature": 0.0, "seed": 42, "num_ctx": 4096, "num_predict": 768},
             "stream": False,
-            "think": False,
         }
         if self.model_name.partition(":")[0].lower() == "qwen3":
             payload["think"] = False

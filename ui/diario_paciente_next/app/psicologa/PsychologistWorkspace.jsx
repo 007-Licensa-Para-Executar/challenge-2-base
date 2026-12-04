@@ -176,15 +176,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
 
   async function handleUploadReport(file) {
     if (!selectedPatientId) return;
+    const formData = new FormData();
+    formData.append("action", "add_report");
+    formData.append("file", file);
     const res = await fetch(`/api/psicologa/paciente/${encodeURIComponent(selectedPatientId)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "add_report",
-        fileName: file.name,
-        fileSize: file.size,
-        mimeType: file.type,
-      }),
+      body: formData,
     });
     const data = await res.json();
     if (!res.ok) {
@@ -192,6 +189,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       return;
     }
     await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    if (typeof data.warning === "string") setErrorMsg(data.warning);
   }
 
   async function handleRemoveReport(reportId) {

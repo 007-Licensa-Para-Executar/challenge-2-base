@@ -14,12 +14,12 @@ const SERVICE_ERRORS = {
   service_unavailable: "Ollama local indisponível. Você pode continuar usando Trechos citados.",
   model_unavailable: "O Qwen configurado está indisponível no Ollama local.",
   generation_timeout: "O Ollama não respondeu no tempo disponível.",
-  retrieval_unavailable: "Não foi possível recuperar trechos do diário.",
+  retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
 };
 
 const RESPONSE_MODES = [
-  { id: "extractive", label: "Trechos citados", description: "Exibe os trechos dos diários." },
-  { id: "ollama", label: "Síntese com Qwen", description: "Usa o Ollama local para resumir e citar." },
+  { id: "extractive", label: "Trechos citados", description: "Exibe trechos dos diários e relatórios." },
+  { id: "ollama", label: "Síntese com Qwen", description: "Resume e cita trechos dos diários e relatórios." },
 ];
 
 const DEMO_SHORTCUTS = {
@@ -247,6 +247,9 @@ export default function CopilotPrompt({
                       : "Trechos citados"}
                   </span>}
                 </div>
+                {result.warnings?.map((warning) => (
+                  <p key={warning} className={styles.ragWarning} role="note">{warning}</p>
+                ))}
                 <div className={styles.ragAnswerBanner}>
                   <strong>Resposta do copiloto</strong>
                   <p>{result.generation_mode === "extractive" && result.evidence?.length
@@ -385,7 +388,7 @@ export default function CopilotPrompt({
           }}
           placeholder={integrated
             ? "Escreva uma pergunta ou digite / para ver as ferramentas"
-            : "Pergunte sobre a trajetória do paciente…"}
+            : "Pergunte sobre diários e relatórios pós-consulta…"}
           disabled={!patient}
         />
         <button type="submit"

@@ -495,17 +495,14 @@ export default function PatientManagement({ initialSection, integrated }: { init
     );
 
     try {
+      const formData = new FormData();
+      formData.append("action", "add_report");
+      formData.append("file", file);
       const response = await fetch(
         `/api/psicologa/paciente/${encodeURIComponent(patientId)}`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "add_report",
-            fileName: file.name,
-            fileSize: file.size,
-            mimeType: file.type || "",
-          }),
+          body: formData,
         },
       );
 
@@ -553,6 +550,14 @@ export default function PatientManagement({ initialSection, integrated }: { init
           };
         }),
       );
+      const uploadWarning =
+        typeof payload === "object" &&
+        payload !== null &&
+        "warning" in payload &&
+        typeof (payload as { warning?: unknown }).warning === "string"
+          ? (payload as { warning: string }).warning
+          : "";
+      if (uploadWarning && activePatientIdRef.current === patientId) setReportError(uploadWarning);
     } catch (error) {
       setPatients((currentPatients) =>
         currentPatients.map((patient) =>

@@ -181,7 +181,10 @@ def test_generation_failure_is_not_replaced_with_a_fake_dossier(store, code, sta
         Query(patient_id="ana", question="avós")
     )
     assert result.status == status
-    assert result.evidence == []
+    if status == "insufficient_evidence":
+        assert result.evidence
+    else:
+        assert result.evidence == []
     assert result.error_code == (code if status == "error" else None)
 
 
@@ -205,7 +208,7 @@ def test_structured_schema_and_service_allow_generator_abstention(store):
         Query(patient_id="ana", question="avós")
     )
     assert result.status == "insufficient_evidence"
-    assert result.evidence == []
+    assert result.evidence
 
 
 def test_extractive_guardrail_blocks_forbidden_claim_and_logs_no_content(store, caplog):

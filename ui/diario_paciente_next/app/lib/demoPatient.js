@@ -1,7 +1,9 @@
 // Paciente sintético de demonstração para explorar a Roda ImpactBench completa (24 subtemas max).
 // Nunca é misturado aos cadastros reais do banco SQLite.
 
-export const DEMO_PATIENT_ID = "demo-clara-mendes";
+import { DEMO_PATIENT_ID } from "./demoPatientConstants.js";
+
+export { DEMO_PATIENT_ID };
 export const DEMO_BRUNO_PATIENT_ID = "demo-bruno-henrique-almeida-lima";
 
 function makeDemoAgent1({

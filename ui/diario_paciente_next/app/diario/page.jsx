@@ -44,6 +44,7 @@ export default async function DiarioPage() {
 
   return (
     <DiaryWorkspace
+      key={plainPatient.id}
       initialPaciente={plainPatient}
       initialRelatos={entries}
       protectedDemo={protectedDemo}

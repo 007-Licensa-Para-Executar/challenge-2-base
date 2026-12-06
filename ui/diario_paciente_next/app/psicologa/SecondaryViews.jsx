@@ -180,7 +180,11 @@ export function TimelineAndReportsView({
                       </div>
                       <time>{formatDate(entry.created_at)}</time>
                     </div>
-                    <p className={styles.timelineText}>{entry.text}</p>
+                    <p className={styles.timelineText}>
+                      {entry.protected
+                        ? `Trechos citados no texto tratado: ${entry.text || "Sem citação disponível."}`
+                        : entry.text}
+                    </p>
                     {entry.audio_data && (
                       <audio controls src={entry.audio_data} className={styles.audioPlayer} />
                     )}

@@ -133,6 +133,7 @@ export function getAuthDatabase() {
       file_size INTEGER NOT NULL DEFAULT 0,
       mime_type TEXT,
       notes TEXT,
+      extracted_text TEXT NOT NULL DEFAULT '',
       uploaded_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS subtopic_annotations (
@@ -207,6 +208,11 @@ export function getAuthDatabase() {
     if (!diaryColumns.has(name)) {
       safeAlter(database, `ALTER TABLE diary_entries ADD COLUMN ${name} ${definition}`);
     }
+  }
+
+  const reportColumns = getTableColumns(database, "clinical_reports");
+  if (!reportColumns.has("extracted_text")) {
+    safeAlter(database, "ALTER TABLE clinical_reports ADD COLUMN extracted_text TEXT NOT NULL DEFAULT ''");
   }
 
   return database;

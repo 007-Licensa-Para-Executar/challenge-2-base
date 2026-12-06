@@ -404,31 +404,6 @@
   gap: 7px;
 }
 
-.calendarPreviewToggle {
-  min-height: 30px;
-  padding: 0 8px;
-  border: 1px solid #dbe6dd;
-  border-radius: 10px;
-  background: #fff;
-  color: #486757;
-  cursor: pointer;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.calendarPreviewToggle:hover {
-  border-color: #b8cfc0;
-  background: #f5f8f5;
-}
-
-.calendarPreviewRow {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -4px;
-}
-
 .calendarToolbar {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 34px;
@@ -527,28 +502,12 @@
   font-weight: 800;
 }
 
-.calendarDaySymbol {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  place-items: center;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--emotion-color) 16%, #fff);
-  color: var(--emotion-color);
-  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.calendarDaySprite {
+.calendarCharacter {
   display: block;
   width: 30px;
   height: 30px;
   flex: 0 0 auto;
-  background-image: url("/emotion-mascots.png");
-  background-repeat: no-repeat;
-  background-size: 400% 200%;
-  background-position: var(--sprite-column) var(--sprite-row);
+  object-fit: contain;
 }
 
 .calendarLegend {
@@ -1191,8 +1150,7 @@
   .calendarWeekday { font-size: 9px; }
   .calendarDay { min-height: 50px; gap: 3px; padding: 4px 1px; border-radius: 9px; }
   .calendarDayNumber { font-size: 9px; }
-  .calendarDaySymbol { width: 24px; height: 24px; border-radius: 8px; font-size: 18px; }
-  .calendarDaySprite { width: 25px; height: 25px; }
+  .calendarCharacter { width: 25px; height: 25px; }
   .calendarLegend { font-size: 10px; }
   .diaryTextarea { min-height: 178px; padding: 14px; font-size: 14px; }
   .editorMeta { align-items: flex-start; font-size: 10px; }

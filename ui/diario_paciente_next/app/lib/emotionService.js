@@ -3,7 +3,7 @@ import path from "node:path";
 import { EMOTIONS_DIVERTIDAMENTE, getEmotionProfile, getSubEmotionProfile } from "./emotionTaxonomy.js";
 import { callPythonWorker, resolveRepoRoot } from "./pythonRuntime.js";
 
-const DEFAULT_OLLAMA_TIMEOUT_MS = 8_000;
+const DEFAULT_OLLAMA_TIMEOUT_MS = 20_000;
 const DEFAULT_PIPELINE_TIMEOUT_MS = 45_000;
 const MIN_REMAINING_FOR_OLLAMA_MS = 16_000;
 const RESERVE_FOR_BATCH_MS = 15_000;

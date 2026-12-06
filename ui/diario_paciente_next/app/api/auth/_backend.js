@@ -343,17 +343,44 @@ export function listarRelatoriosPaciente(patientId) {
     }));
 }
 
-export function salvarRelatorioPaciente({ patientId, fileName, fileSize = 0, mimeType = "", notes = "" }) {
+export function listarTextosRelatoriosPaciente(patientId) {
+  return getAuthDatabase()
+    .prepare(
+      `SELECT id, patient_id, file_name, extracted_text, uploaded_at
+       FROM clinical_reports
+       WHERE patient_id = ? AND length(trim(extracted_text)) > 0
+       ORDER BY uploaded_at DESC`,
+    )
+    .all(patientId)
+    .map((row) => ({
+      id: row.id,
+      patientId: row.patient_id,
+      fileName: row.file_name,
+      text: row.extracted_text,
+      uploadedAt: Number(row.uploaded_at),
+    }));
+}
+
+export function salvarRelatorioPaciente({
+  patientId,
+  fileName,
+  fileSize = 0,
+  mimeType = "",
+  notes = "",
+  extractedText = "",
+}) {
   const id = `relatorio-${randomUUID()}`;
   const agora = Date.now();
   const parsedSize = Number(fileSize);
   const safeFileSize = Number.isFinite(parsedSize) && parsedSize >= 0 ? Math.trunc(parsedSize) : 0;
+  const safeExtractedText = typeof extractedText === "string" ? extractedText.trim().slice(0, 500000) : "";
   getAuthDatabase()
     .prepare(
-      `INSERT INTO clinical_reports (id, patient_id, file_name, file_size, mime_type, notes, uploaded_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO clinical_reports (
+         id, patient_id, file_name, file_size, mime_type, notes, extracted_text, uploaded_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, patientId, fileName, safeFileSize, mimeType || null, notes || null, agora);
+    .run(id, patientId, fileName, safeFileSize, mimeType || null, notes || null, safeExtractedText, agora);
   return {
     id,
     patientId,

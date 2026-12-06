@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DrillDownPanel from "./DrillDownPanel";
 import ImpactBenchSunburst from "./ImpactBenchSunburst";
 import { TimelineAndReportsView, WordCloudView } from "./SecondaryViews";
+import { DEMO_PATIENT_ID } from "../lib/demoPatientConstants.js";
+import { protectedAnalysisToDashboard } from "./protectedWheelData.js";
 import { buildSunburstGeometry } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
@@ -52,15 +54,26 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       setLoadingDetail(true);
       setErrorMsg("");
       try {
-        const params = new URLSearchParams({ days: daysVal, valence: valenceVal });
-        const res = await fetch(`/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
+        const isProtectedDemo = pid === DEMO_PATIENT_ID;
+        const params = isProtectedDemo
+          ? new URLSearchParams({ patientId: pid, days: daysVal })
+          : new URLSearchParams({ days: daysVal, valence: valenceVal });
+        const url = isProtectedDemo
+          ? `/api/psicologa/protected-analysis?${params}`
+          : `/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`;
+        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Falha ao carregar dados do paciente.");
         if (controller.signal.aborted || detailRequestIdRef.current !== requestId) return;
-        setPatientData(data);
+        setPatientData(
+          isProtectedDemo
+            ? protectedAnalysisToDashboard(data, {
+                patientId: pid,
+                days: daysVal,
+                valence: valenceVal,
+              })
+            : data,
+        );
       } catch (err) {
         if (
           controller.signal.aborted ||
@@ -69,6 +82,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
         ) {
           return;
         }
+        setPatientData(null);
         setErrorMsg(err.message);
       } finally {
         if (!controller.signal.aborted && detailRequestIdRef.current === requestId) {
@@ -162,15 +176,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
 
   async function handleUploadReport(file) {
     if (!selectedPatientId) return;
+    const formData = new FormData();
+    formData.append("action", "add_report");
+    formData.append("file", file);
     const res = await fetch(`/api/psicologa/paciente/${encodeURIComponent(selectedPatientId)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "add_report",
-        fileName: file.name,
-        fileSize: file.size,
-        mimeType: file.type,
-      }),
+      body: formData,
     });
     const data = await res.json();
     if (!res.ok) {
@@ -178,6 +189,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       return;
     }
     await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    if (typeof data.warning === "string") setErrorMsg(data.warning);
   }
 
   async function handleRemoveReport(reportId) {
@@ -218,7 +230,11 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       <div className={styles.embeddedToolbar}>
         <label className={styles.periodSelectLabel}>
           Período{" "}
-          <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
+          <select
+            aria-label="Janela temporal dos dados"
+            value={days}
+            onChange={(event) => onDaysChange(event.currentTarget.value)}
+          >
             <option value="all">Todo o histórico</option>
             <option value="7">Últimos 7 dias</option>
             <option value="14">Últimos 14 dias</option>
@@ -277,7 +293,8 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
 
             <div className={styles.rightColumnWrap}>
               <DrillDownPanel
-                key={`${selectedPatientSummary?.id}:${days}`}
+                key={`${selectedPatientId}:${days}:${valenceFilter}`}
+                patient={selectedPatientSummary}
                 geometry={geometry}
                 wheel={patientData?.wheel}
                 longitudinal={patientData?.longitudinal}
@@ -299,6 +316,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
         {activeNav === "timeline" && (
           <section className={styles.secondaryMain} aria-label="Linha do tempo e relatórios">
             <TimelineAndReportsView
+              key={`${selectedPatientId}:${days}`}
               patient={selectedPatientSummary}
               entries={patientData?.entries || []}
               reports={patientData?.reports || []}

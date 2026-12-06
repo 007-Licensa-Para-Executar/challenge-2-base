@@ -182,6 +182,24 @@ async function runE2E() {
     const patientId = perfilJson.profile.id;
     assert.ok(patientId, "patientId ausente em /api/auth/perfil");
 
+    const profileForm = new FormData();
+    profileForm.set("name", "Paciente E2E Atualizado");
+    profileForm.set("email", email);
+    profileForm.set("address", "Rua de validação, 123");
+    profileForm.set("age", "32");
+    profileForm.set("insurancePlan", "Plano E2E");
+    const updateProfileRes = await fetch(`${baseUrl1}/api/auth/perfil`, {
+      method: "PATCH",
+      headers: { cookie: sessionCookie },
+      body: profileForm,
+    });
+    assert.equal(updateProfileRes.status, 200, `Atualização do perfil falhou: ${await updateProfileRes.clone().text()}`);
+    const updatedProfile = (await updateProfileRes.json()).profile;
+    assert.equal(updatedProfile.name, "Paciente E2E Atualizado");
+    assert.equal(updatedProfile.address, "Rua de validação, 123");
+    assert.equal(updatedProfile.age, 32);
+    assert.equal(updatedProfile.insurancePlan, "Plano E2E");
+
     // 3. POST /api/diario curto (< 45s)
     const shortText = "Estou com sobrecarga de prazo no trabalho e muita ansiedade antes da reunião.";
     const shortStart = Date.now();
@@ -197,9 +215,9 @@ async function runE2E() {
     assert.equal(shortBody.ok, true);
     assert.ok(shortBody.entry.primary_emotion);
     assert.ok(shortBody.entry.sub_emotion_name);
-    assert.ok(shortBody.entry.theme_macro);
-    assert.equal(typeof shortBody.entry.polarity_score, "number");
-    assert.ok(shortBody.entry.agent1?.subtemas?.length >= 1);
+    for (const field of ["theme_macro", "theme_scores", "polarity_score", "agent1", "analysis_source"]) {
+      assert.equal(Object.hasOwn(shortBody.entry, field), false);
+    }
     console.log(`[E2E] POST /api/diario curto concluído em ${shortMs}ms`);
 
     // 4. POST /api/diario longo (>= 3.500 chars, < 45s)
@@ -222,10 +240,9 @@ async function runE2E() {
     assert.equal(longBody.ok, true);
     assert.ok(longBody.entry.primary_emotion);
     assert.ok(longBody.entry.sub_emotion_name);
-    assert.ok(longBody.entry.theme_macro);
-    assert.equal(typeof longBody.entry.theme_scores, "object");
-    assert.equal(typeof longBody.entry.polarity_score, "number");
-    assert.ok(longBody.entry.agent1?.subtemas?.length >= 1);
+    for (const field of ["theme_macro", "theme_scores", "polarity_score", "agent1", "analysis_source"]) {
+      assert.equal(Object.hasOwn(longBody.entry, field), false);
+    }
     console.log(`[E2E] POST /api/diario longo (${longText.length} chars) concluído em ${longMs}ms`);
 
     // 5. GET /api/diario e SSR /diario refletem os 2 relatos salvos.
@@ -237,8 +254,9 @@ async function runE2E() {
     assert.equal(getDiarioJson.relatos.length, 2);
     for (const r of getDiarioJson.relatos) {
       assert.equal(typeof r.is_risk_emotion, "boolean");
-      assert.equal(typeof r.agent1, "object");
-      assert.equal(typeof r.theme_scores, "object");
+      for (const field of ["theme_macro", "theme_scores", "polarity_score", "agent1", "analysis_source"]) {
+        assert.equal(Object.hasOwn(r, field), false);
+      }
     }
 
     const ssrDiarioRes = await fetch(`${baseUrl1}/diario`, {
@@ -263,6 +281,7 @@ async function runE2E() {
     const psicoDetail = await psicoDetailRes.json();
     assert.equal(psicoDetail.entries.length, 2);
     assert.ok(psicoDetail.wheel.total_subtemas_ativos >= 1);
+    assert.ok(psicoDetail.entries.every((entry) => entry.analysis_source?.startsWith("theme_mlp_primary_v1")));
 
     const firstMacro = psicoDetail.wheel.macrotemas.find((m) => m.subtemas?.length > 0);
     assert.ok(firstMacro, "Roda deve conter ao menos um macro-tema com subtemas");
@@ -365,6 +384,15 @@ async function runE2E() {
     assert.equal(persistedDiarioRes.status, 200, "Sessão e relatos devem sobreviver à reinicialização");
     const persistedDiario = await persistedDiarioRes.json();
     assert.equal(persistedDiario.relatos.length, 2);
+
+    const persistedProfileRes = await fetch(`${baseUrl2}/api/auth/perfil`, {
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(persistedProfileRes.status, 200);
+    const persistedProfile = (await persistedProfileRes.json()).profile;
+    assert.equal(persistedProfile.name, "Paciente E2E Atualizado");
+    assert.equal(persistedProfile.address, "Rua de validação, 123");
+    assert.equal(persistedProfile.insurancePlan, "Plano E2E");
 
     const persistedDetailRes = await fetch(`${baseUrl2}/api/psicologa/paciente/${patientId}`);
     assert.equal(persistedDetailRes.status, 200);

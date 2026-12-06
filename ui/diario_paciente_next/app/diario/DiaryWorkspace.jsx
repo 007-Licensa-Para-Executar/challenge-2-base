@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   BookOpen,
   ChevronDown,
@@ -17,24 +18,51 @@ import PatientSelfProfileEditor from "./PatientSelfProfileEditor";
 import {
   EMOTIONS_DIVERTIDAMENTE,
   getEmotionProfile,
-  getSubEmotionProfile,
 } from "../lib/emotionTaxonomy";
 import styles from "./diary.module.css";
 
-const EMOTION_SPRITES = {
-  alegria: 0,
-  tristeza: 1,
-  medo: 2,
-  raiva: 3,
-  nojinho: 4,
-  neutro: 5,
-  surpresa: 6,
-  gratidao: 7,
+const CALENDAR_CHARACTERS = {
+  alegria: { id: "alegria", label: "Alegria", image: "/emotion-characters/alegria.webp", color: "#F3B900", softColor: "#FFF6D8" },
+  tristeza: { id: "tristeza", label: "Tristeza", image: "/emotion-characters/tristeza.webp", color: "#4A9FE8", softColor: "#EAF5FF" },
+  raiva: { id: "raiva", label: "Raiva", image: "/emotion-characters/raiva.webp", color: "#E95420", softColor: "#FFF0E8" },
+  medo: { id: "medo", label: "Medo", image: "/emotion-characters/medo.webp", color: "#8971D1", softColor: "#F1EDFF" },
+  nojo: { id: "nojo", label: "Nojo", image: "/emotion-characters/nojo.webp", color: "#65A92E", softColor: "#F0F8E7" },
+  surpresa: { id: "surpresa", label: "Surpresa", image: "/emotion-characters/surpresa.webp", color: "#D94DC4", softColor: "#FFF0FB" },
+  confianca: { id: "confianca", label: "Confiança", image: "/emotion-characters/confianca.webp", color: "#438D62", softColor: "#EDF7F0" },
+  antecipacao: { id: "antecipacao", label: "Antecipação", image: "/emotion-characters/antecipacao.webp", color: "#E99B18", softColor: "#FFF5E1" },
+  neutro: { id: "neutro", label: "Neutro / Indeterminado", image: "/emotion-characters/neutro.webp", color: "#9B9080", softColor: "#F5F1EA" },
 };
 
-function emotionSprite(emotionId, subEmotionId) {
-  const index = EMOTION_SPRITES[subEmotionId] ?? EMOTION_SPRITES[emotionId] ?? EMOTION_SPRITES.neutro;
-  return { spriteColumn: index % 4, spriteRow: Math.floor(index / 4) };
+const CALENDAR_EMOTION_ALIASES = {
+  alegria: "alegria", joy: "alegria",
+  tristeza: "tristeza", sadness: "tristeza",
+  raiva: "raiva", anger: "raiva",
+  medo: "medo", fear: "medo",
+  nojo: "nojo", nojinho: "nojo", disgust: "nojo",
+  surpresa: "surpresa", surprise: "surpresa",
+  confianca: "confianca", trust: "confianca",
+  antecipacao: "antecipacao", anticipation: "antecipacao", curiosity: "antecipacao",
+  neutro: "neutro", neutral: "neutro", indeterminado: "neutro",
+};
+const CALENDAR_SUB_EMOTION_ALIASES = {
+  curiosidade: "antecipacao", curiosity: "antecipacao", expectativa: "antecipacao", preparacao: "antecipacao",
+  confianca: "confianca", trust: "confianca", equilibrio: "confianca", serenidade: "confianca",
+};
+
+function normalizeEmotion(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function getCalendarCharacter(primaryEmotion, subEmotion) {
+  const subKey = normalizeEmotion(subEmotion);
+  const key = CALENDAR_SUB_EMOTION_ALIASES[subKey]
+    || CALENDAR_EMOTION_ALIASES[normalizeEmotion(primaryEmotion)]
+    || "neutro";
+  return CALENDAR_CHARACTERS[key] || CALENDAR_CHARACTERS.neutro;
 }
 
 function dateKey(date) {
@@ -51,16 +79,17 @@ function groupDominantEmotions(entries, protectedDemo) {
     const date = new Date(Number(entry.created_at));
     if (!Number.isFinite(date.getTime())) return;
 
-    const profile = getEmotionProfile(entry.primary_emotion);
-    const sub = getSubEmotionProfile(profile.id, entry.sub_emotion_name);
-    const emotionKey = protectedDemo ? "relato" : sub?.id || profile.id;
+    const character = protectedDemo
+      ? null
+      : getCalendarCharacter(entry.primary_emotion, entry.sub_emotion_name);
+    const emotionKey = protectedDemo ? "relato" : character.id;
     const key = dateKey(date);
     const candidates = days.get(key) || new Map();
     const candidate = candidates.get(emotionKey) || {
-      label: protectedDemo ? "Dia com registro" : sub?.nome || profile.personagem,
-      ...emotionSprite(profile.id, sub?.id),
-      color: sub?.corHex || entry.color_hex || profile.corHex,
-      softColor: sub?.corSecundariaHex || entry.color_secondary_hex || profile.corSecundariaHex,
+      label: protectedDemo ? "Dia com registro" : character.label,
+      image: character?.image || null,
+      color: character?.color || "#789084",
+      softColor: character?.softColor || "#EDF3EF",
       count: 0,
       confidenceTotal: 0,
       latestAt: 0,
@@ -337,7 +366,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                       />
                     </button>
                   </h2>
-                  <p>{protectedDemo ? "Veja os dias em que você enviou relatos." : "Um símbolo mostra a emoção predominante de cada dia."}</p>
+                  <p>{protectedDemo ? "Veja os dias em que você enviou relatos." : "Um personagem mostra a emoção predominante de cada dia."}</p>
                 </div>
               </div>
               <div className={styles.calendarActions}>
@@ -394,14 +423,14 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                       title={emotion ? `${emotion.label} · ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}` : undefined}
                     >
                       <span className={styles.calendarDayNumber}>{date.getDate()}</span>
-                      {emotion && !protectedDemo && (
-                        <span
-                          className={styles.calendarDaySprite}
-                          style={{
-                            "--sprite-column": `${(emotion.spriteColumn / 3) * 100}%`,
-                            "--sprite-row": `${emotion.spriteRow * 100}%`,
-                          }}
-                          aria-hidden="true"
+                      {emotion?.image && !protectedDemo && (
+                        <Image
+                          src={emotion.image}
+                          alt=""
+                          width={384}
+                          height={384}
+                          sizes="30px"
+                          className={styles.calendarCharacter}
                         />
                       )}
                     </div>
@@ -413,7 +442,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                 {protectedDemo
                   ? "Os dias destacados têm relatos salvos."
                   : relatos.length
-                    ? "Os símbolos ajudam a perceber como suas emoções variam ao longo do tempo."
+                  ? "Os personagens ajudam a perceber como suas emoções variam ao longo do tempo."
                     : "Os símbolos dos seus relatos aparecerão aqui quando você salvar o primeiro."}
               </p>
             </div>

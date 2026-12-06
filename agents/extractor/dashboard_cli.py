@@ -839,17 +839,13 @@ def main() -> int:
     if cmd == "serve":
         return _serve()
 
-    raw_in = sys.stdin.read().strip()
-    if not raw_in:
-        payload: Any = {}
-    else:
-        try:
-            payload = json.loads(raw_in)
-        except json.JSONDecodeError:
-            if cmd == "emotion":
-                payload = {"text": raw_in}
-            else:
-                raise
+    raw_in = sys.stdin.read()
+    try:
+        payload = json.loads(raw_in) if raw_in.strip() else {}
+    except json.JSONDecodeError:
+        if cmd != "emotion":
+            raise
+        payload = {"text": raw_in}
 
     real_stdout = sys.stdout
     sys.stdout = sys.stderr

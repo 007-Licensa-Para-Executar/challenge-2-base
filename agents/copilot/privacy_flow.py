@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from uuid import UUID, uuid5
 
+from agents.telemetry import timed
 from privacy.client import PrivacyClient, PrivacyError
 
 from .contracts import DiaryRecord, Query
@@ -36,10 +37,16 @@ def opaque_record_id(record_id: str, patient_id: str) -> str:
 
 
 def protect_diary(record: DiaryRecord, client: PrivacyClient, directory: Path) -> DiaryRecord:
-    result = client.protect(
-        patient_id=map_patient(record.patient_id, directory), record_id=record.record_id,
-        text=record.original_text, title=record.source_title,
-    )
+    finish = timed("privacy")
+    try:
+        result = client.protect(
+            patient_id=map_patient(record.patient_id, directory), record_id=record.record_id,
+            text=record.original_text, title=record.source_title,
+        )
+    except Exception:
+        finish("error")
+        raise
+    finish()
     return DiaryRecord(
         record_id=record.record_id, patient_id=str(result.patient_id),
         recorded_at=record.recorded_at, input_type=record.input_type, source_title=result.title,
@@ -49,9 +56,15 @@ def protect_diary(record: DiaryRecord, client: PrivacyClient, directory: Path) -
 
 
 def protect_query(query: Query, client: PrivacyClient, directory: Path) -> Query:
-    result = client.protect(
-        patient_id=map_patient(query.patient_id, directory), text=query.question,
-    )
+    finish = timed("privacy")
+    try:
+        result = client.protect(
+            patient_id=map_patient(query.patient_id, directory), text=query.question,
+        )
+    except Exception:
+        finish("error")
+        raise
+    finish()
     return Query(
         patient_id=str(result.patient_id), question=result.text, treated=True,
         start_at=query.start_at, end_at=query.end_at,

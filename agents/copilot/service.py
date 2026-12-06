@@ -6,6 +6,8 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Literal
 
+from agents.telemetry import timed
+
 from .contracts import CopilotAnswer, DiaryRecord, Evidence, Query
 from .guardrails import contains_forbidden_clinical_claim
 
@@ -79,13 +81,16 @@ class CopilotService:
             )
         from .retriever import RetrievalError
 
+        finish = timed("retrieval")
         try:
             evidence = (
                 select_evidence(records, top_k) if select_evidence
                 else self.retriever.search(records, query.question, top_k=top_k)
             )
         except RetrievalError as error:
+            finish("error")
             return failure(error.code)
+        finish("ok" if evidence else "empty")
         if not evidence:
             return CopilotAnswer(
                 status="insufficient_evidence",
@@ -125,12 +130,14 @@ class CopilotService:
             return failure("generator_unavailable")
         from .model import GenerationError, OllamaGenerator
 
+        finish_generation = timed("generation")
         try:
             if select_evidence and isinstance(self.generator, OllamaGenerator):
                 draft = self.generator.generate(query, evidence, compact_references=True)
             else:
                 draft = self.generator.generate(query, evidence)
         except GenerationError as error:
+            finish_generation("timeout" if error.code == "generation_timeout" else "error")
             if error.code == "insufficient_evidence":
                 return CopilotAnswer(
                     status="insufficient_evidence",
@@ -139,6 +146,7 @@ class CopilotService:
                     **common,
                 )
             return failure(error.code)
+        finish_generation("ok")
         allowed = {ev.chunk_id: ev for ev in evidence}
         if not draft.statements:
             return CopilotAnswer(

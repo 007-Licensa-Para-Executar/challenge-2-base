@@ -183,6 +183,7 @@ class Query(Contract):
 class Evidence(Contract):
     chunk_id: str
     record_id: str
+    entry_id: UUID4 | None = None
     patient_id: str
     recorded_at: AwareDatetime
     source_title: str

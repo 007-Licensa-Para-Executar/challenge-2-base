@@ -43,6 +43,9 @@ As previsões são experimentais e podem errar. Veja o
 
 ## Quick start: abrir e usar
 
+Para abrir o painel web com os dois pacientes fictícios e seus 20 diários,
+use o [guia da demonstração de Ana e Bruno](docs/demo-ana-bruno.md).
+
 Abra os terminais na pasta `challenge-2-base`. É preciso ter **uv, Python 3.12 e Ollama**;
 se ainda não instalou, veja as instruções de instalação mais abaixo. Use somente relatos sintéticos.
 

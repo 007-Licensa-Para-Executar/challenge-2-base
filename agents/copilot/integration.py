@@ -61,7 +61,7 @@ def validate_analysis(record: DiaryRecord, analysis: StoredAnalysis) -> None:
 
 
 class IntegratedStore(ProtectedDiaryStore):
-    def presentation(self, patient_id: str) -> dict:
+    def presentation(self, patient_id: str, *, include_report_text: bool = False) -> dict:
         result = {"reports": [], "annotations": []}
         if not self.db_path.exists():
             return result
@@ -74,8 +74,18 @@ class IntegratedStore(ProtectedDiaryStore):
                 "SELECT kind, doc FROM demo_presentation WHERE patient_id = ? ORDER BY rowid DESC",
                 (patient_id,),
             ):
-                result[kind].append(json.loads(payload))
+                document = json.loads(payload)
+                if kind == "reports" and not include_report_text:
+                    document.pop("extractedText", None)
+                result[kind].append(document)
         return result
+
+    def report_texts(self, patient_id: str) -> list[dict]:
+        return [
+            report
+            for report in self.presentation(patient_id, include_report_text=True)["reports"]
+            if isinstance(report.get("extractedText"), str) and report["extractedText"].strip()
+        ]
 
     def edit_presentation(self, patient_id: str, action: str, payload: dict) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -102,6 +112,10 @@ class IntegratedStore(ProtectedDiaryStore):
                     "id": key, "fileName": name[:180], "fileSize": max(0, int(payload.get("fileSize", 0))),
                     "mimeType": str(payload.get("mimeType", ""))[:120],
                     "notes": str(payload.get("notes", ""))[:1000],
+                    "extractedText": (
+                        str(payload.get("extractedText", ""))[:500000]
+                        if Path(name).suffix.lower() == ".pdf" else ""
+                    ),
                     "uploadedAt": now.isoformat(), "status": "concluido", "progress": 100,
                 }
             elif action == "annotate_subtopic":

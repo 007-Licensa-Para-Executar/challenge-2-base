@@ -14,12 +14,20 @@ const SERVICE_ERRORS = {
   service_unavailable: "Ollama local indisponível. Você pode continuar usando Trechos citados.",
   model_unavailable: "O Qwen configurado está indisponível no Ollama local.",
   generation_timeout: "O Ollama não respondeu no tempo disponível.",
+  generation_service_error: "Não foi possível gerar a resposta técnica.",
+  invalid_response: "O modelo não retornou uma resposta utilizável.",
+  invalid_question: "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
   retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
 };
 
 const RESPONSE_MODES = [
   { id: "extractive", label: "Trechos citados", description: "Exibe trechos dos diários e relatórios." },
-  { id: "ollama", label: "Síntese com Qwen", description: "Resume e cita trechos dos diários e relatórios." },
+  { id: "ollama", label: "Apoio técnico com Qwen", description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
+];
+
+const TECHNICAL_SHORTCUTS = [
+  { label: "Abordagens psicológicas", prompt: "Quais são os princípios centrais da terapia cognitivo-comportamental?" },
+  { label: "Avaliação psicológica", prompt: "Qual é a diferença entre avaliação psicológica e testagem psicológica?" },
 ];
 
 const DEMO_SHORTCUTS = {
@@ -89,8 +97,10 @@ export default function CopilotPrompt({
 
   async function submit(text, { confirmed = false, evidence, generationMode = mode } = {}) {
     const prompt = text.trim();
-    if (!prompt || !patient?.id) return;
-    const requestEvidence = evidence ?? (selectedEvidence ? { selectedEvidence } : {});
+    if (!prompt || (generationMode !== "ollama" && !patient?.id)) return;
+    const requestEvidence = generationMode === "ollama"
+      ? {}
+      : evidence ?? (selectedEvidence ? { selectedEvidence } : {});
     setSelectedEvidence(null);
     requestRef.current?.abort();
     const request = new AbortController();
@@ -103,13 +113,17 @@ export default function CopilotPrompt({
     setError("");
     setLoading(true);
     try {
+      const requestBody = generationMode === "ollama"
+        ? { question: prompt, generationMode }
+        : {
+            patientId: patient.id, question: prompt, days, generationMode, confirmed,
+            ...requestEvidence,
+          };
       const response = await fetch("/api/psicologa/rag", {
         method: "POST",
         signal: request.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patientId: patient.id, question: prompt, days, generationMode, confirmed, ...requestEvidence,
-        }),
+        body: JSON.stringify(requestBody),
       });
       const data = await response.json();
       if (request.signal.aborted) return;
@@ -168,7 +182,20 @@ export default function CopilotPrompt({
     },
   }));
 
-  const commandPrefix = question.startsWith("/") && !/\s/.test(question);
+  function changeResponseMode(nextMode) {
+    if (nextMode === mode) return;
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setLoading(false);
+    setSelectedEvidence(null);
+    setResult(null);
+    setProposal(null);
+    setError("");
+    onModeChange(nextMode);
+  }
+
+  const canSubmit = mode === "ollama" || Boolean(patient);
+  const commandPrefix = mode !== "ollama" && question.startsWith("/") && !/\s/.test(question);
   const suggestions = commandPrefix
     ? tools.filter(({ command }) => command.startsWith(question.toLowerCase()))
     : [];
@@ -242,8 +269,10 @@ export default function CopilotPrompt({
                     <span>Analisados: {result.analyzed_records} de {result.eligible_records}</span>
                   )}
                   {result.generation_mode && <span>
-                    {result.generation_mode === "ollama"
-                      ? `Ollama · ${result.model || "Qwen"}`
+                    {result.support_type === "technical_psychology"
+                      ? `Apoio técnico · ${result.model || "Qwen"}`
+                      : result.generation_mode === "ollama"
+                        ? `Ollama · ${result.model || "Qwen"}`
                       : "Trechos citados"}
                   </span>}
                 </div>
@@ -251,7 +280,9 @@ export default function CopilotPrompt({
                   <p key={warning} className={styles.ragWarning} role="note">{warning}</p>
                 ))}
                 <div className={styles.ragAnswerBanner}>
-                  <strong>Resposta do copiloto</strong>
+                  <strong>{result.support_type === "technical_psychology"
+                    ? "Resposta de apoio técnico"
+                    : "Resposta do copiloto"}</strong>
                   <p>{result.generation_mode === "extractive" && result.evidence?.length
                     ? `${result.evidence.length} ${result.evidence.length === 1 ? "trecho encontrado" : "trechos encontrados"}.`
                     : SERVICE_ERRORS[result.error_code] || result.answer}</p>
@@ -267,7 +298,7 @@ export default function CopilotPrompt({
                     <a href={source.source_url} target="_blank" rel="noreferrer">{source.title}</a>
                   </article>
                 ))}
-                {result.evidence?.length > 0 && (
+                {mode !== "ollama" && result.evidence?.length > 0 && (
                   <div className={styles.ragEvidenceCards}>
                     {result.evidence.map((ev) => (
                       <article key={ev.chunk_id} className={styles.ragEvCard}>
@@ -295,6 +326,7 @@ export default function CopilotPrompt({
     { label: "Ver contagem por tema", prompt: "/temas" },
   ] : (days === "all" ? (LEGACY_SHORTCUTS[patient?.id] ?? [])
     .map((label) => ({ label, prompt: label })) : []);
+  const visibleShortcuts = mode === "ollama" ? TECHNICAL_SHORTCUTS : shortcuts;
 
   return (
     <section className={`${styles.secCard} ${styles.copilotDock}`} aria-label="Copiloto">
@@ -302,12 +334,17 @@ export default function CopilotPrompt({
         <section className={styles.secCard}>
           <div className={styles.secCardHead}>
             <div>
-              <span className={styles.provenanceTag}>COPILOTO RAG</span>
-              <h2>Consulta assistida sobre relatos de {patient?.name}</h2>
+              <span className={styles.provenanceTag}>
+                {mode === "ollama" ? "APOIO TÉCNICO" : "COPILOTO RAG"}
+              </span>
+              <h2>{mode === "ollama"
+                ? "Apoio técnico em psicologia"
+                : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
+              {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
             </div>
           </div>
           <div className={styles.ragQuickChips}>
-            {shortcuts.map(({ label, prompt }) => (
+            {visibleShortcuts.map(({ label, prompt }) => (
               <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
                 {label}
               </button>
@@ -318,9 +355,9 @@ export default function CopilotPrompt({
       ) : (
         <>
           {responses}
-          {!integrated && shortcuts.length > 0 && (
+          {!integrated && visibleShortcuts.length > 0 && (
             <div className={styles.ragQuickChips}>
-              {shortcuts.map(({ label, prompt }) => (
+              {visibleShortcuts.map(({ label, prompt }) => (
                 <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
                   {label}
                 </button>
@@ -330,8 +367,10 @@ export default function CopilotPrompt({
         </>
       )}
       <div className={styles.copilotControls}>
-        <strong>{patient ? `Copiloto · ${patient.name}` : "Selecione um paciente para usar o copiloto"}</strong>
-        {showPeriod && <label>
+        <strong>{mode === "ollama"
+          ? "Apoio técnico geral em psicologia"
+          : patient ? `Copiloto · ${patient.name}` : "Selecione um paciente para usar o copiloto"}</strong>
+        {showPeriod && mode !== "ollama" && <label>
           Período{" "}
           <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
             <option value="all">Todo o histórico</option>
@@ -346,7 +385,7 @@ export default function CopilotPrompt({
             {RESPONSE_MODES.map(({ id, label, description }) => (
               <label key={id} title={description} className={styles.copilotModeOption}>
                 <input type="radio" name={`generation-${responseId}`} value={id}
-                  checked={mode === id} onChange={() => onModeChange(id)} />
+                  checked={mode === id} onChange={() => changeResponseMode(id)} />
                 <span><span aria-hidden="true">✓</span>{label}</span>
               </label>
             ))}
@@ -373,7 +412,7 @@ export default function CopilotPrompt({
         <input
           ref={inputRef}
           role="combobox"
-          aria-label="Mensagem ao copiloto"
+          aria-label={mode === "ollama" ? "Dúvida técnica sobre psicologia" : "Mensagem ao copiloto"}
           aria-autocomplete="list"
           aria-expanded={slashMenu}
           aria-controls={slashMenu ? suggestionsId : undefined}
@@ -386,13 +425,15 @@ export default function CopilotPrompt({
             setActiveSuggestion(-1);
             setSuggestionsDismissed(false);
           }}
-          placeholder={integrated
-            ? "Escreva uma pergunta ou digite / para ver as ferramentas"
-            : "Pergunte sobre diários e relatórios pós-consulta…"}
-          disabled={!patient}
+          placeholder={mode === "ollama"
+            ? "Faça uma pergunta técnica geral sobre psicologia…"
+            : integrated
+              ? "Escreva uma pergunta ou digite / para ver as ferramentas"
+              : "Pergunte sobre diários e relatórios pós-consulta…"}
+          disabled={!canSubmit}
         />
         <button type="submit"
-          disabled={!patient || loading || !question.trim() || incompleteCommand}>
+          disabled={!canSubmit || loading || !question.trim() || incompleteCommand}>
           {loading ? "Consultando…" : "Enviar"}
         </button>
         {loading && (

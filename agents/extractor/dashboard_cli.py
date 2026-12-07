@@ -18,6 +18,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 import httpx
+import ollama
 
 from agents.copilot.contracts import DiaryRecord, Query, ThemePrediction
 from agents.copilot.model import OllamaGenerator
@@ -560,11 +561,112 @@ def _normalize_rag_question(question: str) -> str:
     return f"O que os registros dizem sobre {subject}?" if subject else question
 
 
+def _psychology_support_error(
+    code: str, answer: str, model: str | None = None,
+) -> dict[str, Any]:
+    result = {
+        "status": "error",
+        "error_code": code,
+        "answer": answer,
+        "generation_mode": "ollama",
+        "support_type": "technical_psychology",
+    }
+    if model:
+        result["model"] = model
+    return result
+
+
+def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
+    question = str(payload.get("question") or "").strip()
+    if not question or len(question) > 2000:
+        return _psychology_support_error(
+            "invalid_question",
+            "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
+        )
+
+    settings = Settings.from_env()
+    model = _detect_ollama_model(
+        settings.host,
+        os.getenv("OLLAMA_MODEL", settings.model),
+    )
+    if not model or "qwen" not in model.casefold():
+        return _psychology_support_error(
+            "model_unavailable", "Nenhum modelo Qwen está disponível no Ollama local."
+        )
+
+    system_prompt = (
+        "Você é um assistente de apoio técnico geral para psicólogas e psicólogos. "
+        "Responda em português brasileiro sobre conceitos, teorias, métodos de pesquisa, "
+        "avaliação psicológica, ética e práticas psicológicas em termos gerais. "
+        "Você não recebe prontuários, diários, relatórios ou anexos do sistema; use somente "
+        "a dúvida enviada e nunca afirme que consultou esses materiais. Não interprete "
+        "casos individuais, não formule "
+        "diagnósticos e não prescreva condutas para uma pessoa específica. Se a pergunta pedir "
+        "isso, explique brevemente esse limite e ofereça uma explicação geral do conceito. "
+        "Se a pergunta não for sobre psicologia, informe que este modo atende dúvidas técnicas "
+        "de psicologia. Diferencie evidência estabelecida de hipótese e não invente citações "
+        "ou referências bibliográficas; sinalize quando não puder confirmar uma referência. "
+        "Para regras éticas ou profissionais que possam mudar, recomende conferir a norma "
+        "vigente nos canais oficiais do conselho profissional."
+    )
+    try:
+        response = ollama.Client(
+            host=settings.host,
+            timeout=120,
+            trust_env=False,
+            follow_redirects=False,
+        ).chat(
+            model=model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": question},
+            ],
+            options={"temperature": 0.2, "num_ctx": 4096, "num_predict": 700},
+            think=False,
+            stream=False,
+        )
+    except httpx.TimeoutException:
+        return _psychology_support_error(
+            "generation_timeout", "O Ollama não respondeu no tempo disponível.", model,
+        )
+    except (httpx.ConnectError, ConnectionError, OSError):
+        return _psychology_support_error(
+            "service_unavailable", "O Ollama local está indisponível.", model,
+        )
+    except ollama.ResponseError as error:
+        code = "model_unavailable" if error.status_code == 404 else "generation_service_error"
+        return _psychology_support_error(code, "Não foi possível gerar a resposta técnica.", model)
+    except httpx.HTTPError:
+        return _psychology_support_error(
+            "generation_service_error", "Não foi possível gerar a resposta técnica.", model,
+        )
+
+    try:
+        answer = response["message"]["content"]
+    except (KeyError, TypeError):
+        answer = None
+    if not isinstance(answer, str) or not answer.strip():
+        return _psychology_support_error(
+            "invalid_response", "O modelo não retornou uma resposta utilizável.", model,
+        )
+    return {
+        "status": "ok",
+        "answer": answer.strip(),
+        "question": question,
+        "generation_mode": "ollama",
+        "support_type": "technical_psychology",
+        "model": model,
+        "evidence": [],
+    }
+
+
 def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
     raw_pid = str(payload.get("patient_id") or "PACIENTE")
     safe_pid = re.sub(r"[^A-Za-z0-9_-]", "_", raw_pid)[:80] or "PACIENTE"
     question = _normalize_rag_question(str(payload.get("question") or "").strip())
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
+    if mode == "ollama":
+        return _psychology_support({"question": question})
     raw_top_k = payload.get("top_k")
     top_k = max(1, min(5, int(4 if raw_top_k in (None, "") else raw_top_k)))
     entries = payload.get("entries") or []
@@ -605,10 +707,40 @@ def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
             generator = OllamaGenerator(model=model_name, host=settings.host, timeout=120)
 
         service = CopilotService(store=store, retriever=retriever, generator=generator)
+        all_records = store.list_records(Query(patient_id=safe_pid, question=question))
+        report_records = [
+            record for record in all_records
+            if record.source_title.casefold().startswith("relat")
+        ]
+        if report_records:
+            report_ids = {record.record_id for record in report_records}
+            diary_records = [record for record in all_records if record.record_id not in report_ids]
+
+            def select_source_diverse_evidence(eligible, limit):
+                if limit < 2 or not diary_records:
+                    return retriever.search(eligible, question, top_k=limit)
+                selected = []
+                for group in (diary_records, report_records):
+                    selected.extend(retriever.search(group, question, top_k=1))
+                ranked = retriever.search(eligible, question, top_k=20)
+                seen = {item.chunk_id for item in selected}
+                for item in ranked:
+                    if item.chunk_id not in seen:
+                        selected.append(item)
+                        seen.add(item.chunk_id)
+                    if len(selected) >= limit:
+                        break
+                return selected[:limit]
+
+            select_evidence = select_source_diverse_evidence
+        else:
+            select_evidence = None
+
         ans = service.answer(
             Query(patient_id=safe_pid, question=question),
             generation_mode=mode,
             top_k=top_k,
+            select_evidence=select_evidence,
         )
         return ans.model_dump(mode="json")
 
@@ -774,6 +906,8 @@ def _dispatch(command: str, payload: dict[str, Any]) -> dict[str, Any]:
         return _analyze_batch(payload)
     if command == "build-wheel":
         return _build_wheel(payload)
+    if command == "psychology-support":
+        return _psychology_support(payload)
     if command == "rag-query":
         return _rag_query(payload)
     if command == "extract-report":

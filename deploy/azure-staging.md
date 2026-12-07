@@ -64,3 +64,29 @@ arquivos locais e bancos devem sobreviver ao reinício da VM.
 
 A franquia estudantil tem prazo. Planeje a renovação ou migração antes
 do vencimento para manter o endereço disponível para além do primeiro ano.
+
+## Atualizar pelo GitHub
+
+Abra **Actions → Deploy Azure staging → Run workflow** e escolha `main`.
+`plan` prepara a imagem e, com `run_tests` ligado, executa os testes.
+`deploy` sempre roda a suíte antes de publicar a imagem por SHA e atualizar
+a VM. `smoke` consulta o serviço que já está implantado, sem rebuild.
+O ambiente `staging` usa OIDC e tem a branch `main` autorizada.
+O container publica o painel apenas no loopback da VM. O grupo de
+segurança e o túnel SSH são a fronteira de acesso ao staging. O volume
+`diario_staging_sqlite` mantém o banco do portal entre atualizações.
+
+O deploy verifica `/api/health` e `/psicologa` e tenta restaurar o
+container anterior se a troca falhar. O rollback de container preserva
+o volume. Migrações de banco exigem backup e teste de restauração.
+O fluxo protegido completo, com sua API de privacidade e cofre próprios,
+segue o roteiro de validação acima.
+
+## Orçamento do piloto
+
+O orçamento mensal de US$ 5 para `rg-diario-staging` envia avisos em
+US$ 3 e US$ 5. Em US$ 5 de custo contabilizado, um grupo de ações
+dispara uma Logic App que só pode desalocar `vm-diario-staging`.
+O deploy do GitHub pressupõe que a VM esteja ligada e não tem
+permissão para reiniciá-la. O Azure avalia custos com atraso. Discos
+e IP podem continuar gerando custo depois da desalocação.

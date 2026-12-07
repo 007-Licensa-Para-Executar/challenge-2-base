@@ -9,7 +9,7 @@ COPY --from=node_base /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg libgomp1 \
+    && apt-get install -y --no-install-recommends ffmpeg libgomp1 poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -38,6 +38,8 @@ RUN cd /app/ui/diario_paciente_next && npm run build && npm prune --omit=dev
 # Pipeline Python, taxonomia, privacidade e artefatos treinados
 COPY models /app/models
 COPY agents /app/agents
+COPY app /app/app
+COPY security /app/security
 COPY data/__init__.py data/taxonomy.py /app/data/
 COPY privacy /app/privacy
 COPY dist /app/dist
@@ -65,6 +67,6 @@ EXPOSE 3000
 WORKDIR /app/ui/diario_paciente_next
 
 HEALTHCHECK --interval=30s --timeout=30s --start-period=60s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health?warmup=1').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+    CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["sh", "-c", "exec npm run start -- -H \"${HOSTNAME:-0.0.0.0}\" -p \"${PORT:-3000}\""]

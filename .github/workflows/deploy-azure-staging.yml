@@ -1,0 +1,124 @@
+name: Deploy Azure staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Build only, smoke the current deployment, or deploy and smoke
+        type: choice
+        options: [plan, smoke, deploy]
+        default: plan
+        required: true
+      run_tests:
+        description: Run Python tests and terminal smoke tests
+        type: boolean
+        default: true
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-staging
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && inputs.action != 'smoke'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set image reference
+        id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.11.15"
+          enable-cache: true
+      - name: Prepare CPU model artifacts
+        run: |
+          uv sync --locked --python 3.12
+          uv run python -m models.train --embedder clinical --epochs 1 --batch-size 128 --init-strategy gaussian --dist-dir dist
+      - name: Python and terminal tests
+        if: inputs.run_tests || inputs.action == 'deploy'
+        run: |
+          uv run ruff check .
+          uv run pytest -q
+          uv run python -m tests.smoke_shell
+          uv run python -m tests.smoke_rag_shell
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: inputs.run_tests || inputs.action == 'deploy'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/diario_paciente_next/package-lock.json
+      - name: Frontend contract tests
+        if: inputs.run_tests || inputs.action == 'deploy'
+        working-directory: ui/diario_paciente_next
+        run: |
+          npm ci
+          node --experimental-strip-types --test 'tests/*.test.mjs'
+      - name: Build image
+        run: docker build --file deploy/Dockerfile --tag "${{ steps.meta.outputs.image }}" .
+      - name: Publish immutable image
+        if: inputs.action == 'deploy'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          set +x
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker logout ghcr.io
+
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.action == 'smoke'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: azure/login@a457da9ea143d694b1b0c7c0d358d0b7b1d01d5f # v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Smoke current staging service
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME }}
+          AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+        run: bash deploy/azure-staging-smoke.sh
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.action == 'deploy'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: azure/login@a457da9ea143d694b1b0c7c0d358d0b7b1d01d5f # v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy with automatic rollback
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME }}
+          AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: bash deploy/azure-staging-deploy.sh

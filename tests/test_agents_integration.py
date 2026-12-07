@@ -246,3 +246,13 @@ def test_patient_history_preserves_pending_audio_without_exposing_analysis(tmp_p
             "created_at": int(timestamp.timestamp() * 1000), "input_type": "audio",
         }],
     }
+
+
+def test_ollama_tunnel_stays_on_loopback(monkeypatch):
+    monkeypatch.delenv("COPILOT_OLLAMA_PORT", raising=False)
+    assert cli._ollama_host() == "http://127.0.0.1:11434"
+    monkeypatch.setenv("COPILOT_OLLAMA_PORT", "11435")
+    assert cli._ollama_host() == "http://127.0.0.1:11435"
+    monkeypatch.setenv("COPILOT_OLLAMA_PORT", "65536")
+    with pytest.raises(ValueError):
+        cli._ollama_host()

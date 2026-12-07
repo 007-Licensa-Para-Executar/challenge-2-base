@@ -118,6 +118,14 @@ def _search_question(text, tool):
     return text
 
 
+def _ollama_host() -> str:
+    # The SSH reverse tunnel terminates on the staging host's loopback.
+    port = int(os.environ.get("COPILOT_OLLAMA_PORT", "11434"))
+    if not 1 <= port <= 65535:
+        raise ValueError("COPILOT_OLLAMA_PORT inválida")
+    return f"http://127.0.0.1:{port}"
+
+
 def _route(user_text):
     if user_text.startswith("/"):
         command = user_text[1:].split(maxsplit=1)[0] if user_text[1:].strip() else ""
@@ -134,7 +142,7 @@ def _route(user_text):
     if re.match(_LOOKUP_START, normalized):
         return "diarios"
     try:
-        result = Client(host="http://127.0.0.1:11434", timeout=15, trust_env=False).chat(
+        result = Client(host=_ollama_host(), timeout=15, trust_env=False).chat(
             model=os.getenv("SHELL_ROUTER_MODEL", "qwen3:0.6b"),
             messages=[
                 {"role": "system", "content": (
@@ -183,7 +191,7 @@ def _analysis(record, store, modality):
         output = _extract_subtopics(
             record,
             Namespace(model=os.getenv("OLLAMA_MODEL", "qwen3:4b"),
-                      ollama_host="http://127.0.0.1:11434", timeout=120),
+                      ollama_host=_ollama_host(), timeout=120),
             modalidade=modality,
         )
         store.publish(record, output)
@@ -255,7 +263,7 @@ def _utility(tool, patient_id, directory):
     if tool in {"status", "modelos"}:
         try:
             names = [item["name"] for item in installed_models(
-                Settings(host="http://127.0.0.1:11434", timeout_seconds=3),
+                Settings(host=_ollama_host(), timeout_seconds=3),
             )]
             ollama_ok = True
         except (ValueError, TypeError, httpx.HTTPError):
@@ -485,7 +493,9 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         return {"status": "clarification", "answer": "Informe o que deseja buscar nos diários."}
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
     generator = (
-        OllamaGenerator(model=os.getenv("OLLAMA_MODEL", "qwen3:4b"), timeout=120)
+        OllamaGenerator(
+            model=os.getenv("OLLAMA_MODEL", "qwen3:4b"), host=_ollama_host(), timeout=120,
+        )
         if mode == "ollama" else None
     )
     if tool == "resumo":

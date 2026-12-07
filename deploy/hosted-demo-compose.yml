@@ -18,6 +18,8 @@ services:
       DIARY_HOSTED_ACCESS_USERS: ${DIARY_HOSTED_ACCESS_USERS:?Set access allowlist}
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?Set Access team domain}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:?Set Access application audience}
+      COPILOT_OLLAMA_PORT: "11435"
+      OLLAMA_HOST: http://127.0.0.1:11435
       COOKIE_SECURE: "true"
       REQUIRE_PSICOLOGA_AUTH: "true"
       HF_HUB_OFFLINE: "1"
@@ -33,7 +35,7 @@ services:
       retries: 3
 
   cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.11.2
     container_name: diario-hosted-demo-tunnel
     network_mode: host
     restart: unless-stopped

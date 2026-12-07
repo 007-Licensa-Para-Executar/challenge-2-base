@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { generateKeyPairSync, sign } from "node:crypto";
+import { GET as listPatients } from "../app/api/psicologa/pacientes/route.js";
+import { POST as askCopilot } from "../app/api/psicologa/rag/route.js";
+import { hostedPatient } from "../app/lib/integrationDemo.js";
 import { requirePsicologaAuth } from "../app/api/psicologa/_auth.js";
 import { checkHostedOrigin, getHostedAccess } from "../app/lib/hostedAccess.js";
 
@@ -27,8 +30,8 @@ test.before(() => {
   process.env.CF_ACCESS_TEAM_DOMAIN = "example.cloudflareaccess.com";
   process.env.CF_ACCESS_AUD = "test-aud";
   process.env.DIARY_HOSTED_ACCESS_USERS = JSON.stringify({
-    "psych@example.test": { role: "professional", patientIds: ["p-1"] },
-    "patient@example.test": { role: "patient", patientIds: ["p-1"] },
+    "psych@example.test": { role: "professional", patientIds: ["patient_ana"] },
+    "patient@example.test": { role: "patient", patientIds: ["patient_ana"] },
   });
   globalThis.fetch = async () => Response.json({ keys: [{ ...jwk, kid: "unit-key", alg: "RS256", use: "sig" }] });
 });
@@ -40,8 +43,8 @@ test.after(() => {
 test("verifies Access identity and enforces professional role and patient assignment", async () => {
   const identity = await getHostedAccess(request(token()));
   assert.equal(identity.email, "psych@example.test");
-  assert.equal(await requirePsicologaAuth(request(token()), { patientId: "p-1" }), null);
-  assert.equal((await requirePsicologaAuth(request(token()), { patientId: "p-2" })).status, 403);
+  assert.equal(await requirePsicologaAuth(request(token()), { patientId: "patient_ana" }), null);
+  assert.equal((await requirePsicologaAuth(request(token()), { patientId: "patient_bruno" })).status, 403);
   assert.equal((await requirePsicologaAuth(request(token("patient@example.test")))).status, 403);
 });
 
@@ -50,4 +53,19 @@ test("rejects absent or forged identity and validates same-origin requests", asy
   assert.equal((await getHostedAccess(request(`${token().slice(0, -2)}xx`))).status, 403);
   assert.equal(checkHostedOrigin(request(token())), null);
   assert.equal(checkHostedOrigin(request(token(), "https://evil.test" )).status, 403);
+});
+
+test("lists only assigned patients and rejects another patient's Copilot query", async () => {
+  const listResponse = await listPatients(request(token()));
+  assert.equal(listResponse.status, 200);
+  assert.deepEqual((await listResponse.json()).patients.map(({ id }) => id), ["patient_ana"]);
+  assert.equal((await hostedPatient(request(token("patient@example.test")))).id, "patient_ana");
+  assert.equal(await hostedPatient(request(token())), null);
+
+  const query = new Request("https://psych.software/api/psicologa/rag", {
+    method: "POST",
+    headers: { "cf-access-jwt-assertion": token(), "Content-Type": "application/json" },
+    body: JSON.stringify({ patientId: "patient_bruno", question: "Mostre os relatos." }),
+  });
+  assert.equal((await askCopilot(query)).status, 403);
 });

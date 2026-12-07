@@ -4,6 +4,23 @@ This is a separately opted-in, synthetic-data deployment. Existing staging
 continues to use `azure-staging-deploy.sh` and its own container and volume.
 Do not point this deployment at a staging or production database.
 
+## DNS and invitation
+
+1. Add `psych.software` to Cloudflare. Compare the imported DNS records with
+   Name.com. Preserve any existing mail and verification records before
+   replacing the authoritative nameservers at Name.com with the pair
+   assigned by Cloudflare.
+2. In Cloudflare Zero Trust, enable One-time PIN and create a self-hosted
+   Access application covering the whole `psych.software` hostname. Use
+   one exact-email Allow policy for the initial reviewer. Record the team
+   domain and application audience in the private VM config.
+3. Create the named tunnel. Route only `psych.software` to
+   `http://127.0.0.1:3001` and enable Protect with Access. Save its
+   connector token directly in the private VM config.
+4. Verify HTTPS and the sign-in challenge from a private browser window.
+   Test the invited identity and an unassigned patient before adding a
+   reviewer to both allowlists.
+
 ## Private VM configuration
 
 Use a VM with Docker Compose, Python 3.12, the project virtual environment,
@@ -100,11 +117,27 @@ docker compose --env-file /etc/diario-hosted-demo.env \
   -f deploy/hosted-demo-compose.yml ps
 ```
 
+For Qwen, use the reverse SSH tunnel in [the staging guide](azure-staging.md).
+The hosted runtime uses port 11435 for both the case pipeline and technical
+support. Verify the technical question mode and diary retrieval separately.
+The endpoint for technical questions does not accept diary evidence. Test
+that closing the tunnel still leaves cited passages available.
+
 Confirm port 3001 and 8001 are not listening on a public interface and that
 unauthenticated requests to the public hostname are denied by Access. Stop
 with `docker compose ... down`; keep the dedicated volume for restart. Back
 up SQLite databases with SQLite's `.backup` command and test restoration.
 Delete the dedicated volume and privacy directory only when retiring the demo.
+
+## Update from GitHub
+
+Run **Deploy Azure staging** manually from `main` with the test switch on.
+Confirm the staging smoke, then promote the same image digest on the VM
+by updating `DIARY_IMAGE` in the private config and running the startup
+script. Record the previous digest so it can be restored if the hosted
+smoke fails. The staging workflow only replaces the private staging
+container. Test hosted updates and rollback separately before automating
+promotion.
 
 ## Spend guard
 

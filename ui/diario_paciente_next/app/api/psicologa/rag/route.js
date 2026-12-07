@@ -16,8 +16,10 @@ const MAX_QUESTION_LENGTH = 2000;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function GET(request) {
-  if ((process.env.NODE_ENV === "production" && process.env.DIARY_HOSTED_DEMO !== "1") || process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
-      !localDemo(request)) {
+  const authError = await requirePsicologaAuth(request);
+  if (authError) return authError;
+  if ((process.env.DIARY_HOSTED_DEMO !== "1" &&
+      (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true")) || !localDemo(request)) {
     return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers: NO_STORE_HEADERS });
   }
   try {
@@ -79,7 +81,7 @@ function reportTimestamp(value) {
 }
 
 export async function POST(request) {
-  const authError = await requirePsicologaAuth(request, { patientId: typeof requestPatientId === "string" ? requestPatientId : undefined });
+  const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
 
   let requestPatientId = "";

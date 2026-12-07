@@ -9,8 +9,8 @@ const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request) {
   if (
-    (process.env.NODE_ENV === "production" && process.env.DIARY_HOSTED_DEMO !== "1") ||
-    process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
+    (process.env.DIARY_HOSTED_DEMO !== "1" &&
+      (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true")) ||
     !localDemo(request)
   ) {
     return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers });

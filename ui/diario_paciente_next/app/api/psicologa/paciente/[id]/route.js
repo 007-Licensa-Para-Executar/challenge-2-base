@@ -250,6 +250,35 @@ function demoDashboard(result, patient, days, valence) {
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
+async function extractPdfText(file, fileName) {
+  if (!file || !/\.pdf$/i.test(fileName)) return { extractedText: "", indexingWarning: "" };
+  let extraction = null;
+  let indexingWarning = "";
+  try {
+    const fileBytes = Buffer.from(await file.arrayBuffer());
+    extraction = await runDashboardCli(
+      "extract-report",
+      { content_base64: fileBytes.toString("base64") },
+      90000,
+    );
+  } catch {
+    indexingWarning = "PDF anexado, mas o texto não pôde ser indexado agora. Tente enviar novamente.";
+  }
+  const extractionErrors = {
+    invalid_pdf: "PDF anexado, mas não foi possível extrair o texto. Confira se o arquivo abre corretamente.",
+    unsupported_pdf: "PDF anexado, mas protegido por senha ou com mais de 300 páginas, não foi indexado.",
+    no_text: "PDF anexado, mas sem texto selecionável; PDFs digitalizados precisam de OCR para entrar na busca.",
+    report_too_large: "PDF anexado, mas o texto excede o limite de indexação de 500 mil caracteres.",
+    file_too_large: "PDF anexado, mas excede o limite de 50 MB para indexação.",
+  };
+  if (extraction?.error) {
+    indexingWarning = extractionErrors[extraction.error] || "Não foi possível extrair o texto deste PDF.";
+  }
+  const extractedText = typeof extraction?.text === "string" ? extraction.text.trim().slice(0, 500000) : "";
+  if (!extractedText && !indexingWarning) indexingWarning = extractionErrors.no_text;
+  return { extractedText, indexingWarning };
+}
+
 export async function GET(request, context) {
   const authError = requirePsicologaAuth(request);
   if (authError) return authError;
@@ -337,8 +366,32 @@ export async function POST(request, context) {
       }
       const integrationBody = { ...body };
       delete integrationBody.file;
+      let indexingWarning = "";
+      if (action === "add_report") {
+        if (isMultipart && !uploadedFile) {
+          return Response.json({ message: "Selecione um arquivo para enviar." }, { status: 400, headers: NO_STORE_HEADERS });
+        }
+        if (typeof body.fileName !== "string" || !body.fileName.trim()) {
+          return Response.json({ message: "Nome do relatório é obrigatório." }, { status: 400, headers: NO_STORE_HEADERS });
+        }
+        const fileSize = uploadedFile?.size ?? body.fileSize ?? 0;
+        if (typeof fileSize !== "number" || !Number.isFinite(fileSize) || fileSize < 0) {
+          return Response.json({ message: "fileSize deve ser um número não negativo." }, { status: 400, headers: NO_STORE_HEADERS });
+        }
+        if (fileSize > MAX_REPORT_UPLOAD_BYTES) {
+          return Response.json({ message: "O arquivo deve ter no máximo 50 MB." }, { status: 413, headers: NO_STORE_HEADERS });
+        }
+        const fileName = (uploadedFile?.name || body.fileName).trim();
+        const { extractedText, indexingWarning: warning } = await extractPdfText(uploadedFile, fileName);
+        integrationBody.fileName = fileName.slice(0, 180);
+        integrationBody.fileSize = Math.trunc(fileSize);
+        integrationBody.mimeType = uploadedFile?.type || body.mimeType || "";
+        integrationBody.extractedText = extractedText;
+        indexingWarning = warning;
+      }
       const { days = "all", valence = "all" } = integrationBody;
       const result = await runIntegration("presentation", { ...integrationBody, patient: id, days, valence });
+      if (indexingWarning) result.warning = indexingWarning;
       return demoDashboard(result, patient, days, valence);
     }
 
@@ -445,33 +498,7 @@ export async function POST(request, context) {
 
       const fileName = (uploadedFile?.name || body.fileName).trim();
       const mimeType = uploadedFile?.type || body.mimeType || "";
-      let extractedText = "";
-      let indexingWarning = "";
-      if (uploadedFile && /\.pdf$/i.test(fileName)) {
-        let extraction = null;
-        try {
-          const fileBytes = Buffer.from(await uploadedFile.arrayBuffer());
-          extraction = await runDashboardCli(
-            "extract-report",
-            { content_base64: fileBytes.toString("base64") },
-            90000,
-          );
-        } catch {
-          indexingWarning = "PDF anexado, mas o texto não pôde ser indexado agora. Tente enviar novamente.";
-        }
-        const extractionErrors = {
-          invalid_pdf: "PDF anexado, mas não foi possível extrair o texto. Confira se o arquivo abre corretamente.",
-          unsupported_pdf: "PDF anexado, mas protegido por senha ou com mais de 300 páginas, não foi indexado.",
-          no_text: "PDF anexado, mas sem texto selecionável; PDFs digitalizados precisam de OCR para entrar na busca.",
-          report_too_large: "PDF anexado, mas o texto excede o limite de indexação de 500 mil caracteres.",
-          file_too_large: "PDF anexado, mas excede o limite de 50 MB para indexação.",
-        };
-        if (extraction?.error) {
-          indexingWarning = extractionErrors[extraction.error] || "Não foi possível extrair o texto deste PDF.";
-        }
-        extractedText = typeof extraction?.text === "string" ? extraction.text.trim() : "";
-        if (!extractedText && !indexingWarning) indexingWarning = extractionErrors.no_text;
-      }
+      const { extractedText, indexingWarning } = await extractPdfText(uploadedFile, fileName);
       const report = salvarRelatorioPaciente({
         patientId: id,
         fileName: fileName.slice(0, 180),

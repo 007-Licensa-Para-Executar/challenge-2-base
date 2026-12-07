@@ -83,6 +83,7 @@ export async function POST(request) {
   if (authError) return authError;
 
   let requestPatientId = "";
+  let requestGenerationMode = "extractive";
   try {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -95,11 +96,17 @@ export async function POST(request) {
     const days = body.days || "all";
     const requestedGenerationMode = body.generationMode || "extractive";
     const generationMode = requestedGenerationMode === "ollama" ? "ollama" : "extractive";
+    requestGenerationMode = generationMode;
     const selectedEvidence = body.selectedEvidence;
 
-    if (!patientId || !question) {
+    if (!["extractive", "ollama"].includes(requestedGenerationMode)) {
+      return Response.json({ message: "Modo de resposta inválido." }, { status: 400, headers: noStore });
+    }
+    if ((!patientId && generationMode !== "ollama") || !question) {
       return Response.json(
-        { message: "Informe paciente e pergunta para consultar o Copiloto RAG." },
+        { message: generationMode === "ollama"
+          ? "Informe uma dúvida técnica de psicologia."
+          : "Informe paciente e pergunta para consultar o Copiloto RAG." },
         { status: 400, headers: noStore },
       );
     }
@@ -108,6 +115,21 @@ export async function POST(request) {
         { message: `A pergunta deve ter no máximo ${MAX_QUESTION_LENGTH} caracteres.` },
         { status: 400, headers: noStore },
       );
+    }
+
+    if (generationMode === "ollama") {
+      if (selectedEvidence !== undefined) {
+        return Response.json(
+          { message: "O apoio técnico do Qwen não recebe trechos de pacientes." },
+          { status: 400, headers: noStore },
+        );
+      }
+      const result = await runDashboardCli(
+        "psychology-support",
+        { question },
+        150000,
+      );
+      return Response.json(result, { headers: noStore });
     }
 
     if (patientId === DEMO_PATIENT_ID) {
@@ -206,7 +228,7 @@ export async function POST(request) {
           created_at: report.uploadedAt,
           input_type: "relatório pós-consulta",
           macro_tema: null,
-          source_title: `Relatório pós-consulta: ${report.fileName}`,
+          source_title: `Relatório pós-consulta: ${report.fileName}`.slice(0, 200),
         })),
       );
     const entries = [
@@ -258,6 +280,12 @@ export async function POST(request) {
       : [];
     return Response.json({ ...result, warnings }, { headers: noStore });
   } catch (error) {
+    if (requestGenerationMode === "ollama") {
+      return Response.json(
+        { message: "O apoio técnico com Qwen está indisponível." },
+        { status: 503, headers: noStore },
+      );
+    }
     if (requestPatientId === DEMO_PATIENT_ID) {
       console.error("Falha na consulta protegida:", error);
       return Response.json(

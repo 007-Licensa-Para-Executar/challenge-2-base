@@ -16,7 +16,7 @@ from ollama import Client, ResponseError
 from pydantic import BaseModel, ConfigDict
 
 from agents.extractor.config import Settings
-from agents.extractor.dashboard_cli import _build_wheel
+from agents.extractor.dashboard_cli import _build_wheel, _psychology_support, _rag_query
 from app.router import installed_models
 from privacy.client import PrivacyClient, PrivacyError
 from privacy.contracts import DEFAULT_URL, DEMO_DIR
@@ -204,6 +204,22 @@ def _input_type(record, saved):
     if record.input_type is not None:
         return record.input_type
     return "audio" if saved and saved.output.modalidade == "audio" else "text"
+
+
+def _split_report_text(text, max_length=19500):
+    chunks = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_length, len(text))
+        if end < len(text):
+            boundary = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
+            if boundary > start + max_length // 2:
+                end = boundary + 1
+        chunk = text[start:end].strip()
+        if chunk:
+            chunks.append(chunk)
+        start = end
+    return chunks
 
 
 def _dashboard(store, query, alias, valence="all"):
@@ -492,6 +508,53 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
     if not question:
         return {"status": "clarification", "answer": "Informe o que deseja buscar nos diários."}
     mode = "ollama" if payload.get("generation_mode") == "ollama" else "extractive"
+    if mode == "ollama":
+        return _psychology_support({"question": question})
+    if tool == "diarios":
+        report_entries = []
+        for report in store.report_texts(patient_id):
+            try:
+                uploaded_at = datetime.fromisoformat(
+                    str(report.get("uploadedAt", ""))
+                )
+            except ValueError:
+                continue
+            if query.start_at and uploaded_at < query.start_at:
+                continue
+            if query.end_at and uploaded_at > query.end_at:
+                continue
+            source_title = (
+                f"Relat\u00f3rio p\u00f3s-consulta: {report.get('fileName', 'PDF')}"
+            )[:200]
+            report_entries.extend(
+                {
+                    "id": f"{report['id']}-{index + 1}",
+                    "text": chunk,
+                    "created_at": uploaded_at.isoformat(),
+                    "input_type": "relatorio pos-consulta",
+                    "source_title": source_title,
+                }
+                for index, chunk in enumerate(_split_report_text(report["extractedText"]))
+            )
+        if report_entries:
+            entries = [
+                {
+                    "id": record.record_id,
+                    "text": record.analysis_text,
+                    "created_at": record.recorded_at.isoformat(),
+                    "input_type": _input_type(record, saved),
+                }
+                for record, saved in records
+            ]
+            result = _rag_query({
+                "patient_id": patient_id,
+                "question": question,
+                "generation_mode": mode,
+                "top_k": 4,
+                "entries": [*entries, *report_entries],
+            })
+            result["theme_counts"] = _theme_counts(records)
+            return result
     generator = (
         OllamaGenerator(
             model=os.getenv("OLLAMA_MODEL", "qwen3:4b"), host=_ollama_host(), timeout=120,

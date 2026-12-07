@@ -41,6 +41,9 @@ COPY agents /app/agents
 COPY app /app/app
 COPY security /app/security
 COPY data/__init__.py data/taxonomy.py /app/data/
+COPY knowledge_base/patient_demo/diaries.jsonl /app/knowledge_base/patient_demo/
+COPY knowledge_base/literature /app/knowledge_base/literature
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny', revision='d90ca5fe260221311c53c58e660288d3deb8d356', local_dir='/app/data/models/faster-whisper-tiny', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'vocabulary.*'])"
 COPY privacy /app/privacy
 COPY dist /app/dist
 

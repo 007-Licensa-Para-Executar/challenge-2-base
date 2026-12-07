@@ -95,9 +95,15 @@ done
 Seed the protected analytics database from the repository root on the host:
 
 ```sh
-uv run --no-sync python -m agents.copilot seed --privacy --synthetic \
+uv run --no-sync python -m agents.copilot seed --privacy --synthetic --classify \
   --privacy-dir /srv/diario-hosted-demo/privacy
 ```
+
+Initialize the literature index in the hosted directory. Use the approved
+article ingestion procedure in [the literature guide](../docs/rag-literatura-cientifica.md)
+with `/srv/diario-hosted-demo/privacy/literature.sqlite3` as its destination.
+The Docker image includes the demo diary fixtures, literature sources and the
+small offline Whisper model for Portuguese audio.
 
 The app mounts the directory at `/app/data/privacy`, where the integrated
 CLI expects its database and token files. The service uses its own `vault.sqlite3`, so neither auth nor identity data

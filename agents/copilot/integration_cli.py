@@ -177,7 +177,10 @@ def _query(patient_id, payload):
 
 
 def _classify(record):
-    artifacts = Path(__file__).resolve().parents[2] / "dist/rag-demo"
+    artifacts = Path(__file__).resolve().parents[2] / "dist"
+    demo_artifacts = artifacts / "rag-demo"
+    if all((demo_artifacts / name).is_file() for name in ("best_theme_mlp.pt", "theme_embedder.joblib")):
+        artifacts = demo_artifacts
     return classify_record(
         record, model_path=artifacts / "best_theme_mlp.pt",
         vectorizer_path=artifacts / "theme_embedder.joblib",

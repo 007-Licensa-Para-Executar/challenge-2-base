@@ -20,6 +20,8 @@ services:
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:?Set Access application audience}
       COPILOT_OLLAMA_PORT: "11435"
       OLLAMA_HOST: http://127.0.0.1:11435
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
       COOKIE_SECURE: "true"
       REQUIRE_PSICOLOGA_AUTH: "true"
       HF_HUB_OFFLINE: "1"

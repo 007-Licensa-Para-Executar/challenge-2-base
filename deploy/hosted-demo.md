@@ -69,18 +69,17 @@ encrypted vault at `/srv/diario-hosted-demo/vault`. The mounted app data at
 synthetic aliases and the analytical SQLite database. The vault key and
 identity credential stay outside the app mount.
 
-Seed the protected analytics database from the repository root on the host:
+Seed the protected analytics and literature databases with the application
+image available in Docker:
 
 ```sh
-uv run --no-sync python -m agents.copilot seed --privacy --synthetic --classify \
-  --privacy-dir /srv/diario-hosted-demo/privacy
+sudo bash deploy/hosted-demo-seed.sh 'ghcr.io/ORG/IMAGE@sha256:IMMUTABLE_DIGEST'
 ```
 
-Initialize the literature index in the hosted directory. Use the approved
-article ingestion procedure in [the literature guide](../docs/rag-literatura-cientifica.md)
-with `/srv/diario-hosted-demo/privacy/literature.sqlite3` as its destination.
-The Docker image includes the demo diary fixtures, literature sources and the
-small offline Whisper model for Portuguese audio.
+The seed classifies the synthetic diaries and ingests the two approved
+articles after checking the PDF and extracted text hashes. The full license
+and indexing procedure is in the [literature guide](../docs/rag-literatura-cientifica.md).
+The image includes the small offline Whisper model for Portuguese audio.
 
 The app mounts the directory at `/app/data/privacy`, where the integrated
 CLI expects its database and token files. The service uses its own `vault.sqlite3`, so neither auth nor identity data

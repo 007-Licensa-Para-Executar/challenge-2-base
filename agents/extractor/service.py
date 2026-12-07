@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -61,6 +63,12 @@ class Agent1Service:
         confidence: float,
         modalidade: str = "texto",
         audio_segments: list[dict[str, Any]] | None = None,
+        *,
+        entry_id: UUID | None = None,
+        source_entry_id: str | None = None,
+        source_version: str | None = None,
+        created_at: datetime | None = None,
+        representation_id: str | None = None,
     ) -> Agent1Output:
         """Decompõe o relato do paciente em subtemas e evidências literais exatas.
 
@@ -77,6 +85,10 @@ class Agent1Service:
         """
         if not isinstance(text, str) or not text.strip():
             raise ValueError("Texto do relato não pode ser vazio.")
+        if created_at is not None and (
+            created_at.tzinfo is None or created_at.utcoffset() is None
+        ):
+            raise ValueError("created_at precisa incluir fuso horário.")
 
         user_prompt = build_user_prompt(
             texto_relato=text,
@@ -92,9 +104,11 @@ class Agent1Service:
                 {"role": "user", "content": user_prompt},
             ],
             "format": Agent1LLMExtraction.model_json_schema(),
-            "options": {"temperature": 0.0, "seed": 42},
+            "options": {"temperature": 0.0, "seed": 42, "num_ctx": 4096, "num_predict": 768},
             "stream": False,
         }
+        if self.model_name.partition(":")[0].lower() == "qwen3":
+            payload["think"] = False
 
         response = self.client.post(f"{self.ollama_url}/api/chat", json=payload)
         response.raise_for_status()
@@ -111,6 +125,16 @@ class Agent1Service:
         data["modalidade"] = modalidade
         data["macro_tema_validado"] = macro_tema
         data["confianca_macro_tema"] = float(confidence)
+        if entry_id is not None:
+            data["entry_id"] = entry_id
+        if source_entry_id is not None:
+            data["source_entry_id"] = source_entry_id
+        if source_version is not None:
+            data["source_version"] = source_version
+        if created_at is not None:
+            data["created_at"] = created_at
+        if representation_id is not None:
+            data["representation_id"] = representation_id
 
         # Validação cruzada determinística de polaridade léxica (VADER PT)
         try:
@@ -217,27 +241,11 @@ class Agent1Service:
                     ev.start_char = idx
                     ev.end_char = idx + len(quote)
                 else:
-                    # 3. Limpeza de aspas externas ou espaços
-                    cleaned = quote.strip().strip('"\'')
-                    if cleaned and cleaned in full_text:
-                        idx = full_text.find(cleaned)
-                        ev.quote_text = cleaned
-                        ev.start_char = idx
-                        ev.end_char = idx + len(cleaned)
-                    else:
-                        # 4. Busca insensível a maiúsculas/minúsculas
-                        idx = full_text.lower().find(quote.lower().strip())
-                        if idx != -1:
-                            matched = full_text[idx : idx + len(quote.strip())]
-                            ev.quote_text = matched
-                            ev.start_char = idx
-                            ev.end_char = idx + len(matched)
-                        else:
-                            raise ValueError(
-                                f"Citação literal '{quote}' não foi localizada no texto primário."
-                            )
+                    raise ValueError(
+                        "Citação literal não foi localizada exatamente no texto primário."
+                    )
 
-                # 5. Mapeamento de carimbos de áudio com base nos segmentos disponíveis
+                # 3. Mapeamento de carimbos de áudio com base nos segmentos disponíveis
                 if audio_segments and (ev.audio_start_sec is None or ev.audio_end_sec is None):
                     self._align_audio_timestamps(ev, audio_segments)
 

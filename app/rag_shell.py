@@ -11,10 +11,17 @@ class RagMenu:
     def rag(self, proposal, *, natural=False):
         action = self.choose("RAG de pesquisa", [
             "treinar", "preparar", "registrar", "listar", "perguntar", "avaliar", "voltar",
+            *(["chat"] if self.privacy_mode else []),
         ], "voltar")
         if action == "voltar":
             return
+        if action == "chat":
+            self.integrated_chat()
+            return
         db = getattr(self, "rag_db", ROOT / "data" / "copilot_demo.sqlite3")
+        protected = self.privacy_mode
+        if protected:
+            db = getattr(self, "rag_db", ROOT / "data" / "privacy" / "analytics.sqlite3")
         artifacts = ROOT / "dist" / "rag-demo"
         if action == "treinar":
             if not self.propose(proposal, {
@@ -60,6 +67,8 @@ class RagMenu:
                 db = ROOT / "data" / (
                     "copilot-demo-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f") + ".sqlite3"
                 )
+                if protected:
+                    db = ROOT / "data" / "privacy" / db.name
                 args = ["seed", "--synthetic", "--db", str(db), *classification]
                 details = {"acao": action, "banco_novo": str(db), "classificar": classify,
                            "conteudo": "20 diários fictícios: patient_ana e patient_bruno"}
@@ -72,9 +81,18 @@ class RagMenu:
                 args = ["ingest", "--synthetic", "--patient-id", record.patient_id,
                         "--at", record.recorded_at.isoformat(), "--db", str(db), *classification]
                 details = {"acao": action, "banco": str(db), "classificar": classify,
-                           "paciente": patient, "data": at, "texto_literal": text}
+                           "paciente": patient, "data": at,
+                           "texto_literal": f"{len(text)} caracteres" if protected else text}
+                if protected and classify == "sim":
+                    subtopics = self.confirm("Executar Agente 1 para extrair subtemas?")
+                    details["extrair_subtemas"] = subtopics
+                    if subtopics:
+                        args += ["--subtopics", "--model", self.settings.model,
+                                 "--ollama-host", self.settings.host, "--timeout", "90"]
             if not self.propose(proposal, details):
                 return
+            if protected:
+                args.append("--privacy")
             result = self.process("agents.copilot", args, text=text)
             # Mesmo quando a classificação falha, o CLI pode conservar o original.
             if db.is_file():
@@ -86,7 +104,13 @@ class RagMenu:
         end = self.ask("Até (ISO com fuso; Enter = sem limite): ") or None
         question = self.ask("Pergunta (texto literal): ") if action == "perguntar" else "listar"
         query = Query(patient_id=patient, question=question, start_at=start, end_at=end)
-        args = ["ask", question] if action == "perguntar" else ["list"]
+        args = ["list"]
+        input_text = None
+        if action == "perguntar":
+            args = ["ask", "--question-stdin"] if protected else ["ask", question]
+            input_text = question if protected else None
+        if protected:
+            args.append("--privacy")
         args += ["--patient-id", query.patient_id, "--db", str(db)]
         if start:
             args += ["--from", start]
@@ -103,7 +127,25 @@ class RagMenu:
             "pergunta": question, "banco": str(db),
         }):
             return
-        self.rag_result(self.process("agents.copilot", args))
+        self.rag_result(self.process("agents.copilot", args, text=input_text) if protected
+                        else self.process("agents.copilot", args))
+
+    def integrated_chat(self):
+        patient = self.choose("Paciente fictício", ["patient_ana", "patient_bruno"])
+        days = self.choose("Período em dias", ["all", "7", "14", "30"], "all")
+        question = self.ask("Chat (/diarios, /temas, /resumo, /literatura, /reprocessar): ")
+        payload = {"patient": patient, "days": days, "question": question}
+        result = self.process("agents.copilot.integration_cli", ["chat"], text=json.dumps(payload))
+        try:
+            proposal = json.loads(result.stdout)
+        except ValueError:
+            self.rag_result(result)
+            return
+        if proposal.get("status") == "confirmation" and self.confirm(proposal["answer"]):
+            payload.update(question=f"/reprocessar {proposal['record_id']}", confirmed=True)
+            result = self.process("agents.copilot.integration_cli", ["chat"],
+                                  text=json.dumps(payload))
+        self.rag_result(result)
 
     def rag_result(self, result):
         if result.stderr:
@@ -116,8 +158,10 @@ class RagMenu:
             return
         if isinstance(payload, dict) and "answer" in payload:
             self.say(f"Estado: {payload['status']}\n{payload['answer']}")
-            self.say(f"Registros no período: {payload['eligible_records']}; "
-                     f"temas previstos: {payload['theme_counts']}")
+            self.say(f"Registros no período: {payload.get('eligible_records', '—')}; "
+                     f"temas previstos: {payload.get('theme_counts', {})}")
+            for source in payload.get("sources", []):
+                self.say(f"{source['title']} | {source['source_url']}\n{source['quote_text']}")
             for evidence in payload.get("evidence", []):
                 self.say(f"[{evidence['chunk_id']}] {evidence['patient_id']} | "
                          f"{evidence['recorded_at']} | {evidence['source_title']}\n"

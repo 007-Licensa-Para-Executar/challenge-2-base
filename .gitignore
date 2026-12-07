@@ -37,6 +37,7 @@ __pycache__/
 # Build, empacotamento e cobertura gerados.
 build/
 dist/
+compartilha/pacote/
 wheels/
 *.egg-info/
 *.egg
@@ -79,6 +80,7 @@ htmlcov/
 !/data/synthetic_generator.py
 !/data/split.py
 !/data/fetch_real_dataset.py
+!/data/fetch_goemotions.py
 !/data/real_diaries.json
 !/data/synthetic/
 /data/synthetic/*
@@ -118,3 +120,6 @@ Thumbs.db
 Desktop.ini
 
 # Manter versionados: uv.lock, .env.example, código, testes, docs e skills do projeto.
+
+# PDFs locais com restrição de reprodução não devem ser versionados.
+/knowledge_base/tcc/Modelo_Cognitivo_do_Transtorno_de_Estresse_PsTraumtico.pdf

@@ -2,6 +2,12 @@
 
 Para estudar e experimentar com a rede, os prompts e o RAG do projeto, siga a
 [trilha prática de IA e subagentes do Codex](docs/trilha-pratica-ia.md).
+O [contrato da demonstração integrada](docs/contrato-integracao-agentes.md) descreve o fluxo executável de diário, roda e chat, com os passos para rodá-lo localmente.
+
+Para demonstrar a API HTTP interna antes da classificação e da consulta, siga o
+[guia do modo protegido](docs/api-local-pseudonimizacao.md). Para rodar o diário, a roda e o Copiloto no mesmo fluxo,
+veja o [guia de integração](docs/contrato-integracao-agentes.md#demonstração-local) e o
+[roteiro de demonstração](docs/roteiro-teste-copiloto.txt).
 
 ## Demonstração de pesquisa: rede + RAG no shell
 
@@ -38,6 +44,9 @@ As previsões são experimentais e podem errar. Veja o
 > Consulte [README_MVP.md](README_MVP.md) para instalação, treinamento, inferência e limitações.
 
 ## Quick start: abrir e usar
+
+Para abrir o painel web com os dois pacientes fictícios e seus 20 diários,
+use o [guia da demonstração de Ana e Bruno](docs/demo-ana-bruno.md).
 
 Abra os terminais na pasta `challenge-2-base`. É preciso ter **uv, Python 3.12 e Ollama**;
 se ainda não instalou, veja as instruções de instalação mais abaixo. Use somente relatos sintéticos.

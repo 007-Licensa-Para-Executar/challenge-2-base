@@ -63,6 +63,51 @@ def test_agent1_successful_parsing():
         assert SAMPLE_TEXT[ev.start_char : ev.end_char] == ev.quote_text
 
 
+@pytest.mark.parametrize(
+    ("model_name", "expected_think"),
+    [("qwen3:4b", False), ("llama3.2:3b", None)],
+)
+def test_agent1_disables_qwen3_thinking_only(model_name, expected_think):
+    mock_response = {
+        "subtemas": [
+            {
+                "nome": "Conflito familiar",
+                "descricao": "Desentendimento com irmão",
+                "evidencias": [
+                    {
+                        "quote_text": "meu irmão pegou meu carro",
+                        "start_char": 6,
+                        "end_char": 31,
+                    }
+                ],
+            }
+        ],
+        "sentimento_predominante": "raiva",
+        "score_polaridade": -0.82,
+        "indicio_textual_risco": "nao_identificado",
+    }
+
+    service = Agent1Service(model_name=model_name)
+    with patch.object(service.client, "post") as mock_post:
+        mock_post.return_value.json.return_value = {
+            "message": {"content": json.dumps(mock_response)}
+        }
+        mock_post.return_value.raise_for_status = MagicMock()
+
+        service.process(
+            patient_id="PAC-123",
+            text=SAMPLE_TEXT,
+            macro_tema="familia",
+            confidence=0.92,
+        )
+
+    payload = mock_post.call_args.kwargs["json"]
+    if expected_think is None:
+        assert "think" not in payload
+    else:
+        assert payload["think"] is expected_think
+
+
 def test_agent1_span_alignment_auto_fix():
     """Valida que o alinhador conserta offsets incorretos enviados pelo LLM."""
     mock_response = {
@@ -180,7 +225,7 @@ def test_agent1_hallucinated_quote_raises_error():
         }
         mock_post.return_value.raise_for_status = MagicMock()
 
-        with pytest.raises(ValueError, match="não foi localizada no texto primário"):
+        with pytest.raises(ValueError, match="não foi localizada exatamente no texto primário"):
             service.process(
                 patient_id="PAC-123",
                 text=SAMPLE_TEXT,

@@ -7,6 +7,8 @@ import pickle
 from pathlib import Path
 from typing import Any
 
+from agents.telemetry import timed
+
 from .contracts import DiaryRecord, ThemePrediction
 
 
@@ -30,6 +32,7 @@ def classify_record(
     artefatos é um erro de classificação explícito, não uma categoria temática.
     """
     model_version = None
+    finish = timed("classifier")
     try:
         if predictor is None:
             from models.predictor import (
@@ -44,7 +47,7 @@ def classify_record(
             model_version = _model_version(weights, vectorizer)
         elif model_path is not None and vectorizer_path is not None:
             model_version = _model_version(Path(model_path), Path(vectorizer_path))
-        result = predictor.predict_text(record.original_text)
+        result = predictor.predict_text(record.analysis_text)
         from models.torch_mlp import THEME_CLASSES
 
         if result.primary_theme not in THEME_CLASSES or (
@@ -58,8 +61,9 @@ def classify_record(
             candidate_score=result.confidence,
             abstention_reason=result.abstention_reason,
             model_version=model_version,
+            score_semantics=getattr(result, "score_semantics", "uncalibrated_softmax"),
         )
-    except FileNotFoundError:
+    except (FileNotFoundError, ImportError):
         classification = ThemePrediction(
             status="error", error_code="classification_model_unavailable"
         )
@@ -71,4 +75,5 @@ def classify_record(
         classification = ThemePrediction(
             status="error", error_code="classification_failed", model_version=model_version
         )
+    finish("ok" if classification.status == "ok" else "error")
     return record.model_copy(update={"classification": classification})

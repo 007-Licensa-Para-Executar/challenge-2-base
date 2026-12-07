@@ -60,37 +60,14 @@ additional check.
 
 ## Privacy service and isolated persistence
 
-Use a dedicated directory at `/srv/diario-hosted-demo` on the existing encrypted OS disk.
-Create separate directories for the privacy vault and its generated keys,
-owned by the service account and mode `0700`. Initialize a fresh privacy
-directory with `uv run python -m privacy --directory /srv/diario-hosted-demo/vault init`.
-This generates unique analysis, identity, and vault keys; keep them only on
-that VM and back them up encrypted. Do not copy any staging database or keys.
-
-Start the privacy API as a supervised host service, using the privacy extra
-and installed Portuguese detector model, bound only to `127.0.0.1:8001`:
-
-```sh
-uv sync --extra privacy
-uv run python -m privacy --directory /srv/diario-hosted-demo/vault \
-  --port 8001 serve --model-path /srv/diario-hosted-demo/models/pt_core_news_lg
-```
-
-Confirm both API and app health locally before starting the tunnel. Persist
-the app's auth SQLite in the dedicated Docker volume
-`diario_hosted_demo_auth`; it is separate from `diario_staging_sqlite`.
-Register only the synthetic demo identities in the new vault with
-`uv run python -m privacy --directory /srv/diario-hosted-demo/vault register-demo`.
-Expose only the analysis credential and the demo aliases to the app. Keep
-the identity credential, vault key and encrypted originals in the vault
-directory. Initialize the app directory and copy the two required files:
-
-```sh
-install -d -m 0700 /srv/diario-hosted-demo/privacy
-for file in analysis.token demo-patients.json; do
-  install -m 0600 "/srv/diario-hosted-demo/vault/$file" "/srv/diario-hosted-demo/privacy/$file"
-done
-```
+Install the reviewed checkout at `/opt/diario-hosted-demo/app` and run
+`sudo bash deploy/hosted-demo-privacy.sh` on the Ubuntu VM. It provisions the
+Portuguese Presidio model and a dedicated systemd service bound to
+`127.0.0.1:8001`. It registers only the synthetic cohorts and persists the
+encrypted vault at `/srv/diario-hosted-demo/vault`. The mounted app data at
+`/srv/diario-hosted-demo/privacy` receives just the analysis credential,
+synthetic aliases and the analytical SQLite database. The vault key and
+identity credential stay outside the app mount.
 
 Seed the protected analytics database from the repository root on the host:
 

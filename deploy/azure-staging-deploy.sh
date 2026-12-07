@@ -84,4 +84,4 @@ az vm run-command create \
   --timeout-in-seconds 900 \
   --output none
 
-[[ "$(az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" -n "$run_name" --expand instanceView --query instanceView.exitCode -o tsv)" == 0 ]]
+[[ "$(az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" --run-command-name "$run_name" --expand instanceView --query instanceView.exitCode -o tsv)" == 0 ]]

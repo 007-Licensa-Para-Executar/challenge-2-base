@@ -1,6 +1,7 @@
 import { runIntegration } from "../../../lib/dashboardBridge.js";
 import { integrationEnabled, localDemo } from "../../../lib/integrationDemo.js";
 import { literatureHttpResult, literatureRequest, runLiteratureSearch } from "../../../lib/literatureBridge.js";
+import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
@@ -8,12 +9,14 @@ const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request) {
   if (
-    process.env.NODE_ENV === "production" ||
+    (process.env.NODE_ENV === "production" && process.env.DIARY_HOSTED_DEMO !== "1") ||
     process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
     !localDemo(request)
   ) {
     return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers });
   }
+  const authError = await requirePsicologaAuth(request);
+  if (authError) return authError;
 
   const payload = await request.json().catch(() => null);
   if (integrationEnabled()) {

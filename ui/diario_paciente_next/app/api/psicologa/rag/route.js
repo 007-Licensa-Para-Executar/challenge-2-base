@@ -16,7 +16,7 @@ const MAX_QUESTION_LENGTH = 2000;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function GET(request) {
-  if (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
+  if ((process.env.NODE_ENV === "production" && process.env.DIARY_HOSTED_DEMO !== "1") || process.env.REQUIRE_PSICOLOGA_AUTH === "true" ||
       !localDemo(request)) {
     return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers: NO_STORE_HEADERS });
   }
@@ -30,7 +30,7 @@ export async function GET(request) {
 
 function isProtectedDemoEnabled() {
   return (
-    process.env.NODE_ENV !== "production" &&
+    (process.env.NODE_ENV !== "production" || process.env.DIARY_HOSTED_DEMO === "1") &&
     process.env.REQUIRE_PSICOLOGA_AUTH !== "true" &&
     process.env.DIARY_INTEGRATION_DEMO === "1"
   );
@@ -79,7 +79,7 @@ function reportTimestamp(value) {
 }
 
 export async function POST(request) {
-  const authError = requirePsicologaAuth(request);
+  const authError = await requirePsicologaAuth(request, { patientId: typeof requestPatientId === "string" ? requestPatientId : undefined });
   if (authError) return authError;
 
   let requestPatientId = "";
@@ -92,6 +92,8 @@ export async function POST(request) {
 
     const patientId = typeof body.patientId === "string" ? body.patientId.trim() : "";
     requestPatientId = patientId;
+    const caseAuthError = await requirePsicologaAuth(request, { patientId });
+    if (caseAuthError) return caseAuthError;
     const question = typeof body.question === "string" ? body.question.trim() : "";
     const days = body.days || "all";
     const requestedGenerationMode = body.generationMode || "extractive";

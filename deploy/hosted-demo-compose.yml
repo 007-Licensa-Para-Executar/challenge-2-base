@@ -1,0 +1,46 @@
+# Opt-in hosted demo only. Start via hosted-demo-up.sh after installing the
+# private /etc/diario-hosted-demo.env file. Host networking keeps both app
+# and Cloudflare Tunnel on the VM's loopback boundary.
+services:
+  diario-hosted-demo:
+    image: ${DIARY_IMAGE:?Set immutable DIARY_IMAGE in private config}
+    container_name: diario-hosted-demo
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 127.0.0.1
+      PORT: "3001"
+      REPO_ROOT: /app
+      PYTHON_EXECUTABLE: /usr/local/bin/python
+      AUTH_DATABASE_PATH: /data/auth.sqlite
+      DIARY_HOSTED_DEMO: "1"
+      DIARY_HOSTED_ACCESS_USERS: ${DIARY_HOSTED_ACCESS_USERS:?Set access allowlist}
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?Set Access team domain}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:?Set Access application audience}
+      COOKIE_SECURE: "true"
+      REQUIRE_PSICOLOGA_AUTH: "true"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HOME: /opt/hf-cache
+    volumes:
+      - diario_hosted_demo_auth:/data
+      - /srv/diario-hosted-demo/privacy:/app/data/privacy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    container_name: diario-hosted-demo-tunnel
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set tunnel token in private config}
+    command: tunnel --no-autoupdate run
+
+volumes:
+  diario_hosted_demo_auth:
+    name: diario_hosted_demo_auth

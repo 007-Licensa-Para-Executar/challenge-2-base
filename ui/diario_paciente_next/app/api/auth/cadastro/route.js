@@ -4,6 +4,9 @@ export const runtime = "nodejs";
 
 // POST /api/auth/cadastro valida os dados básicos do novo paciente.
 export async function POST(request) {
+  if (process.env.DIARY_HOSTED_DEMO === "1") {
+    return Response.json({ message: "Cadastro público desativado." }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   const corpo = await request.json().catch(() => null);
   const nome = typeof corpo?.nome === "string" ? corpo.nome.trim() : "";
   const email = typeof corpo?.email === "string" ? corpo.email.trim().toLowerCase() : "";

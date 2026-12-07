@@ -15,7 +15,7 @@ export const metadata = {
 
 export default async function DiarioPage() {
   const request = { headers: await headers() };
-  const patient = obterPacienteLogado(request);
+  const patient = await obterPacienteLogado(request);
   if (!patient) redirect("/");
 
   const protectedDemo = integrationEnabled();

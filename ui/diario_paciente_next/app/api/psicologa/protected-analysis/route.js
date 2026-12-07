@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runOrchestratorCli } from "../../../lib/dashboardBridge.js";
 import { DEMO_PATIENT_ID, getDemoPatientEntries } from "../../../lib/demoPatient.js";
+import { requirePsicologaAuth } from "../_auth.js";
 
 export const runtime = "nodejs";
 
@@ -8,7 +9,7 @@ const noStore = { "Cache-Control": "no-store" };
 
 function isDemoEnabled() {
   return (
-    process.env.NODE_ENV !== "production" &&
+    (process.env.NODE_ENV !== "production" || process.env.DIARY_HOSTED_DEMO === "1") &&
     process.env.REQUIRE_PSICOLOGA_AUTH !== "true" &&
     process.env.DIARY_INTEGRATION_DEMO === "1"
   );
@@ -46,6 +47,8 @@ export async function GET(request) {
 
   const url = new URL(request.url);
   const patientId = url.searchParams.get("patientId");
+  const authError = await requirePsicologaAuth(request, { patientId });
+  if (authError) return authError;
   const days = parseDays(url.searchParams.get("days"));
   if (patientId !== DEMO_PATIENT_ID || days === null) {
     return NextResponse.json({ message: "Paciente ou período inválido." }, { status: 400, headers: noStore });
@@ -85,6 +88,8 @@ export async function POST(request) {
 
   try {
     const days = parseDays(body?.days);
+    const authError = await requirePsicologaAuth(request, { patientId: body?.patientId });
+    if (authError) return authError;
     if (
       body?.patientId !== DEMO_PATIENT_ID ||
       days === null ||

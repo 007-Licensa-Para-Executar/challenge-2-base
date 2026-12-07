@@ -35,7 +35,8 @@ function periodDaysToMs(value) {
 }
 
 export async function GET(request, context) {
-  const denied = requirePsicologaAuth(request);
+  const { id: patientId } = await context.params;
+  const denied = await requirePsicologaAuth(request, { patientId });
   if (denied) return denied;
 
   try {

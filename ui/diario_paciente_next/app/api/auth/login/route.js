@@ -1,9 +1,13 @@
+import { hostedModeEnabled } from "../../../lib/hostedAccess.js";
 import { autenticarPaciente } from "../_backend.js";
 
 export const runtime = "nodejs";
 
 // POST /api/auth/login confere o cadastro local e cria uma sessão.
 export async function POST(request) {
+  if (hostedModeEnabled()) {
+    return Response.json({ message: "Use o convite de acesso ao site." }, { status: 403 });
+  }
   const corpo = await request.json().catch(() => null);
   const email = typeof corpo?.email === "string" ? corpo.email.trim().toLowerCase() : "";
   const senha = typeof corpo?.senha === "string" ? corpo.senha : "";

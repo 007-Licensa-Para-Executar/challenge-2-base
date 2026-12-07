@@ -51,7 +51,7 @@ function readNumber(formData, name, label, integer = false) {
 }
 
 export async function GET(request) {
-  const authError = requirePsicologaAuth(request);
+  const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
 
   try {
@@ -69,7 +69,7 @@ export async function GET(request) {
 }
 
 export async function PATCH(request) {
-  const authError = requirePsicologaAuth(request);
+  const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
 
   const contentLength = request.headers.get("content-length");

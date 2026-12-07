@@ -61,7 +61,7 @@ function unauthorized() {
 }
 
 export async function GET(request) {
-  const patient = obterPacienteLogado(request);
+  const patient = await obterPacienteLogado(request);
   if (!patient) return unauthorized();
 
   try {
@@ -83,7 +83,7 @@ export async function GET(request) {
 }
 
 export async function PATCH(request) {
-  const patient = obterPacienteLogado(request);
+  const patient = await obterPacienteLogado(request);
   if (!patient) return unauthorized();
 
   const contentLength = request.headers.get("content-length");

@@ -1,3 +1,5 @@
+import { hostedPatient } from "../../lib/integrationDemo.js";
+import { hostedModeEnabled } from "../../lib/hostedAccess.js";
 import {
   createHash,
   randomBytes,
@@ -135,7 +137,8 @@ export async function autenticarPaciente(email, senha, request = null) {
 }
 
 // Lê a sessão para que outras rotas do diário possam exigir um paciente autenticado.
-export function obterPacienteLogado(request) {
+export async function obterPacienteLogado(request) {
+  if (hostedModeEnabled()) return hostedPatient(request);
   const token = extractSessionToken(request);
   if (!token) return null;
 

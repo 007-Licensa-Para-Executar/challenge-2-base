@@ -5,7 +5,7 @@ import { analisarRelatoComRedeNeural } from "../../../lib/emotionService.js";
 export const runtime = "nodejs";
 
 export async function POST(request) {
-  const paciente = obterPacienteLogado(request);
+  const paciente = await obterPacienteLogado(request);
   if (!paciente) {
     return Response.json(
       { message: "Acesso não autorizado. Faça login para continuar." },

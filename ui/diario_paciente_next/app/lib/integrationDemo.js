@@ -1,13 +1,16 @@
+import { getHostedAccess, hostedModeEnabled } from "./hostedAccess.js";
+
 const patients = {
   patient_ana: { name: "Ana de Exemplo", email: "ana@integration.test" },
   patient_bruno: { name: "Bruno de Exemplo", email: "bruno@integration.test" },
 };
 
 export function integrationEnabled() {
-  return process.env.DIARY_INTEGRATION_DEMO === "1";
+  return process.env.DIARY_INTEGRATION_DEMO === "1" || process.env.DIARY_HOSTED_DEMO === "1";
 }
 
 export function localDemo(request) {
+  if (process.env.DIARY_HOSTED_DEMO === "1") return true;
   const host = request.headers.get("host")?.split(":")[0];
   if (host !== "localhost" && host !== "127.0.0.1") return false;
   const origin = request.headers.get("origin");
@@ -28,4 +31,9 @@ export function integrationPatients() {
 
 export function patientAlias(email) {
   return integrationPatients().find((patient) => patient.email === email)?.id;
+}
+export async function hostedPatient(request) {
+  const access = await getHostedAccess(request);
+  if (access?.role !== "patient" || access.patientIds.length !== 1) return null;
+  return integrationPatient(access.patientIds[0]);
 }

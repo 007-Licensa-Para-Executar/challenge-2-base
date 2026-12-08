@@ -1,3 +1,4 @@
+import { getHostedAccess, hostedModeEnabled } from "../../../lib/hostedAccess.js";
 import { integrationEnabled, integrationPatients, localDemo } from "../../../lib/integrationDemo.js";
 import { listarPacientesDoPortal } from "../../auth/_database.js";
 import { DEMO_PATIENT_ID, getDemoPatientSummaries } from "../../../lib/demoPatient.js";
@@ -6,8 +7,16 @@ import { requirePsicologaAuth } from "../_auth.js";
 export const runtime = "nodejs";
 
 export async function GET(request) {
-  const authError = requirePsicologaAuth(request);
+  const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
+
+  if (hostedModeEnabled()) {
+    const access = await getHostedAccess(request);
+    if (access instanceof Response) return access;
+    return Response.json({
+      patients: integrationPatients().filter((patient) => access.patientIds.includes(patient.id)),
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   if (integrationEnabled()) {
     return localDemo(request)

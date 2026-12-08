@@ -65,6 +65,20 @@ jobs:
           node --experimental-strip-types --test 'tests/*.test.mjs'
       - name: Build image
         run: docker build --file deploy/Dockerfile --tag "${{ steps.meta.outputs.image }}" .
+      - name: Verify offline demo assets
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          docker run --rm --network none --workdir /app --entrypoint python "$IMAGE" -c '
+          from pathlib import Path
+          from faster_whisper import WhisperModel
+          from agents.copilot.cli import DEMO
+          from agents.copilot.literature import LITERATURE_MANIFEST
+
+          for asset in (DEMO, LITERATURE_MANIFEST, Path("dist/best_theme_mlp.pt"), Path("dist/theme_embedder.joblib")):
+              assert asset.is_file(), asset
+          WhisperModel("data/models/faster-whisper-tiny", device="cpu", compute_type="int8", local_files_only=True)
+          '
       - name: Publish immutable image
         if: inputs.action == 'deploy'
         env:

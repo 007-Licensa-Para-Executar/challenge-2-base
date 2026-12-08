@@ -52,13 +52,14 @@ async function runTranscriber(audioPath) {
 }
 
 export async function POST(request) {
-  const paciente = obterPacienteLogado(request);
+  const paciente = await obterPacienteLogado(request);
   if (!paciente) {
     return Response.json(
       { message: "Acesso não autorizado. Faça login para continuar." },
       { status: 401 },
     );
   }
+
 
   if (integrationEnabled() && (!localDemo(request) || !patientAlias(paciente.email))) {
     return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: { "Cache-Control": "no-store" } });

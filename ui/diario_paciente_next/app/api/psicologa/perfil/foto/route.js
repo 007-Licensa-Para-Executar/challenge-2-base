@@ -4,7 +4,7 @@ import { requirePsicologaAuth } from "../../_auth.js";
 export const runtime = "nodejs";
 
 export async function GET(request) {
-  const authError = requirePsicologaAuth(request);
+  const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
 
   try {

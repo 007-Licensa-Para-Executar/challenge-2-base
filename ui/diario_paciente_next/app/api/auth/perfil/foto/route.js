@@ -4,7 +4,7 @@ import { getPatientProfilePhoto } from "../../_database";
 export const runtime = "nodejs";
 
 export async function GET(request) {
-  const patient = obterPacienteLogado(request);
+  const patient = await obterPacienteLogado(request);
   if (!patient) {
     return Response.json(
       { message: "Entre na sua conta para acessar sua foto de perfil." },

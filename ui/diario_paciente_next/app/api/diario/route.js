@@ -28,7 +28,7 @@ function readPipelineTimeoutMs() {
 }
 
 export async function GET(request) {
-  const paciente = obterPacienteLogado(request);
+  const paciente = await obterPacienteLogado(request);
   if (!paciente) {
     return Response.json(
       { message: "Acesso não autorizado. Faça login para continuar." },
@@ -56,7 +56,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const paciente = obterPacienteLogado(request);
+  const paciente = await obterPacienteLogado(request);
   if (!paciente) {
     return Response.json(
       { message: "Acesso não autorizado. Faça login para continuar." },

@@ -12,7 +12,8 @@ function readOptionalInteger(value, label) {
 }
 
 export async function PATCH(request, context) {
-  const authError = requirePsicologaAuth(request);
+  const { id: patientId } = await context.params;
+  const authError = await requirePsicologaAuth(request, { patientId });
   if (authError) return authError;
 
   try {

@@ -50,7 +50,9 @@ test("verifies Access identity and enforces professional role and patient assign
 
 test("rejects absent or forged identity and validates same-origin requests", async () => {
   assert.equal((await getHostedAccess(request(null))).status, 401);
-  assert.equal((await getHostedAccess(request(`${token().slice(0, -2)}xx`))).status, 403);
+  const [header, claims, signature] = token().split(".");
+  const changed = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+  assert.equal((await getHostedAccess(request(`${header}.${claims}.${changed}`))).status, 403);
   assert.equal(checkHostedOrigin(request(token())), null);
   assert.equal(checkHostedOrigin(request(token(), "https://evil.test" )).status, 403);
 });

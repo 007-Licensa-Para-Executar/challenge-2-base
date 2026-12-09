@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { getHostedAccess, hostedModeEnabled } from "../../lib/hostedAccess.js";
+import { getHostedAccess, hostedModeEnabled, hostedMutationOriginError } from "../../lib/hostedAccess.js";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -16,6 +16,8 @@ function extractProvidedToken(request) {
 
 export async function requirePsicologaAuth(request, { patientId } = {}) {
   if (hostedModeEnabled()) {
+    const originError = hostedMutationOriginError(request);
+    if (originError) return originError;
     const access = await getHostedAccess(request);
     if (access instanceof Response) return access;
     if (access.role !== "professional") {

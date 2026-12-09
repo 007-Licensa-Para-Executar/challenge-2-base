@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import HostedPatientAccess from "./HostedPatientAccess";
 import PatientHistory from "./PatientHistory";
 import PatientList from "./PatientList";
 import ProtectedAnalysisPanel from "./ProtectedAnalysisPanel";
@@ -204,7 +205,7 @@ function buildDiaryHistoryItem(entry: ApiPatientDiaryEntry): PatientHistoryItem 
 }
 
 // A lista vem do mesmo banco que recebe os cadastros do portal.
-export default function PatientManagement({ initialSection, integrated }: { initialSection?: string; integrated: boolean }) {
+export default function PatientManagement({ initialSection, integrated, hosted = false }: { initialSection?: string; integrated: boolean; hosted?: boolean }) {
   const [patients, setPatients] = useState<PortalPatient[]>([]);
   const [psychologistProfile, setPsychologistProfile] = useState(defaultPsychologistProfile);
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
@@ -678,6 +679,7 @@ export default function PatientManagement({ initialSection, integrated }: { init
         onRetry={() => setRetryCount((count) => count + 1)}
         onSearchChange={setSearchTerm}
         onSelectPatient={handlePatientSelect}
+        hosted={hosted}
       />
 
       <main className={styles.mainContent}>
@@ -741,6 +743,16 @@ export default function PatientManagement({ initialSection, integrated }: { init
           onSave={setPsychologistProfile}
         />
 
+        {hosted && activeSection === "gestao" && (
+          <HostedPatientAccess
+            patient={selectedPatient}
+            onChange={(patientId) => {
+              if (patientId) handlePatientSelect(patientId);
+              setRetryCount((count) => count + 1);
+            }}
+          />
+        )}
+
         {activeSection === "gestao" &&
         selectedPatient?.isDemo &&
         selectedPatient.id === DEMO_PATIENT_ID ? (
@@ -751,6 +763,12 @@ export default function PatientManagement({ initialSection, integrated }: { init
             onDaysChange={handleAnalysisPeriodChange}
             onAskAboutEvidence={handleAskAboutEvidence}
           />
+        ) : activeSection === "gestao" && hosted && selectedPatient ? (
+          <section className={`${styles.card} ${styles.noPatient}`}>
+            <h2>Diários de {selectedPatient.fullName}</h2>
+            <p>Veja os diários recebidos e acompanhe o andamento da análise na linha do tempo.</p>
+            <Link href="/psicologa?secao=timeline">Abrir linha do tempo</Link>
+          </section>
         ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
           <section className={`${styles.card} ${styles.noPatient}`}>
             <h2>Caso fictício de demonstração</h2>
@@ -781,7 +799,7 @@ export default function PatientManagement({ initialSection, integrated }: { init
             <p>
               {isLoading
                 ? "Buscando os cadastros criados pelo portal."
-                : "Quando alguém criar um acesso em /cadastro, o cadastro aparecerá nesta lista."}
+                : hosted ? "Use Novo paciente para criar o primeiro cadastro." : "Quando alguém criar um acesso em /cadastro, o cadastro aparecerá nesta lista."}
             </p>
           </section>
         ) : selectedPatient && activeSection === "rag" ? (
@@ -794,6 +812,7 @@ export default function PatientManagement({ initialSection, integrated }: { init
             days={days}
             onDaysChange={setDays}
             analysisRevision={analysisRevision}
+            hosted={hosted}
             onShowEvidence={(occurrence: unknown) => copilot.current?.showEvidence(occurrence)}
           />
         ) : (

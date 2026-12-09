@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import {
   BookOpen,
@@ -116,7 +116,7 @@ function groupDominantEmotions(entries, protectedDemo) {
   }));
 }
 
-export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, historyUnavailable }) {
+export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, historyUnavailable, hosted = false }) {
   const [paciente, setPaciente] = useState(initialPaciente);
   const [relatos, setRelatos] = useState(() =>
     (initialRelatos || []).filter((entry) => String(entry.patient_id) === String(initialPaciente.id)),
@@ -130,6 +130,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
   const [audioAttachment, setAudioAttachment] = useState(null);
   const [audioBusy, setAudioBusy] = useState(false);
   const [emotionFilter, setEmotionFilter] = useState("todos");
+  const pendingSaveRef = useRef(null);
 
   const cleanText = [texto.trim(), transcricao.trim()].filter(Boolean).join("\n\n");
   const totalCharacters = protectedDemo ? [...cleanText].length : cleanText.length;
@@ -152,12 +153,17 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
     setSalvando(true);
     setAviso(null);
     try {
+      const signature = `${audioAttachment ? "audio" : "text"}\u0000${cleanText}`;
+      if (!pendingSaveRef.current || pendingSaveRef.current.signature !== signature) {
+        pendingSaveRef.current = { signature, id: crypto.randomUUID() };
+      }
       const res = await fetch("/api/diario", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: cleanText,
           inputType: audioAttachment ? "audio" : "text",
+          ...(protectedDemo && { idempotencyKey: pendingSaveRef.current.id }),
           ...(!protectedDemo && {
             audioName: audioAttachment?.audioName || null,
             audioDuration: audioAttachment?.audioDuration || null,
@@ -175,6 +181,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
       if (data?.entry) {
         setRelatos((previous) => [data.entry, ...previous]);
       }
+      pendingSaveRef.current = null;
       setEmotionFilter("todos");
       setTexto("");
       setTranscricao("");
@@ -237,14 +244,22 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
             <span>meu diário</span>
           </a>
           <div className={styles.userActions}>
-            <PatientSelfProfileEditor
-              patient={paciente}
-              onSave={(profile) => setPaciente((current) => ({ ...current, ...profile }))}
-            />
+            {hosted ? (
+              <span>{paciente.name}</span>
+            ) : (
+              <PatientSelfProfileEditor
+                patient={paciente}
+                onSave={(profile) => setPaciente((current) => ({ ...current, ...profile }))}
+              />
+            )}
             <button
               type="button"
               className={styles.logoutButton}
               onClick={async () => {
+                if (hosted) {
+                  window.location.assign("/cdn-cgi/access/logout");
+                  return;
+                }
                 try {
                   await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
                 } catch {}

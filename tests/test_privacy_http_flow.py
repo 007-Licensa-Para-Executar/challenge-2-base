@@ -2,6 +2,7 @@
 
 import json
 import socket
+import stat
 import threading
 import time
 
@@ -13,6 +14,7 @@ from cryptography.fernet import Fernet
 from agents.copilot import cli, integration_cli
 from agents.copilot.contracts import DraftAnswer, Statement, ThemePrediction
 from agents.copilot.literature import LiteratureConsultation, LiteraturePassage
+from privacy.__main__ import main as privacy_main
 from privacy.client import PrivacyClient, PrivacyError
 from privacy.detector import FixtureDetector
 from privacy.server import create_app
@@ -20,16 +22,34 @@ from privacy.vault import Vault
 
 ANALYSIS = "A" * 48
 IDENTITY = "B" * 48
+REGISTRATION = "C" * 48
 NAME = "Úrsula de Exemplo"
+
+
+def test_init_creates_distinct_registration_token_without_replacing_secrets(tmp_path):
+    assert privacy_main(["--directory", str(tmp_path), "init"]) == 0
+    token_files = [tmp_path / f"{name}.token" for name in ("analysis", "identity", "registration")]
+    tokens = [path.read_text(encoding="ascii").strip() for path in token_files]
+    registration = tokens[-1]
+    assert all(len(token) >= 32 for token in tokens)
+    assert len(set(tokens)) == 3
+    assert stat.S_IMODE((tmp_path / "registration.token").stat().st_mode) == 0o600
+
+    assert privacy_main(["--directory", str(tmp_path), "init"]) == 0
+    assert (tmp_path / "registration.token").read_text(encoding="ascii").strip() == registration
 
 
 @pytest.fixture
 def service(tmp_path):
-    for filename, value in (("analysis.token", ANALYSIS), ("identity.token", IDENTITY)):
+    for filename, value in (
+        ("analysis.token", ANALYSIS), ("identity.token", IDENTITY),
+        ("registration.token", REGISTRATION),
+    ):
         (tmp_path / filename).write_text(value, encoding="ascii")
     vault = Vault(tmp_path / "vault.sqlite3", [Fernet.generate_key().decode()])
     app = create_app(vault, FixtureDetector({NAME: "PERSON"}),
-                     analysis_token=ANALYSIS, identity_token=IDENTITY)
+                     analysis_token=ANALYSIS, identity_token=IDENTITY,
+                     registration_token=REGISTRATION)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{listener.getsockname()[1]}"
@@ -54,12 +74,18 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     from uuid import UUID
 
     operator = PrivacyClient(tmp_path / "identity.token", service)
+    registrar = PrivacyClient(tmp_path / "registration.token", service)
     client = PrivacyClient(tmp_path / "analysis.token", service)
-    patient = operator.request("POST", "/v1/identity/patients", {
+    registration = {
         "patient_key": "demo", "display_name": NAME, "synthetic": True,
-    })["patient_id"]
+    }
+    patient = registrar.request("POST", "/v1/identity/patients", registration)["patient_id"]
     path = f"/v1/identity/patients/{patient}"
     assert operator.request("GET", path) == {"display_name": NAME}
+    with pytest.raises(PrivacyError, match="privacy_http_401"):
+        operator.request("POST", "/v1/identity/patients", registration)
+    with pytest.raises(PrivacyError, match="privacy_http_401"):
+        registrar.request("GET", path)
     with pytest.raises(PrivacyError, match="privacy_http_401"):
         client.request("GET", path)
     with pytest.raises(PrivacyError, match="privacy_http_401"):
@@ -121,6 +147,8 @@ def test_real_http_ingestion_query_and_identity(tmp_path, service, monkeypatch, 
     assert "[PERSON_" in received[0] and "[EMAIL]" in received[0]
     assert NAME not in saved["source_title"]
     assert operator.request("GET", path + f"/records/{saved['record_id']}") == {"text": text, "title": NAME}
+    with pytest.raises(PrivacyError, match="privacy_http_401"):
+        registrar.request("GET", path + f"/records/{saved['record_id']}")
 
     class Generator:
         def __init__(self, **_):

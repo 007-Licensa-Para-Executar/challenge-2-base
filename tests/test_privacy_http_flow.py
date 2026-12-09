@@ -1,6 +1,7 @@
 """Exercita a fronteira HTTP, o fluxo analítico e a consulta autorizada ao original."""
 
 import json
+import os
 import socket
 import stat
 import threading
@@ -33,7 +34,8 @@ def test_init_creates_distinct_registration_token_without_replacing_secrets(tmp_
     registration = tokens[-1]
     assert all(len(token) >= 32 for token in tokens)
     assert len(set(tokens)) == 3
-    assert stat.S_IMODE((tmp_path / "registration.token").stat().st_mode) == 0o600
+    if os.name == "posix":
+        assert stat.S_IMODE((tmp_path / "registration.token").stat().st_mode) == 0o600
 
     assert privacy_main(["--directory", str(tmp_path), "init"]) == 0
     assert (tmp_path / "registration.token").read_text(encoding="ascii").strip() == registration

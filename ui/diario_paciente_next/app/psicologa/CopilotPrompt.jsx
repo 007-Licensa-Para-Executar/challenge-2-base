@@ -3,6 +3,14 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./impactbench.module.css";
+import {
+  PATIENT_RECORDS_MESSAGE,
+  TECHNICAL_MODE_LABEL,
+  asksSelectedPatientRecords,
+  responseStatusLabel,
+  technicalRequestBody,
+  visibleCopilotAnswer,
+} from "./technicalSupport.js";
 
 function formatDate(value) {
   const date = new Date(Number(value) || value);
@@ -10,19 +18,9 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(date);
 }
 
-const SERVICE_ERRORS = {
-  service_unavailable: "Ollama local indisponível. Você pode continuar usando Trechos citados.",
-  model_unavailable: "O Qwen configurado está indisponível no Ollama local.",
-  generation_timeout: "O Ollama não respondeu no tempo disponível.",
-  generation_service_error: "Não foi possível gerar a resposta técnica.",
-  invalid_response: "O modelo não retornou uma resposta utilizável.",
-  invalid_question: "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
-  retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
-};
-
 const RESPONSE_MODES = [
   { id: "extractive", label: "Trechos citados", description: "Exibe trechos dos diários e relatórios." },
-  { id: "ollama", label: "Apoio técnico com Qwen", description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
+  { id: "ollama", label: TECHNICAL_MODE_LABEL, description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
 ];
 
 const TECHNICAL_SHORTCUTS = [
@@ -98,6 +96,22 @@ export default function CopilotPrompt({
   async function submit(text, { confirmed = false, evidence, generationMode = mode } = {}) {
     const prompt = text.trim();
     if (!prompt || (generationMode !== "ollama" && !patient?.id)) return;
+    if (generationMode === "ollama" && asksSelectedPatientRecords(prompt, patient?.name)) {
+      requestRef.current?.abort();
+      requestRef.current = null;
+      setQuestion("");
+      setSelectedEvidence(null);
+      setLoading(false);
+      setResponseExpanded(true);
+      setResult({
+        status: "records_not_consulted",
+        answer: PATIENT_RECORDS_MESSAGE,
+        generation_mode: "ollama",
+        support_type: "technical_psychology",
+        evidence: [],
+      });
+      return;
+    }
     const requestEvidence = generationMode === "ollama"
       ? {}
       : evidence ?? (selectedEvidence ? { selectedEvidence } : {});
@@ -113,12 +127,9 @@ export default function CopilotPrompt({
     setError("");
     setLoading(true);
     try {
-      const requestBody = generationMode === "ollama"
-        ? { question: prompt, generationMode }
-        : {
-            patientId: patient.id, question: prompt, days, generationMode, confirmed,
-            ...requestEvidence,
-          };
+      const requestBody = technicalRequestBody({
+        prompt, generationMode, patient, days, confirmed, evidence: requestEvidence,
+      });
       const response = await fetch("/api/psicologa/rag", {
         method: "POST",
         signal: request.signal,
@@ -262,7 +273,7 @@ export default function CopilotPrompt({
               <div className={styles.ragFullResult}>
                 <div className={styles.ragResultMeta}>
                   <span className={styles.macroPill}>
-                    {result.status === "ok" ? "Concluído" : result.status === "insufficient_evidence" ? "Evidência insuficiente" : result.status}
+                    {responseStatusLabel(result.status)}
                   </span>
                   {Number.isInteger(result.eligible_records) && <span>Registros elegíveis: {result.eligible_records}</span>}
                   {Number.isInteger(result.analyzed_records) && (
@@ -270,7 +281,7 @@ export default function CopilotPrompt({
                   )}
                   {result.generation_mode && <span>
                     {result.support_type === "technical_psychology"
-                      ? `Apoio técnico · ${result.model || "Qwen"}`
+                      ? `Apoio técnico · ${result.model || "IA"}`
                       : result.generation_mode === "ollama"
                         ? `Ollama · ${result.model || "Qwen"}`
                       : "Trechos citados"}
@@ -283,9 +294,7 @@ export default function CopilotPrompt({
                   <strong>{result.support_type === "technical_psychology"
                     ? "Resposta de apoio técnico"
                     : "Resposta do copiloto"}</strong>
-                  <p>{result.generation_mode === "extractive" && result.evidence?.length
-                    ? `${result.evidence.length} ${result.evidence.length === 1 ? "trecho encontrado" : "trechos encontrados"}.`
-                    : SERVICE_ERRORS[result.error_code] || result.answer}</p>
+                  <p>{visibleCopilotAnswer(result)}</p>
                 </div>
                 {result.tools && (
                   <ul>{result.tools.map(({ command, description }) => (

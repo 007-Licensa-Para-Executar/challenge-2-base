@@ -134,6 +134,7 @@ export function getAuthDatabase() {
       mime_type TEXT,
       notes TEXT,
       extracted_text TEXT NOT NULL DEFAULT '',
+      file_data BLOB,
       uploaded_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS subtopic_annotations (
@@ -213,6 +214,9 @@ export function getAuthDatabase() {
   const reportColumns = getTableColumns(database, "clinical_reports");
   if (!reportColumns.has("extracted_text")) {
     safeAlter(database, "ALTER TABLE clinical_reports ADD COLUMN extracted_text TEXT NOT NULL DEFAULT ''");
+  }
+  if (!reportColumns.has("file_data")) {
+    safeAlter(database, "ALTER TABLE clinical_reports ADD COLUMN file_data BLOB");
   }
 
   return database;

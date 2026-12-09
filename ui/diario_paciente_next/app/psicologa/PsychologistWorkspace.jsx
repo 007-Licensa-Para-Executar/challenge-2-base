@@ -20,9 +20,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     loadedPatientData.filters?.days === days &&
     loadedPatientData.filters?.valence === valenceFilter ? loadedPatientData : null;
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [reprocessing, setReprocessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const shouldLoadDashboard = activeNav !== "words";
 
   // Seleção hierárquica ImpactBench (Anel 1 -> Anel 2 -> Ocorrência 4ª coluna)
   const [selectedThemeId, setSelectedThemeId] = useState(null);
@@ -107,7 +105,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   }, [loadPatients]);
 
   useEffect(() => {
-    if (!selectedPatientId || !shouldLoadDashboard) return;
+    if (!selectedPatientId) return;
     setPatientData(null);
     setSelectedThemeId(null);
     setSelectedSubtopicKey(null);
@@ -116,7 +114,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     return () => {
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, shouldLoadDashboard, loadPatientDetail, analysisRevision]);
+  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);
@@ -124,35 +122,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
 
   const selectedPatientSummary =
     patients.find((p) => p.id === selectedPatientId) || patientData?.patient || null;
-
-  async function handleReprocess(useOllama) {
-    if (!selectedPatientId || selectedPatientSummary?.isDemo) return;
-    setReprocessing(true);
-    setErrorMsg("");
-    try {
-      const res = await fetch(
-        `/api/psicologa/paciente/${encodeURIComponent(selectedPatientId)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "reprocess",
-            useOllama,
-            days,
-            valence: valenceFilter,
-          }),
-        },
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Falha ao reprocessar relatos.");
-      setPatientData(data);
-      void loadPatients();
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setReprocessing(false);
-    }
-  }
 
   async function handleSaveAnnotation({ macroTema, originalName, displayName, clinicalNote }) {
     if (!selectedPatientId) return;
@@ -241,17 +210,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
             <option value="30">Últimos 30 dias</option>
           </select>
         </label>
-        {selectedPatientSummary && !selectedPatientSummary.isDemo && (
-          <button
-            type="button"
-            className={styles.reprocessBtn}
-            disabled={reprocessing || (patientData?.totalEntriesAllPeriods || 0) === 0}
-            onClick={() => handleReprocess(true)}
-            title="Executa Rede Neural + Agente 1 via Ollama nos relatos do paciente"
-          >
-            {reprocessing ? "Analisando IA..." : "Reprocessar Agente 1"}
-          </button>
-        )}
         {patientData?.pending > 0 && (
           <span role="status">{patientData.pending} diário(s) sem análise de subtemas</span>
         )}
@@ -266,50 +224,63 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       )}
 
       <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot}`}>
-        {activeNav === "explore" && (
-          <div className={styles.exploreContentArea}>
-            <div className={styles.centerColumnWrap}>
-              {loadingDetail && !patientData ? (
-                <div className={styles.loadingStage} role="status">
-                  <div className={styles.spinner} />
-                  <p>Carregando os relatos e as análises salvas…</p>
+        {activeNav === "insight" && (
+          <div className={styles.insightCombinedView}>
+            <div className={styles.insightWheelArea}>
+              <div className={styles.exploreContentArea}>
+                <div className={styles.centerColumnWrap}>
+                  {loadingDetail && !patientData ? (
+                    <div className={styles.loadingStage} role="status">
+                      <div className={styles.spinner} />
+                      <p>Carregando os relatos e as análises salvas…</p>
+                    </div>
+                  ) : (
+                    <ImpactBenchSunburst
+                      geometry={geometry}
+                      selectedThemeId={selectedThemeId}
+                      selectedSubtopicKey={selectedSubtopicKey}
+                      valenceFilter={valenceFilter}
+                      totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
+                      maxSubtemas={24}
+                      isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                      onSelectTheme={handleSelectTheme}
+                      onSelectSubtopic={handleSelectSubtopic}
+                      onResetSelection={handleResetWheelSelection}
+                      onChangeValenceFilter={setValenceFilter}
+                    />
+                  )}
                 </div>
-              ) : (
-                <ImpactBenchSunburst
-                  geometry={geometry}
-                  selectedThemeId={selectedThemeId}
-                  selectedSubtopicKey={selectedSubtopicKey}
-                  valenceFilter={valenceFilter}
-                  totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
-                  maxSubtemas={24}
-                  isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
-                  onSelectTheme={handleSelectTheme}
-                  onSelectSubtopic={handleSelectSubtopic}
-                  onResetSelection={handleResetWheelSelection}
-                  onChangeValenceFilter={setValenceFilter}
-                />
-              )}
+
+                <div className={styles.rightColumnWrap}>
+                  <DrillDownPanel
+                    key={`${selectedPatientId}:${days}:${valenceFilter}`}
+                    patient={selectedPatientSummary}
+                    geometry={geometry}
+                    wheel={patientData?.wheel}
+                    longitudinal={patientData?.longitudinal}
+                    selectedThemeId={selectedThemeId}
+                    selectedSubtopicKey={selectedSubtopicKey}
+                    selectedOccurrence={selectedOccurrence}
+                    isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                    onShowEvidence={onShowEvidence}
+                    onSelectTheme={handleSelectTheme}
+                    onSelectSubtopic={handleSelectSubtopic}
+                    onSelectOccurrence={setSelectedOccurrence}
+                    onResetSelection={handleResetWheelSelection}
+                    onSaveAnnotation={handleSaveAnnotation}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className={styles.rightColumnWrap}>
-              <DrillDownPanel
-                key={`${selectedPatientId}:${days}:${valenceFilter}`}
-                patient={selectedPatientSummary}
-                geometry={geometry}
-                wheel={patientData?.wheel}
-                longitudinal={patientData?.longitudinal}
-                selectedThemeId={selectedThemeId}
-                selectedSubtopicKey={selectedSubtopicKey}
-                selectedOccurrence={selectedOccurrence}
-                isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
-                onShowEvidence={onShowEvidence}
-                onSelectTheme={handleSelectTheme}
-                onSelectSubtopic={handleSelectSubtopic}
-                onSelectOccurrence={setSelectedOccurrence}
-                onResetSelection={handleResetWheelSelection}
-                onSaveAnnotation={handleSaveAnnotation}
-              />
-            </div>
+            <section className={styles.insightCloudSection} aria-labelledby="insight-cloud-heading">
+              <header className={styles.insightSectionHeading}>
+                <span>Análise dos relatos</span>
+                <h2 id="insight-cloud-heading">Nuvem de palavras</h2>
+                <p>Os termos mais frequentes nos relatos deste período.</p>
+              </header>
+              <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
+            </section>
           </div>
         )}
 
@@ -328,11 +299,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
           </section>
         )}
 
-        {activeNav === "words" && (
-          <main className={styles.secondaryMain}>
-            <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
-          </main>
-        )}
       </div>
     </div>
   );

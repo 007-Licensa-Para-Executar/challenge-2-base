@@ -230,10 +230,8 @@ def _dashboard(store, query, alias, valence="all"):
     current, previous = [], []
     for record, saved in all_records:
         analysis = saved.output if saved else None
-        positive = analysis and analysis.score_polaridade > 0.1
-        negative = analysis and (
-            analysis.score_polaridade < -0.1 or analysis.indicio_textual_risco == "presente"
-        )
+        positive = analysis and analysis.score_polaridade >= 0.2
+        negative = analysis and analysis.score_polaridade <= -0.3
         if (valence == "positive" and not positive) or (valence == "negative" and not negative):
             continue
         if query.start_at is None or query.start_at <= record.recorded_at <= query.end_at:

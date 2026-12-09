@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import {
   buildArcPath,
   buildImpactBenchGradientStops,
+  entryHasTextualRisk,
+  getValenceStatus,
   polarToCartesian,
   wrapSubtopicLabel,
 } from "./wheelMath";
@@ -84,14 +86,14 @@ export default function ImpactBenchSunburst({
         <label className={styles.filterPillWrap}>
           <span className={styles.filterIcon} aria-hidden="true">⌄</span>
           <select
-            aria-label="Filtrar valência emocional da roda"
+            aria-label="Filtrar pela polaridade estimada"
             className={styles.filterSelect}
             value={valenceFilter}
             onChange={(e) => onChangeValenceFilter(e.target.value)}
           >
             <option value="all">Filtro: Todos os relatos</option>
-            <option value="negative">Apenas alerta & negativos</option>
-            <option value="positive">Apenas bem-estar & positivos</option>
+            <option value="negative">Polaridade negativa estimada</option>
+            <option value="positive">Polaridade positiva estimada</option>
           </select>
         </label>
       </div>
@@ -166,7 +168,7 @@ export default function ImpactBenchSunburst({
                   style={{ opacity: isDimmed ? 0.22 : 1, cursor: isEmpty ? "default" : "pointer" }}
                   tabIndex={isEmpty ? -1 : 0}
                   role="button"
-                  aria-label={`Tema ${macro.label}: ${macro.mencoes} relatos`}
+                  aria-label={`Tema experimental ${macro.label}: ${macro.mencoes} relatos. ${getValenceStatus(macro.polarity, false).label}. A cor indica polaridade estimada, não risco clínico.`}
                   aria-pressed={isSelected}
                   onClick={() => !isEmpty && onSelectTheme(macro.id)}
                   onKeyDown={(e) => {
@@ -237,7 +239,7 @@ export default function ImpactBenchSunburst({
                   style={{ opacity: isDimmed ? 0.22 : 1, cursor: "pointer" }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Subtema ${sub.label} (${sub.parentLabel}): ${sub.mencoes} menções`}
+                  aria-label={`Subtema ${sub.label} (${sub.parentLabel}): ${sub.mencoes} menções. ${getValenceStatus(sub.polarity, sub.occurrences?.some((item) => entryHasTextualRisk(item.entry))).label}.`}
                   aria-pressed={isSelected}
                   onClick={() => onSelectSubtopic(sub.parentId, sub.key)}
                   onKeyDown={(e) => {
@@ -360,7 +362,7 @@ export default function ImpactBenchSunburst({
             >
               {hovered.healthPct}%
             </span>
-            <span className={styles.tooltipMetricLabel}>BEM-ESTAR RELATIVO</span>
+            <span className={styles.tooltipMetricLabel}>ESCALA DE POLARIDADE</span>
           </div>
           <div className={styles.tooltipBar}>
             {hovered.total > 0 && (
@@ -372,8 +374,9 @@ export default function ImpactBenchSunburst({
             )}
           </div>
           <p className={styles.tooltipCounts}>
-            {hovered.counts.positive} positivos · {hovered.counts.neutral} neutros ·{" "}
-            {hovered.counts.negative} negativos ({hovered.total})
+            {hovered.counts.positive} polaridade positiva · {hovered.counts.neutral} neutra ou mista ·{" "}
+            {hovered.counts.negative} polaridade negativa
+            {hovered.counts.review > 0 ? ` · ${hovered.counts.review} indício textual` : ""} ({hovered.total})
           </p>
         </div>
       )}
@@ -384,14 +387,17 @@ export default function ImpactBenchSunburst({
         <div className={styles.legendScale}>
           <span className={styles.legendNeg}>
             <i aria-hidden="true" />
-            Sofrimento / Alerta
+            Polaridade negativa estimada
           </span>
           <div className={styles.legendGradientBar} aria-hidden="true" />
           <span className={styles.legendPos}>
-            Bem-estar / Florescimento
+            Polaridade positiva estimada
             <i aria-hidden="true" />
           </span>
         </div>
+        <p className={styles.provenanceMini}>
+          A cor do arco mostra a polaridade estimada. Ela não é um nível de risco clínico.
+        </p>
       </div>
     </div>
   );

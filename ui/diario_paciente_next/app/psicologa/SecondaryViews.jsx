@@ -144,7 +144,7 @@ export function TimelineAndReportsView({
               {[
                 { key: "todos", label: "Tudo" },
                 { key: "audio", label: "Áudios" },
-                { key: "alerta", label: "Com alerta" },
+                { key: "alerta", label: "Indício textual" },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -171,7 +171,13 @@ export function TimelineAndReportsView({
                     <div className={styles.timelineTop}>
                       <div className={styles.timelineTags}>
                         <span className={styles.macroPill}>{macroLabel}</span>
-                        <span className={`${styles.statusBadge} ${styles[status.badgeClass]}`}>
+                        <span
+                          className={`${styles.statusBadge} ${styles[status.badgeClass]}`}
+                          title={status.description}
+                        >
+                          {status.label}
+                        </span>
+                        <span>
                           {entry.sub_emotion_symbol} {entry.character} · {entry.sub_emotion_name}
                         </span>
                         {entry.input_type === "audio" && (

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getValenceStatus } from "./wheelMath";
+import {
+  DIARY_POLARITY_SCOPE,
+  entryHasTextualRisk,
+  getValenceStatus,
+  lexicalDivergenceNote,
+} from "./wheelMath";
 import styles from "./impactbench.module.css";
 
 function formatDateTime(ts) {
@@ -226,7 +231,7 @@ export default function DrillDownPanel({
                             <span style={{ width: `${posPct}%`, background: "#22c55e" }} />
                           </div>
                           <div className={styles.drillCardFooter}>
-                            <span className={`${styles.valenceDotLabel}`}>
+                            <span className={styles.valenceDotLabel} title={status.description}>
                               <i style={{ background: status.dotColor }} aria-hidden="true" />
                               {status.label}
                             </span>
@@ -253,9 +258,15 @@ export default function DrillDownPanel({
                 <div className={styles.statsInline}>
                   <span>{activeMacro.mencoes} relato(s)</span>
                   <span>·</span>
-                  <span>{activeMacro.counts.positive} positivos</span>
+                  <span>{activeMacro.counts.positive} polaridade positiva</span>
                   <span>·</span>
-                  <span>{activeMacro.counts.negative} negativos/alerta</span>
+                  <span>{activeMacro.counts.negative} polaridade negativa</span>
+                  {activeMacro.counts.review > 0 && (
+                    <>
+                      <span>·</span>
+                      <span>{activeMacro.counts.review} indício textual</span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -263,10 +274,11 @@ export default function DrillDownPanel({
 
               <div className={styles.drillCardList}>
                 {activeMacro.subtemas.map((sub) => {
-                  const hasRiskOcc = sub.occurrences.some(
-                    (o) => o.entry.is_risk_emotion || o.entry.agent1?.indicio_textual_risco === "presente",
-                  );
+                  const hasRiskOcc = sub.occurrences.some((o) => entryHasTextualRisk(o.entry));
                   const status = getValenceStatus(sub.polarity, hasRiskOcc);
+                  const divergence = sub.occurrences
+                    .map((o) => lexicalDivergenceNote(o.entry.polarity_score, o.entry.agent1?.validation))
+                    .find(Boolean);
                   return (
                     <button
                       key={sub.key}
@@ -282,9 +294,13 @@ export default function DrillDownPanel({
                         {sub.occurrences?.[0]?.description || "Subtema extraído literalmente dos trechos."}
                       </p>
                       <div className={styles.drillCardFooter}>
-                        <span className={`${styles.statusBadge} ${styles[status.badgeClass]}`}>
+                        <span
+                          className={`${styles.statusBadge} ${styles[status.badgeClass]}`}
+                          title={status.description}
+                        >
                           {status.label}
                         </span>
+                        {divergence && <span className={styles.provenanceMini}>{divergence}</span>}
                         <span className={styles.provenanceMini}>
                           {sub.editedByPsychologist ? "Editado · ref. Agente 1" : "Agente 1"}
                         </span>
@@ -359,8 +375,7 @@ export default function DrillDownPanel({
 
               <div className={styles.drillCardList}>
                 {activeSub.occurrences.map((occ) => {
-                  const isRisk =
-                    occ.entry.is_risk_emotion || occ.entry.agent1?.indicio_textual_risco === "presente";
+                  const isRisk = entryHasTextualRisk(occ.entry);
                   const status = getValenceStatus(occ.entry.polarity_score, isRisk);
                   const isOpen = selectedOccurrence?.occurrenceId === occ.occurrenceId;
 
@@ -375,12 +390,11 @@ export default function DrillDownPanel({
                         <span className={styles.occurrenceQuotePreview}>
                           “{occ.primarySpan?.quote_text || occ.entry.text.slice(0, 90)}”
                         </span>
-                        <span className={`${styles.statusBadge} ${styles[status.badgeClass]}`}>
-                          {status.key === "critical"
-                            ? "Alerta"
-                            : status.key === "moderate"
-                              ? "Moderado"
-                              : "Positivo"}
+                        <span
+                          className={`${styles.statusBadge} ${styles[status.badgeClass]}`}
+                          title={status.description}
+                        >
+                          {status.label}
                         </span>
                       </div>
                       <div className={styles.occurrenceMeta}>
@@ -406,7 +420,7 @@ export default function DrillDownPanel({
       {showFourthColumn && selectedOccurrence && (
         <div className={styles.evidenceDetailCol} aria-label="Detalhes da evidência selecionada">
           <div className={styles.detailsHeader}>
-            <span className={styles.evidenceDetailHeaderTitle}>Evidência & Contexto Clínico</span>
+            <span className={styles.evidenceDetailHeaderTitle}>Evidência literal</span>
             <button
               type="button"
               className={styles.closeIconBtn}
@@ -418,13 +432,12 @@ export default function DrillDownPanel({
           </div>
 
           <div className={styles.detailsScroll}>
-            {(selectedOccurrence.entry.is_risk_emotion ||
-              selectedOccurrence.entry.agent1?.indicio_textual_risco === "presente") && (
-              <div className={styles.riskBanner} role="alert">
-                <strong>Sinal de atenção clínica</strong>
+            {entryHasTextualRisk(selectedOccurrence.entry) && (
+              <div className={styles.riskBanner} role="status">
+                <strong>Indício textual para revisão</strong>
                 <p>
-                  O modelo detectou emoção ou expressão de risco neste trecho. Recomenda-se leitura
-                  direta pela psicóloga. <em>Apoio à decisão — não é diagnóstico.</em>
+                  O Agente 1 marcou um indício textual de risco neste relato. Leia o trecho citado.
+                  Isto não é diagnóstico nem confirma gravidade.
                 </p>
               </div>
             )}
@@ -435,7 +448,7 @@ export default function DrillDownPanel({
                 <strong>{formatDateTime(selectedOccurrence.entry.created_at)}</strong>
               </div>
               <div>
-                <span>Tema (Rede Neural)</span>
+                <span>Tema experimental (rede neural)</span>
                 <strong>
                   {activeSub.parentLabel} (
                   {Math.round(Number(selectedOccurrence.entry.theme_confidence || 0) * 100)}%)
@@ -450,10 +463,22 @@ export default function DrillDownPanel({
                 </strong>
               </div>
               <div>
-                <span>Polaridade (NLP)</span>
+                <span>Polaridade estimada pelo Agente 1</span>
                 <strong>{Number(selectedOccurrence.entry.polarity_score ?? 0).toFixed(2)}</strong>
               </div>
             </div>
+            <p className={styles.provenanceMini}>{DIARY_POLARITY_SCOPE}</p>
+            {lexicalDivergenceNote(
+              selectedOccurrence.entry.polarity_score,
+              selectedOccurrence.entry.agent1?.validation,
+            ) && (
+              <p className={styles.provenanceMini}>
+                {lexicalDivergenceNote(
+                  selectedOccurrence.entry.polarity_score,
+                  selectedOccurrence.entry.agent1?.validation,
+                )}
+              </p>
+            )}
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>

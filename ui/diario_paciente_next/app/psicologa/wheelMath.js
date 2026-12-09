@@ -118,10 +118,10 @@ export function buildArcPath(innerR, outerR, startDeg, endDeg) {
 }
 
 /**
- * Replica a assinatura visual do gradiente radial do MIT ImpactBench:
- * - scores altos (bem-estar / positivo): verde esmeralda do centro para fora, borda suave.
- * - scores mistos: transição verde -> bege neutro -> coral na borda externa.
- * - scores negativos / sofrimento: predomínio rosa/coral intenso até vermelho clínico.
+ * Escala visual da polaridade estimada. Não representa risco clínico.
+ * - polaridade alta: verde no centro e coral só na borda.
+ * - polaridade mista: bege entre verde e coral.
+ * - polaridade baixa: bege no centro e vermelho na borda.
  */
 export function buildImpactBenchGradientStops(healthRatio, hasData = true) {
   if (!hasData) {
@@ -172,34 +172,86 @@ export function buildImpactBenchGradientStops(healthRatio, hasData = true) {
   ];
 }
 
+export const NEGATIVE_POLARITY_MAX = -0.3;
+export const POSITIVE_POLARITY_MIN = 0.2;
+export const DIARY_POLARITY_SCOPE =
+  "A polaridade estimada refere-se ao diário completo, não ao trecho citado.";
+export const EXPERIMENTAL_DISCLAIMER =
+  "Estimativa experimental. Não é diagnóstico nem avaliação clínica.";
+
 export function polarityToHealthRatio(polarity) {
   const num = Number(polarity ?? 0);
   return Math.max(0, Math.min(1, (num + 1) / 2));
 }
 
+export function isNegativePolarity(score) {
+  return Number(score ?? 0) <= NEGATIVE_POLARITY_MAX;
+}
+
+export function isPositivePolarity(score) {
+  return Number(score ?? 0) >= POSITIVE_POLARITY_MIN;
+}
+
+export function polarityBand(score) {
+  if (isNegativePolarity(score)) return "negative";
+  if (isPositivePolarity(score)) return "positive";
+  return "neutral";
+}
+
+export function entryHasTextualRisk(entry) {
+  return Boolean(
+    entry?.is_risk_emotion || entry?.agent1?.indicio_textual_risco === "presente",
+  );
+}
+
+export function lexicalDivergenceNote(agentScore, validation) {
+  if (!validation || !Number.isFinite(Number(validation.nlp_score))) return "";
+  const lexicalScore = Number(validation.nlp_score);
+  if (polarityBand(agentScore) === polarityBand(lexicalScore)) return "";
+  const lexicalLabel = validation.nlp_polaridade || polarityBand(lexicalScore);
+  return (
+    `O Agente 1 estimou ${Number(agentScore).toFixed(2)}. ` +
+    `A validação lexical marcou ${lexicalScore.toFixed(2)} (${lexicalLabel}). ` +
+    "Nenhuma das duas leituras substitui a outra."
+  );
+}
+
 export function getValenceStatus(polarity, isRisk = false) {
-  const p = Number(polarity ?? 0);
-  if (isRisk || p <= -0.3) {
+  if (isRisk) {
     return {
-      key: "critical",
-      label: isRisk ? "Acolhimento / Risco" : "Atenção clínica",
+      key: "review",
+      label: "Indício textual — revisar",
       badgeClass: "badgeCritical",
-      dotColor: "#dc2626",
+      dotColor: "#b91c1c",
+      description:
+        "Há indício textual de risco no relato. Leia o trecho. Isto não é diagnóstico.",
     };
   }
-  if (p < 0.2) {
+  const p = Number(polarity ?? 0);
+  if (isNegativePolarity(p)) {
     return {
-      key: "moderate",
-      label: "Misto / Moderado",
+      key: "negative",
+      label: "Polaridade negativa estimada",
       badgeClass: "badgeModerate",
-      dotColor: "#d97706",
+      dotColor: "#b45309",
+      description: EXPERIMENTAL_DISCLAIMER,
+    };
+  }
+  if (isPositivePolarity(p)) {
+    return {
+      key: "positive",
+      label: "Polaridade positiva estimada",
+      badgeClass: "badgePositive",
+      dotColor: "#15803d",
+      description: EXPERIMENTAL_DISCLAIMER,
     };
   }
   return {
-    key: "positive",
-    label: "Bem-estar / Positivo",
-    badgeClass: "badgePositive",
-    dotColor: "#16a34a",
+    key: "mixed",
+    label: "Polaridade neutra ou mista",
+    badgeClass: "badgeNeutral",
+    dotColor: "#64748b",
+    description: EXPERIMENTAL_DISCLAIMER,
   };
 }
 
@@ -373,18 +425,20 @@ export function buildSunburstGeometry(wheel, entries = []) {
   return { isEmpty: false, ring1, ring2 };
 }
 
-function countValences(entries) {
+export function countValences(entries) {
   let positive = 0;
   let negative = 0;
   let neutral = 0;
+  let review = 0;
   for (const e of entries) {
     if (!e) continue;
     const pol = Number(e.polarity_score ?? 0);
-    if (e.is_risk_emotion || pol <= -0.15) negative += 1;
-    else if (pol >= 0.15) positive += 1;
+    if (entryHasTextualRisk(e)) review += 1;
+    if (isNegativePolarity(pol)) negative += 1;
+    else if (isPositivePolarity(pol)) positive += 1;
     else neutral += 1;
   }
-  return { positive, neutral, negative };
+  return { positive, neutral, negative, review };
 }
 
 function extractSubtopicOccurrences(macroTema, sub, entries) {

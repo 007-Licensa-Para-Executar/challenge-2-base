@@ -1,4 +1,5 @@
 import { createPublicKey, verify } from "node:crypto";
+import { getHostedPatientByEmail, listHostedPatientIdsForClinician } from "../api/auth/_database.js";
 
 const JWKS_TTL_MS = 5 * 60 * 1000;
 let jwksCache = { expiresAt: 0, keys: null };
@@ -73,10 +74,23 @@ export async function getHostedAccess(request) {
     const raw = process.env.DIARY_HOSTED_ACCESS_USERS;
     const users = JSON.parse(raw || "{}");
     const access = Object.hasOwn(users, identity.email) ? users[identity.email] : null;
+    const registeredPatient = getHostedPatientByEmail(identity.email);
+    if (access?.role === "professional" && Array.isArray(access.patientIds) && !registeredPatient) {
+      const assigned = listHostedPatientIdsForClinician(identity.email);
+      return { ...identity, role: "professional", patientIds: [...new Set([
+        ...access.patientIds.filter((id) => typeof id === "string"), ...assigned,
+      ])] };
+    }
+    if (access?.role === "patient" && Array.isArray(access.patientIds) && !registeredPatient) {
+      return { ...identity, role: "patient", patientIds: access.patientIds.filter((id) => typeof id === "string") };
+    }
+    if (registeredPatient && !access) {
+      return { ...identity, role: "patient", patientIds: [registeredPatient.id] };
+    }
     if (!access || !["professional", "patient"].includes(access.role) || !Array.isArray(access.patientIds)) {
       return hostedError("Identidade sem acesso configurado.");
     }
-    return { ...identity, role: access.role, patientIds: access.patientIds.filter((id) => typeof id === "string") };
+    return hostedError("Identidade profissional e paciente conflitante.");
   } catch {
     return hostedError("Identidade Cloudflare Access inválida ou não configurada.");
   }
@@ -94,6 +108,12 @@ export function checkHostedOrigin(request) {
   } catch {
     return hostedError("Origem da solicitação inválida.", 403);
   }
+}
+
+export function hostedMutationOriginError(request) {
+  if (!hosted()) return null;
+  const method = String(request?.method || "GET").toUpperCase();
+  return ["GET", "HEAD", "OPTIONS"].includes(method) ? null : checkHostedOrigin(request);
 }
 
 export function hostedModeEnabled() {

@@ -30,6 +30,7 @@ services:
     volumes:
       - diario_hosted_demo_auth:/data
       - /srv/diario-hosted-demo/privacy:/app/data/privacy
+      - /srv/diario-hosted-demo/vault/registration.token:/app/data/privacy/registration.token:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

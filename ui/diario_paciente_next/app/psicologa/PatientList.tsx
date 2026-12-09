@@ -11,6 +11,7 @@ interface PatientListProps {
   onRetry: () => void;
   onSearchChange: (value: string) => void;
   onSelectPatient: (patientId: string) => void;
+  hosted?: boolean;
 }
 
 // A lista usa o conjunto completo recebido do portal, inclusive vínculos pendentes.
@@ -23,6 +24,7 @@ export default function PatientList({
   onRetry,
   onSearchChange,
   onSelectPatient,
+  hosted = false,
 }: PatientListProps) {
   const visiblePatients = patients.filter((patient) => {
     const search = searchTerm.trim().toLocaleLowerCase("pt-BR");
@@ -72,6 +74,10 @@ export default function PatientList({
         {visiblePatients.map((patient) => {
           const isSelected = patient.id === selectedPatientId;
           const isLinked = patient.linkStatus === "vinculado";
+          const hasHostedPortal = hosted && !patient.id.startsWith("patient_") && Boolean(patient.email);
+          const status = hosted
+            ? patient.id.startsWith("patient_") ? "Cadastro inicial" : hasHostedPortal ? "E-mail vinculado" : "Aguardando e-mail"
+            : patient.isDemo ? "Caso fictício · demonstração" : isLinked ? "Vinculado" : "Aguardando vínculo";
 
           return (
             <li key={patient.id}>
@@ -86,9 +92,9 @@ export default function PatientList({
                 </span>
                 <span className={styles.patientSummary}>
                   <span className={styles.patientName}>{patient.fullName}</span>
-                  <span className={`${styles.linkStatus} ${patient.isDemo ? styles.demoCaseStatus : isLinked ? styles.linked : styles.pending}`}>
+                  <span className={`${styles.linkStatus} ${!hosted && patient.isDemo ? styles.demoCaseStatus : isLinked || hasHostedPortal ? styles.linked : styles.pending}`}>
                     <span className={styles.statusDot} aria-hidden="true" />
-                    {patient.isDemo ? "Caso fictício · demonstração" : isLinked ? "Vinculado" : "Aguardando vínculo"}
+                    {status}
                   </span>
                 </span>
               </button>
@@ -116,9 +122,11 @@ export default function PatientList({
         <p className={styles.emptySearch}>Nenhum paciente encontrado com esse nome.</p>
       )}
 
-      <p className={styles.sidebarNote}>
-        A lista inclui cadastros do portal e casos de demonstração identificados como fictícios.
-      </p>
+      {!hosted && (
+        <p className={styles.sidebarNote}>
+          A lista inclui cadastros do portal e casos de demonstração identificados como fictícios.
+        </p>
+      )}
     </aside>
   );
 }

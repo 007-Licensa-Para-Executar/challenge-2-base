@@ -1,16 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateKeyPairSync, sign } from "node:crypto";
-import { GET as listPatients } from "../app/api/psicologa/pacientes/route.js";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { GET as listPatients, POST as managePatients } from "../app/api/psicologa/pacientes/route.js";
 import { POST as askCopilot } from "../app/api/psicologa/rag/route.js";
 import { hostedPatient } from "../app/lib/integrationDemo.js";
 import { requirePsicologaAuth } from "../app/api/psicologa/_auth.js";
 import { checkHostedOrigin, getHostedAccess } from "../app/lib/hostedAccess.js";
+import {
+  closeAuthDatabase,
+  createHostedPatient,
+  getHostedIntegrationPatient,
+  getHostedPatientByEmail,
+  linkHostedPatientPortalAccess,
+  revokeHostedPatientPortalAccess,
+} from "../app/api/auth/_database.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = publicKey.export({ format: "jwk" });
 const originalFetch = globalThis.fetch;
-const envKeys = ["DIARY_HOSTED_DEMO", "CF_ACCESS_TEAM_DOMAIN", "CF_ACCESS_AUD", "DIARY_HOSTED_ACCESS_USERS"];
+const envKeys = ["DIARY_HOSTED_DEMO", "CF_ACCESS_TEAM_DOMAIN", "CF_ACCESS_AUD", "DIARY_HOSTED_ACCESS_USERS", "AUTH_DATABASE_PATH"];
 const saved = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 function token(email = "psych@example.test", audience = "test-aud") {
@@ -27,6 +38,7 @@ function request(jwt, origin = "https://app.test") {
 
 test.before(() => {
   process.env.DIARY_HOSTED_DEMO = "1";
+  process.env.AUTH_DATABASE_PATH = ":memory:";
   process.env.CF_ACCESS_TEAM_DOMAIN = "example.cloudflareaccess.com";
   process.env.CF_ACCESS_AUD = "test-aud";
   process.env.DIARY_HOSTED_ACCESS_USERS = JSON.stringify({
@@ -37,6 +49,7 @@ test.before(() => {
 });
 test.after(() => {
   globalThis.fetch = originalFetch;
+  closeAuthDatabase();
   for (const key of envKeys) saved[key] === undefined ? delete process.env[key] : process.env[key] = saved[key];
 });
 
@@ -70,4 +83,91 @@ test("lists only assigned patients and rejects another patient's Copilot query",
     body: JSON.stringify({ patientId: "patient_bruno", question: "Mostre os relatos." }),
   });
   assert.equal((await askCopilot(query)).status, 403);
+});
+
+test("persists hosted registry records and links or revokes patient portal access", async () => {
+  const patientId = "54c998c1-6596-4da1-bf5d-6cf357d88001";
+  const patient = createHostedPatient({ id: patientId, name: "Paciente Sintético" }, "psych@example.test");
+  assert.equal(patient.id, patientId);
+  assert.equal(getHostedIntegrationPatient(patientId).email, "");
+  assert.equal(linkHostedPatientPortalAccess(patientId, "new.patient@example.test", "other@example.test"), null);
+  assert.equal(linkHostedPatientPortalAccess(patientId, "new.patient@example.test", "psych@example.test").id, patientId);
+  assert.equal(getHostedPatientByEmail("NEW.PATIENT@example.test").id, patientId);
+
+  const identity = await getHostedAccess(request(token()));
+  assert.ok(identity.patientIds.includes(patientId));
+  assert.ok((await (await listPatients(request(token()))).json()).patients.some(({ id }) => id === patientId));
+  assert.deepEqual((await getHostedAccess(request(token("new.patient@example.test")))).patientIds, [patientId]);
+  assert.equal((await hostedPatient(request(token("new.patient@example.test")))).id, patientId);
+  assert.equal(revokeHostedPatientPortalAccess(patientId, "psych@example.test"), true);
+  assert.equal(revokeHostedPatientPortalAccess(patientId, "psych@example.test"), false);
+  assert.equal(getHostedPatientByEmail("new.patient@example.test"), null);
+  assert.equal(await hostedPatient(request(token("new.patient@example.test"))), null);
+  const refreshed = await getHostedAccess(request(token()));
+  assert.ok(!(refreshed instanceof Response), refreshed instanceof Response ? JSON.stringify(await refreshed.json()) : "");
+  assert.ok(refreshed.patientIds.includes(patientId));
+});
+
+test("blocks hosted mutations without a same-origin request", async () => {
+  const response = await managePatients(new Request("https://app.test/api/psicologa/pacientes", {
+    method: "POST",
+    headers: { host: "app.test", "cf-access-jwt-assertion": token(), "content-type": "application/json" },
+    body: JSON.stringify({ action: "revoke", patientId: "54c998c1-6596-4da1-bf5d-6cf357d88001" }),
+  }));
+  assert.equal(response.status, 403);
+});
+
+
+test("registers a vault ID, binds a separate portal inbox, and revokes it through the hosted API", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "diary-hosted-test-"));
+  const privateToken = "fixture-registration-token-for-route-test";
+  const originalTokenFile = process.env.DIARY_PRIVACY_TOKEN_FILE;
+  const accessFetch = globalThis.fetch;
+  const patientId = randomUUID();
+  const portalEmail = "separate-patient@example.test";
+  const post = (payload, email) => managePatients(new Request("https://app.test/api/psicologa/pacientes", {
+    method: "POST",
+    headers: {
+      host: "app.test", origin: "https://app.test", "cf-access-jwt-assertion": token(email),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  }));
+
+  try {
+    process.env.DIARY_PRIVACY_TOKEN_FILE = join(directory, "analysis.token");
+    writeFileSync(join(directory, "registration.token"), privateToken, { mode: 0o600 });
+    globalThis.fetch = async (url, options) => {
+      if (url !== "http://127.0.0.1:8001/v1/identity/patients") return accessFetch(url, options);
+      assert.equal(options.headers.Authorization, `Bearer ${privateToken}`);
+      const body = JSON.parse(options.body);
+      assert.equal(body.display_name, "Caso fictício via API");
+      assert.equal(body.synthetic, true);
+      assert.match(body.patient_key, /^[0-9a-f-]{36}$/);
+      return Response.json({ patient_id: patientId });
+    };
+
+    assert.equal((await post({ action: "create", name: "Caso fictício via API" })).status, 422);
+    const created = await post({ action: "create", name: "Caso fictício via API", synthetic: true });
+    assert.equal(created.status, 201);
+    assert.equal((await created.json()).patient.id, patientId);
+    assert.equal((await getHostedAccess(request(token(portalEmail)))).status, 403);
+
+    const linked = await post({ action: "link", patientId, email: portalEmail });
+    assert.equal(linked.status, 200);
+    assert.equal((await linked.json()).cloudflareAccessInviteSent, false);
+    assert.equal((await hostedPatient(request(token(portalEmail)))).id, patientId);
+    assert.equal((await post({ action: "revoke", patientId }, portalEmail)).status, 403);
+
+    const revoked = await post({ action: "revoke", patientId });
+    assert.equal(revoked.status, 200);
+    assert.equal((await revoked.json()).portalAccessRevoked, true);
+    assert.equal(await hostedPatient(request(token(portalEmail))), null);
+    assert.ok((await getHostedAccess(request(token()))).patientIds.includes(patientId));
+  } finally {
+    globalThis.fetch = accessFetch;
+    if (originalTokenFile === undefined) delete process.env.DIARY_PRIVACY_TOKEN_FILE;
+    else process.env.DIARY_PRIVACY_TOKEN_FILE = originalTokenFile;
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

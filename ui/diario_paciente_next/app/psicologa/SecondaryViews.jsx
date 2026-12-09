@@ -25,6 +25,8 @@ export function TimelineAndReportsView({
   days,
   onUploadReport,
   onRemoveReport,
+  onRetryAnalysis,
+  reprocessing = false,
 }) {
   const [filterType, setFilterType] = useState("todos");
   const [reportError, setReportError] = useState("");
@@ -187,6 +189,14 @@ export function TimelineAndReportsView({
                     </p>
                     {entry.audio_data && (
                       <audio controls src={entry.audio_data} className={styles.audioPlayer} />
+                    )}
+                    {onRetryAnalysis && ["pending", "failed"].includes(entry.analysis_status) && (
+                      <div className={styles.timelineSubs}>
+                        <span>{entry.analysis_status === "failed" ? "Análise não concluída" : "Análise pendente"}</span>
+                        <button type="button" disabled={reprocessing} onClick={() => void onRetryAnalysis(entry.id)}>
+                          Tentar análise
+                        </button>
+                      </div>
                     )}
                     {subs.length > 0 && (
                       <div className={styles.timelineSubs}>

@@ -87,6 +87,18 @@ export function getAuthDatabase() {
       patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS hosted_patients (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT COLLATE NOCASE UNIQUE,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS clinician_patient_access (
+      clinician_email TEXT NOT NULL COLLATE NOCASE,
+      patient_id TEXT NOT NULL REFERENCES hosted_patients(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (clinician_email, patient_id)
+    );
     CREATE TABLE IF NOT EXISTS psychologist_profiles (
       id TEXT PRIMARY KEY CHECK (id = 'primary'),
       name TEXT NOT NULL,
@@ -259,6 +271,81 @@ export function listarPacientesDoPortal() {
       lastEntryAt: row?.last_entry_at ? new Date(row.last_entry_at).toISOString() : null,
     };
   });
+}
+
+export function getHostedIntegrationPatient(id) {
+  const patient = getAuthDatabase().prepare(
+    "SELECT id, name, email, created_at FROM hosted_patients WHERE id = ?",
+  ).get(String(id));
+  return patient ? toHostedPatientRecord(patient) : null;
+}
+
+export function getHostedPatientByEmail(email) {
+  const patient = getAuthDatabase().prepare(
+    "SELECT id, name, email, created_at FROM hosted_patients WHERE email = ? COLLATE NOCASE",
+  ).get(String(email).trim().toLowerCase());
+  return patient ? toHostedPatientRecord(patient) : null;
+}
+
+export function listHostedPatientIdsForClinician(email) {
+  return getAuthDatabase().prepare(
+    `SELECT patient_id FROM clinician_patient_access WHERE clinician_email = ? COLLATE NOCASE`,
+  ).all(String(email).trim().toLowerCase()).map(({ patient_id }) => patient_id);
+}
+
+export function createHostedPatient({ id, name }, clinicianEmail) {
+  const db = getAuthDatabase();
+  const now = Date.now();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare("INSERT INTO hosted_patients (id, name, created_at) VALUES (?, ?, ?)")
+      .run(id, name, now);
+    db.prepare("INSERT INTO clinician_patient_access (clinician_email, patient_id, created_at) VALUES (?, ?, ?)")
+      .run(clinicianEmail.trim().toLowerCase(), id, now);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return getHostedIntegrationPatient(id);
+}
+
+export function linkHostedPatientPortalAccess(id, email, clinicianEmail) {
+  const db = getAuthDatabase();
+  const patient = getHostedIntegrationPatient(id);
+  if (!patient) return null;
+  const result = db.prepare(
+    `UPDATE hosted_patients SET email = ?
+      WHERE id = ? AND EXISTS (
+        SELECT 1 FROM clinician_patient_access
+         WHERE clinician_email = ? COLLATE NOCASE AND patient_id = hosted_patients.id
+      )`,
+  ).run(email.trim().toLowerCase(), id, clinicianEmail.trim().toLowerCase());
+  return result.changes ? getHostedIntegrationPatient(id) : null;
+}
+
+export function revokeHostedPatientPortalAccess(id, clinicianEmail) {
+  return getAuthDatabase().prepare(
+    `UPDATE hosted_patients SET email = NULL WHERE id = ? AND email IS NOT NULL AND EXISTS (
+       SELECT 1 FROM clinician_patient_access
+        WHERE clinician_email = ? COLLATE NOCASE AND patient_id = hosted_patients.id
+     )`,
+  ).run(String(id), clinicianEmail.trim().toLowerCase()).changes > 0;
+}
+
+function toHostedPatientRecord(patient) {
+  return {
+    id: patient.id,
+    name: patient.name,
+    email: patient.email || "",
+    isDemo: true,
+    canEditPresentation: true,
+    createdAt: new Date(patient.created_at).toISOString(),
+    address: "",
+    age: null,
+    treatmentDurationMonths: null,
+    psychiatricTreatment: false,
+  };
 }
 
 function toPortalPatientRecord(patient) {

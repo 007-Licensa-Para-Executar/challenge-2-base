@@ -11,7 +11,7 @@ import styles from "./impactbench.module.css";
 
 const CADASTRO_SYNC_KEY = "meu-diario:cadastro-atualizado";
 
-export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence }) {
+export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence, hosted = false }) {
   const [patients, setPatients] = useState([]);
   const [valenceFilter, setValenceFilter] = useState("all"); // all | negative | positive
 
@@ -20,6 +20,7 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     loadedPatientData.filters?.days === days &&
     loadedPatientData.filters?.valence === valenceFilter ? loadedPatientData : null;
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [reprocessing, setReprocessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   // Seleção hierárquica ImpactBench (Anel 1 -> Anel 2 -> Ocorrência 4ª coluna)
@@ -43,14 +44,13 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   }, []);
 
   const loadPatientDetail = useCallback(
-    async (pid, daysVal, valenceVal) => {
-      if (!pid) return;
+    async (pid, daysVal, valenceVal, { background = false } = {}) => {
+      if (!pid || (background && detailAbortRef.current)) return;
       const requestId = ++detailRequestIdRef.current;
       detailAbortRef.current?.abort();
       const controller = new AbortController();
       detailAbortRef.current = controller;
-      setLoadingDetail(true);
-      setErrorMsg("");
+      if (!background) setLoadingDetail(true);
       try {
         const isProtectedDemo = pid === DEMO_PATIENT_ID;
         const params = isProtectedDemo
@@ -61,8 +61,13 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
           : `/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`;
         const res = await fetch(url, { cache: "no-store", signal: controller.signal });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Falha ao carregar dados do paciente.");
+        if (!res.ok) {
+          const error = new Error(data.message || "Falha ao carregar dados do paciente.");
+          error.status = res.status;
+          throw error;
+        }
         if (controller.signal.aborted || detailRequestIdRef.current !== requestId) return;
+        setErrorMsg("");
         setPatientData(
           isProtectedDemo
             ? protectedAnalysisToDashboard(data, {
@@ -80,11 +85,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
         ) {
           return;
         }
-        setPatientData(null);
-        setErrorMsg(err.message);
+        if (!background) setErrorMsg(err.message);
+        if (!background || err.status === 401 || err.status === 403) setPatientData(null);
       } finally {
-        if (!controller.signal.aborted && detailRequestIdRef.current === requestId) {
-          setLoadingDetail(false);
+        if (detailRequestIdRef.current === requestId) {
+          detailAbortRef.current = null;
+          if (!background) setLoadingDetail(false);
         }
       }
     },
@@ -111,10 +117,14 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     setSelectedSubtopicKey(null);
     setSelectedOccurrence(null);
     void loadPatientDetail(selectedPatientId, days, valenceFilter);
+    const interval = hosted ? window.setInterval(() => {
+      if (!document.hidden) void loadPatientDetail(selectedPatientId, days, valenceFilter, { background: true });
+    }, 5000) : null;
     return () => {
+      if (interval !== null) window.clearInterval(interval);
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision]);
+  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision, hosted]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);
@@ -174,6 +184,35 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       return;
     }
     await loadPatientDetail(selectedPatientId, days, valenceFilter);
+  }
+
+  async function retryDiaryAnalysis(recordId) {
+    if (reprocessing || !selectedPatientId) return;
+    setReprocessing(true);
+    setErrorMsg("");
+    try {
+      const response = await fetch("/api/psicologa/rag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientId: selectedPatientId,
+          question: `/reprocessar ${recordId}`,
+          recordId,
+          generationMode: "extractive",
+          days,
+          confirmed: true,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== "ok") {
+        throw new Error(data.answer || data.message || "Não foi possível concluir a análise.");
+      }
+      await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    } catch (error) {
+      setErrorMsg(error.message);
+    } finally {
+      setReprocessing(false);
+    }
   }
 
   function handleSelectTheme(macroId) {
@@ -295,6 +334,8 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
               days={days}
               onUploadReport={handleUploadReport}
               onRemoveReport={handleRemoveReport}
+              onRetryAnalysis={hosted ? retryDiaryAnalysis : undefined}
+              reprocessing={reprocessing}
             />
           </section>
         )}

@@ -14,6 +14,8 @@ import {
   listProtectedDiaries,
   protectedDiaryEntry,
 } from "../../lib/patientDiary.js";
+import { checkHostedOrigin } from "../../lib/hostedAccess.js";
+import { scheduleProtectedAnalysis } from "../../lib/analysisRecovery.js";
 
 export const runtime = "nodejs";
 
@@ -38,7 +40,8 @@ export async function GET(request) {
 
   const patient = { id: paciente.id, name: paciente.name, email: paciente.email };
   if (integrationEnabled()) {
-    const alias = patientAlias(paciente.email);
+    const hosted = process.env.DIARY_HOSTED_DEMO === "1";
+    const alias = hosted ? paciente.id : patientAlias(paciente.email);
     if (!localDemo(request) || !alias) {
       return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: NO_STORE_HEADERS });
     }
@@ -65,10 +68,13 @@ export async function POST(request) {
   }
 
   const protectedDemo = integrationEnabled();
-  const alias = protectedDemo ? patientAlias(paciente.email) : null;
+  const hosted = process.env.DIARY_HOSTED_DEMO === "1";
+  const alias = protectedDemo ? (hosted ? paciente.id : patientAlias(paciente.email)) : null;
   if (protectedDemo && (!localDemo(request) || !alias)) {
     return Response.json({ message: "Conta fora da demonstração local." }, { status: 403, headers: NO_STORE_HEADERS });
   }
+  const originError = checkHostedOrigin(request);
+  if (originError) return originError;
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -108,10 +114,17 @@ export async function POST(request) {
   }
 
   if (protectedDemo) {
+    const idempotencyKey = body.idempotencyKey;
+    if (idempotencyKey !== undefined && (
+      typeof idempotencyKey !== "string"
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
+    )) {
+      return Response.json({ message: "Chave de envio inválida." }, { status: 400, headers: NO_STORE_HEADERS });
+    }
     if ([...cleanText].length > INTEGRATION_DIARY_LIMIT) {
       return Response.json({ message: "Limite de 2.400 caracteres." }, { status: 400, headers: NO_STORE_HEADERS });
     }
-    const id = randomUUID();
+    const id = idempotencyKey || randomUUID();
     const date = new Date();
     try {
       const analysis = await runIntegration("ingest", {
@@ -120,7 +133,14 @@ export async function POST(request) {
         recorded_at: date.toISOString(),
         text: cleanText,
         audio: inputType === "audio",
+        ...(process.env.DIARY_HOSTED_DEMO === "1" && { defer_analysis: true }),
       });
+      if (analysis.status === "conflict") {
+        return Response.json(
+          { message: "Esta tentativa de salvamento conflita com um relato já existente." },
+          { status: 409, headers: NO_STORE_HEADERS },
+        );
+      }
       if (analysis.record_id !== id || typeof analysis.treated_text !== "string") {
         throw new Error("Resposta inválida ao salvar diário protegido.");
       }
@@ -128,9 +148,17 @@ export async function POST(request) {
         id,
         text: analysis.treated_text,
         input_type: inputType,
-        created_at: date.getTime(),
+        created_at: Date.parse(analysis.recorded_at) || date.getTime(),
       }, paciente.id);
-      return Response.json({ ok: true, entry }, { headers: NO_STORE_HEADERS });
+      if (process.env.DIARY_HOSTED_DEMO === "1" && analysis.analysis_status === "pending") {
+        void scheduleProtectedAnalysis(alias);
+      }
+      return Response.json({
+        ok: true,
+        entry,
+        analysis_status: analysis.analysis_status || "pending",
+        analysis_error: analysis.analysis_error || "analysis_pending",
+      }, { headers: NO_STORE_HEADERS });
     } catch {
       return Response.json({ message: "Falha ao proteger ou guardar o diário." }, { status: 503, headers: NO_STORE_HEADERS });
     }

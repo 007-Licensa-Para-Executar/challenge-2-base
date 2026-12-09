@@ -2729,3 +2729,32 @@
     align-self: flex-start;
   }
 }
+
+.hostedPatientAccess summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.hostedPatientAccess details + details {
+  margin-top: 12px;
+}
+
+.hostedPatientAccess form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hostedPatientAccess label {
+  display: grid;
+  gap: 4px;
+}
+
+.hostedPatientAccess input {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--cor-secundaria);
+  border-radius: 8px;
+}

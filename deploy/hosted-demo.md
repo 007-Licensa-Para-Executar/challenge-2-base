@@ -82,8 +82,11 @@ and indexing procedure is in the [literature guide](../docs/rag-literatura-cient
 The image includes the small offline Whisper model for Portuguese audio.
 
 The app mounts the directory at `/app/data/privacy`, where the integrated
-CLI expects its database and token files. The service uses its own `vault.sqlite3`, so neither auth nor identity data
-is shared with staging.
+CLI expects its database and `analysis.token`. Compose separately mounts the
+privacy service's `identity.token` read-only at
+`/app/data/privacy/identity.token`; the vault directory and its encryption key
+stay outside the app mount. The service uses its own `vault.sqlite3`, so
+neither auth nor identity data is shared with staging.
 
 ## Start, check, and stop
 
@@ -113,13 +116,14 @@ Delete the dedicated volume and privacy directory only when retiring the demo.
 
 ## Update from GitHub
 
-Run **Deploy Azure staging** manually from `main` with the test switch on.
-Confirm the staging smoke, then promote the same image digest on the VM
-by updating `DIARY_IMAGE` in the private config and running the startup
-script. Record the previous digest so it can be restored if the hosted
-smoke fails. The staging workflow only replaces the private staging
-container. Test hosted updates and rollback separately before automating
-promotion.
+Run **Deploy Azure staging** manually from `main` and choose
+`promote-production`. Confirm the `backup_verified` input only after current
+off-VM recovery copies are in place. The workflow runs staging first, then
+promotes the exact same image digest. It backs up and verifies SQLite
+restoration, checks production health, and rolls back the image and Compose
+file on failure. See
+[`azure-production.md`](azure-production.md) for environment and VM
+preconditions.
 
 ## Spend guard
 

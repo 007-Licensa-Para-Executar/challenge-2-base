@@ -172,3 +172,82 @@ def test_ollama_diary_query_does_not_send_entries(support):
     assert secret not in sent
     assert "patient_ana" not in sent
     _public(result)
+
+
+def test_dispatch_psychology_support_returns_full_success_contract(support, monkeypatch):
+    monkeypatch.delenv("PSYCHOLOGY_SUPPORT_MODEL", raising=False)
+    support["install"]({"done_reason": "stop", "message": {"content": FINAL, "thinking": THINKING}})
+    question = "Qual é a diferença entre avaliação e testagem psicológica?"
+
+    result = cli._dispatch("psychology-support", {"question": question})
+
+    assert result == {
+        "status": "ok",
+        "answer": FINAL,
+        "question": question,
+        "generation_mode": "ollama",
+        "support_type": "technical_psychology",
+        "model": "gemma3:4b",
+        "evidence": [],
+    }
+    _public(result)
+
+
+@pytest.mark.parametrize("question", ["", "   ", "a" * 2001])
+def test_empty_or_overlong_question_is_rejected(support, question):
+    client = support["install"]({"done_reason": "stop", "message": {"content": FINAL}})
+
+    result = cli._psychology_support({"question": question})
+
+    assert result == {
+        "status": "error",
+        "error_code": "invalid_question",
+        "answer": "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
+        "generation_mode": "ollama",
+        "support_type": "technical_psychology",
+    }
+    assert client.calls == []
+    _public(result)
+
+
+def test_response_error_404_and_other_http_errors_keep_contracts(support):
+    support["install"](error=cli.ollama.ResponseError("not found", status_code=404))
+    missing = cli._psychology_support({"question": "O que é escuta ativa?"})
+    assert missing == {
+        "status": "error",
+        "error_code": "model_unavailable",
+        "answer": "Não foi possível gerar a resposta técnica.",
+        "generation_mode": "ollama",
+        "support_type": "technical_psychology",
+        "model": "gemma3:4b",
+    }
+    _public(missing)
+
+    support["install"](error=cli.ollama.ResponseError("server error", status_code=500))
+    server_err = cli._psychology_support({"question": "O que é escuta ativa?"})
+    assert server_err["status"] == "error"
+    assert server_err["error_code"] == "generation_service_error"
+    assert server_err["model"] == "gemma3:4b"
+    _public(server_err)
+
+    support["install"](error=httpx.ReadError("broken pipe"))
+    http_err = cli._psychology_support({"question": "O que é escuta ativa?"})
+    assert http_err["status"] == "error"
+    assert http_err["error_code"] == "generation_service_error"
+    assert http_err["model"] == "gemma3:4b"
+    _public(http_err)
+
+
+def test_dispatch_active_commands_ping_warmup_and_extract_report(monkeypatch):
+    assert cli._dispatch("ping", {}) == {"pong": True}
+
+    calls = []
+    monkeypatch.setattr(cli, "_get_emotion_predictor", lambda: calls.append("emotion"))
+    monkeypatch.setattr(cli, "_get_theme_predictor", lambda: calls.append("theme"))
+    assert cli._dispatch("warmup", {}) == {"warm": True}
+    assert calls == ["emotion", "theme"]
+
+    sentinel = {"text": "relatorio", "pages": 1}
+    monkeypatch.setattr(cli, "_extract_report", lambda payload: {**sentinel, "echo": payload.get("id")})
+    assert cli._dispatch("extract-report", {"id": "r1"}) == {"text": "relatorio", "pages": 1, "echo": "r1"}
+

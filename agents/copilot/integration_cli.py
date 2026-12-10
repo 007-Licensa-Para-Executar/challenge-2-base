@@ -2,15 +2,11 @@
 
 import json
 import os
-import re
 import sqlite3
 import sys
 from argparse import Namespace
-from collections import Counter
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
-from uuid import UUID
 
 import httpx
 from ollama import Client, ResponseError
@@ -28,6 +24,19 @@ from .cli import _extract_subtopics
 from .contracts import DiaryRecord, Query
 from .ingestion import classify_record
 from .integration import IntegratedStore, display_theme, topic_evidence, wheel_output
+from .integration_helpers import (
+    build_period_query,
+    build_report_entries,
+    build_tool_catalog,
+    count_themes,
+    infer_input_type,
+    is_uuid4,
+    parse_reprocess_record_id,
+    select_summary_evidence,
+    select_topic_evidence,
+    split_report_text,
+    trusted_patient_key,
+)
 from .literature import search_literature
 from .model import OllamaGenerator
 from .natural_routing import (
@@ -50,24 +59,13 @@ class IdempotencyConflict(Exception):
 
 def _trusted_patient_key(value, directory):
     """Resolve the server-supplied scope; aliases stay fixed, hosted users use UUIDv4."""
-    if not isinstance(value, str):
-        raise TypeError("Paciente fora da carteira autorizada")
-    if value in PATIENTS:
-        return value
-    try:
-        patient_id = UUID(value)
-    except ValueError:
-        raise ValueError("Paciente fora da carteira autorizada") from None
-    if patient_id.version != 4:
-        raise ValueError("Paciente fora da carteira autorizada")
-    return str(patient_id)
+    return trusted_patient_key(value, PATIENTS)
 
 
 def _is_uuid4(value):
-    try:
-        return UUID(value).version == 4
-    except (TypeError, ValueError):
-        return False
+    return is_uuid4(value)
+
+
 TOOLS = {
     "ajuda": "Mostrar comandos e exemplos.",
     "status": "Verificar os serviços locais.",
@@ -132,15 +130,7 @@ def _route(user_text):
 
 
 def _query(patient_id, payload):
-    days = payload.get("days", "all")
-    if str(days) not in {"all", "7", "14", "30", "90"}:
-        raise ValueError("Período inválido")
-    now = datetime.now(UTC)
-    return Query(
-        patient_id=patient_id, question="listar",
-        start_at=now - timedelta(days=int(days)) if days != "all" else None,
-        end_at=now if days != "all" else None,
-    )
+    return build_period_query(patient_id, payload)
 
 
 def _classify(record):
@@ -171,25 +161,11 @@ def _analysis(record, store, modality):
 
 
 def _input_type(record, saved):
-    if record.input_type is not None:
-        return record.input_type
-    return "audio" if saved and saved.output.modalidade == "audio" else "text"
+    return infer_input_type(record, saved)
 
 
 def _split_report_text(text, max_length=19500):
-    chunks = []
-    start = 0
-    while start < len(text):
-        end = min(start + max_length, len(text))
-        if end < len(text):
-            boundary = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
-            if boundary > start + max_length // 2:
-                end = boundary + 1
-        chunk = text[start:end].strip()
-        if chunk:
-            chunks.append(chunk)
-        start = end
-    return chunks
+    return split_report_text(text, max_length=max_length)
 
 
 def _dashboard(store, query, alias, valence="all"):
@@ -250,7 +226,7 @@ def _utility(tool, patient_id, directory):
             "status": "ok" if tool == "ajuda" else "clarification",
             "answer": "Exemplos: /diarios avós, /temas e /literatura IA em psicoterapia. "
                       "Veja todos os comandos com /.",
-            "tools": dispatch("tools", {})["tools"],
+            "tools": build_tool_catalog(TOOLS),
         }
     if tool in {"historico", "limpar"}:
         return {"status": "ok", "action": tool, "answer": ""}
@@ -284,36 +260,13 @@ def _utility(tool, patient_id, directory):
 
 
 def _theme_counts(records):
-    return dict(Counter(
-        display_theme(record.classification.primary_theme)
-        for record, _ in records if record.classification.status == "ok"
-    ))
+    return count_themes(records, display_theme_fn=display_theme)
 
 
 def _summary_evidence(eligible, analyzed_records, limit):
-    allowed = {record.record_id for record in eligible}
-    topics = {}
-    for record, analysis in analyzed_records:
-        if record.record_id not in allowed or analysis is None:
-            continue
-        for topic in analysis.output.subtemas:
-            excerpts = topic_evidence(record, analysis, topic.nome)
-            if excerpts:
-                topics.setdefault(topic.nome.casefold(), {}).setdefault(
-                    record.record_id, excerpts[0],
-                )
-    selected = []
-    seen = set()
-    for excerpts in sorted(topics.values(), key=len, reverse=True):
-        for item in reversed(list(excerpts.values())):
-            if item.chunk_id in seen:
-                continue
-            selected.append(item)
-            seen.add(item.chunk_id)
-            break
-        if len(selected) == limit:
-            break
-    return selected
+    return select_summary_evidence(
+        eligible, analyzed_records, limit, evidence_fn=topic_evidence,
+    )
 
 
 def _literature_response(question, directory):
@@ -347,10 +300,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
             }
         return _literature_response(treated, directory)
     if command == "tools":
-        return {"tools": [
-            {"command": f"/{name}", "description": description}
-            for name, description in TOOLS.items() if name != "esclarecer"
-        ]}
+        return {"tools": build_tool_catalog(TOOLS)}
     if command == "analyze-pending-all":
         store = IntegratedStore(directory / "analytics.sqlite3")
         # Internal startup recovery only visits scopes with a persisted protected record.
@@ -487,7 +437,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         return {
             "status": "clarification",
             "answer": TECHNICAL_GUIDANCE,
-            "tools": dispatch("tools", {})["tools"],
+            "tools": build_tool_catalog(TOOLS),
         }
     if response := _utility(tool, patient_id, directory):
         return response
@@ -495,13 +445,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         return _literature_response(treated.question.removeprefix("/literatura").strip(), directory)
     records = store.analyses(query)
     if tool == "reprocessar":
-        target = re.fullmatch(
-            r"(?:/reprocessar|(?:reprocesse|reprocessar|analise de novo) (?:o )?diário)"
-            r"\s+([a-zA-Z0-9_-]+)[.!?]?",
-            raw,
-            flags=re.IGNORECASE,
-        )
-        record_id = payload.get("record_id") or (target.group(1) if target else None)
+        record_id = parse_reprocess_record_id(raw, payload)
         selected = next(((r, s) for r, s in records if r.record_id == record_id), None)
         if not selected:
             return {"status": "clarification", "answer": "Informe um diário do período selecionado."}
@@ -521,14 +465,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         return {"status": "ok", "theme_counts": counts, "eligible_records": len(records),
                 "answer": f"Temas: {counts}. Diários sem análise de subtemas: {pending}."}
     if topic := payload.get("topic"):
-        evidence = [
-            ev for record, saved in records
-            if saved and record.record_id == payload.get("record_id")
-            and record.representation_id == payload.get("representation_id")
-            and str(saved.output.entry_id) == payload.get("entry_id")
-            for ev in topic_evidence(record, saved, topic)
-            if (ev.start_char, ev.end_char) == (payload.get("start_char"), payload.get("end_char"))
-        ]
+        evidence = select_topic_evidence(records, payload, topic, evidence_fn=topic_evidence)
         return {
             "status": "ok" if evidence else "insufficient_evidence",
             "answer": "Trecho associado ao subtema." if evidence else "Sem trecho nesta seleção.",
@@ -541,31 +478,9 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
     if mode == "ollama":
         return _psychology_support({"question": question})
     if tool == "diarios":
-        report_entries = []
-        for report in store.report_texts(patient_id):
-            try:
-                uploaded_at = datetime.fromisoformat(
-                    str(report.get("uploadedAt", ""))
-                )
-            except ValueError:
-                continue
-            if query.start_at and uploaded_at < query.start_at:
-                continue
-            if query.end_at and uploaded_at > query.end_at:
-                continue
-            source_title = (
-                f"Relat\u00f3rio p\u00f3s-consulta: {report.get('fileName', 'PDF')}"
-            )[:200]
-            report_entries.extend(
-                {
-                    "id": f"{report['id']}-{index + 1}",
-                    "text": chunk,
-                    "created_at": uploaded_at.isoformat(),
-                    "input_type": "relatorio pos-consulta",
-                    "source_title": source_title,
-                }
-                for index, chunk in enumerate(_split_report_text(report["extractedText"]))
-            )
+        report_entries = build_report_entries(
+            store.report_texts(patient_id), query, split_fn=_split_report_text,
+        )
         if report_entries:
             entries = [
                 {

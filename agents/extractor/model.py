@@ -9,6 +9,8 @@ import httpx
 from ollama import Client, ResponseError
 from pydantic import ValidationError
 
+from agents.shared.ollama_client import build_local_http_client, build_ollama_client
+
 from .config import Settings
 from .contracts import (
     MAX_INPUT_BYTES,
@@ -31,8 +33,8 @@ def _field(value, name, default=None):
 
 def fetch_model_metadata(settings: Settings) -> dict:
     """Read raw tags: the SDK typed models discard cloud-routing metadata."""
-    with httpx.Client(
-        trust_env=False, follow_redirects=False, timeout=settings.timeout_seconds
+    with build_local_http_client(
+        timeout=settings.timeout_seconds, client_cls=httpx.Client
     ) as client:
         response = client.get(settings.host.rstrip("/") + "/api/tags")
         response.raise_for_status()
@@ -49,11 +51,10 @@ class OllamaExtractor:
         self.client = (
             client
             if client is not None
-            else Client(
+            else build_ollama_client(
                 host=settings.host,
                 timeout=settings.timeout_seconds,
-                trust_env=False,
-                follow_redirects=False,
+                client_cls=Client,
             )
         )
 

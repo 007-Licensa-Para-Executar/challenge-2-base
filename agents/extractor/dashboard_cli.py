@@ -46,6 +46,7 @@ from agents.extractor.technical_support import (
     _psychology_support as _run_psychology_support,
 )
 from agents.extractor.wheel import SubtopicWheelTracker
+from agents.shared.ollama_client import build_local_http_client
 from data.taxonomy import SAFEGUARD_CLASS, remap_legacy_label
 
 _PT_POSITIVE = {
@@ -274,7 +275,7 @@ def _detect_subtopics_structural(
 
 def _detect_ollama_model(host: str, preferred: str | None, *, allow_fallback: bool = True) -> str | None:
     try:
-        with httpx.Client(timeout=2.0) as client:
+        with build_local_http_client(timeout=2.0, client_cls=httpx.Client) as client:
             resp = client.get(f"{host.rstrip('/')}/api/tags")
             if resp.status_code != 200:
                 return None

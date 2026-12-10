@@ -1,10 +1,11 @@
 # Production promotion
 
-The `promote-production` action in **Deploy Azure staging** builds and tests
-one image, pushes it to GHCR, deploys that same digest to staging, and then
-promotes it to the hosted demo. The job uses the existing `staging`
-environment, VM run-command path, and pinned Azure login action. It does not
-provision Azure resources or alter budget settings.
+The `promote-production` action in **Deploy Azure production** builds and tests
+one image on `main`, pushes it to GHCR, and deploys that immutable digest
+directly to the hosted demo. There is no staging deployment or staging smoke
+step. The production job uses the existing `staging` GitHub environment,
+VM run-command path, and pinned Azure login action. It does not provision Azure
+resources or alter budget settings.
 
 ## GitHub preconditions
 
@@ -15,11 +16,12 @@ secrets and VM variables:
 - `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`, `AZURE_LOCATION`
 
 Choose the explicit `promote-production` action on `main` to initiate
-promotion. The job runs only after the staging deploy succeeds. Before
-starting it, confirm the `backup_verified` input only after current off-VM
+promotion. Before starting it, confirm the `backup_verified` input only after current off-VM
 backups exist for all hosted data and private recovery files. This workflow
 does not create an off-VM destination or send backup contents to Actions.
-The repository's `GITHUB_TOKEN` needs package read access to pull the image.
+The build runs the Python, terminal, and frontend contract tests before
+publishing; the production job uses the resulting `@sha256:` digest. The
+repository's `GITHUB_TOKEN` needs package read access to pull the image.
 
 ## VM preconditions
 
@@ -33,7 +35,7 @@ place, and leaves the privacy vault and its keys untouched. It installs the
 workflow's Compose file on the VM only after backing up the previous file;
 automatic rollback restores that file and the prior privacy service sources if the candidate fails.
 
-The promotion installs the privacy server and CLI from the validated image and restarts the existing service. The privacy bootstrap creates
+The promotion installs the privacy server and CLI from the published image and restarts the existing service. The privacy bootstrap creates
 `/srv/diario-hosted-demo/vault/registration.token` as a privacy-service-owned file
 with mode `0600`. Compose mounts only that file read-only at
 `/app/data/privacy/registration.token`, the app's runtime path. The surrounding

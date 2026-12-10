@@ -39,7 +39,6 @@ O holdout pode ser medido com `--holdout`. Essa medida não altera a promoção.
 ```bash
 uv sync --locked --python 3.12
 uv run ruff check .
-uv run ruff format --check .
 uv run pytest -q
 uv run bem-estar-mlops --continuous --holdout --beat-champion
 uv run bem-estar-mlops --serve-check "Hoje me senti tranquilo após conversar."
@@ -48,7 +47,7 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## 4. CI e CT
 
-O workflow de integração contínua é [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), que sincroniza o lock, roda o Ruff, o Pytest e `uv build` em Ubuntu, macOS e Windows. O workflow de treinamento contínuo é [`.github/workflows/mlops-ct.yml`](../.github/workflows/mlops-ct.yml), que executa o ciclo `--continuous`, valida o `--serve-check` e publica os artefatos da execução. Os modelos do extrator continuam simulados no CI; o treino da rede deste pipeline acontece dentro do Pytest num banco temporário.
+O workflow de integração contínua é [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), que sincroniza o lock, roda `ruff check .`, treina a rede temática em modo leve (`--embedder clinical --epochs 1`), executa `pytest -q`, valida os entrypoints (`bem-estar --help`, `bem-estar-mlops --help`), roda os smokes de shell (`tests.smoke_shell`, `tests.smoke_rag_shell`) e `uv build` em Ubuntu, macOS e Windows, além do job `frontend` em `ui/diario_paciente_next/`. O workflow de treinamento contínuo é [`.github/workflows/mlops-ct.yml`](../.github/workflows/mlops-ct.yml), que executa o ciclo `--continuous`, valida o `--serve-check` e publica os artefatos da execução. Os modelos do extrator continuam simulados no CI; o treino da rede deste pipeline acontece dentro do Pytest num banco temporário.
 
 ## 5. Referências
 

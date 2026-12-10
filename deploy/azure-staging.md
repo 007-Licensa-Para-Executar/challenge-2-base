@@ -67,10 +67,10 @@ do vencimento para manter o endereço disponível para além do primeiro ano.
 
 ## Atualizar pelo GitHub
 
-Abra **Actions → Deploy Azure staging → Run workflow** e escolha `main`.
-`plan` prepara a imagem e, com `run_tests` ligado, executa os testes.
-`deploy` sempre roda a suíte antes de publicar a imagem por SHA e atualizar
-a VM. `smoke` consulta o serviço que já está implantado, sem rebuild.
+Abra **Actions → Deploy Azure staging → Run workflow** e escolha `main` e a ação desejada (`plan`, `smoke` ou `deploy`).
+`build` prepara a imagem (e, com `run_tests` ligado ou em `deploy`, executa os testes Python, smoke tests de terminal e testes de contrato do frontend).
+Com `action=deploy`, o job `deploy` (após `build`) publica a imagem por SHA no GHCR e atualiza a VM via `deploy/azure-staging-deploy.sh`.
+Com `action=smoke`, o job `smoke` consulta o serviço já implantado via `deploy/azure-staging-smoke.sh`, sem rebuild.
 O ambiente `staging` usa OIDC e tem a branch `main` autorizada.
 O container publica o painel apenas no loopback da VM. O grupo de
 segurança e o túnel SSH são a fronteira de acesso ao staging. O volume

@@ -136,9 +136,7 @@ metadados de **textos inteiramente sintéticos**, não um produto para pacientes
 - 100 casos sintéticos (60 desenvolvimento / 40 holdout) e avaliação reproduzível.
 - Testes automatizados sem rede nem necessidade de baixar um modelo.
 
-Não há conversa terapêutica com usuário, encaminhamento de emergência, compartilhamento com psicólogo,
-interface web ou coleta de relatos reais. Esses componentes são futuros. Um extrator isolado
-não comprova o requisito de dois agentes trabalhando juntos.
+Não há coleta de relatos reais nem uso clínico com pacientes reais. O protótipo evoluiu para incluir um portal web experimental em Next.js (`ui/diario_paciente_next/`), orquestração multiagente via LangGraph (`agents/orchestrator/`) integrando Agente 1 (`agents/extractor/`) e Agente 2 (`agents/correlator/`), Copiloto RAG (`agents/copilot/`), serviço de privacidade FastAPI (`privacy/`), criptografia em repouso (`security/`) e classificadores neurais de tema e emoção (`models/`), todos operando sobre dados fictícios/sintéticos.
 
 ## Menu principal
 
@@ -398,30 +396,36 @@ correspondem ao `.gitignore`. Ignorar um arquivo não o remove do histórico nem
 removê-la em um novo commit não substitui revogá-la.
 
 As verificações do shell e seus limites estão em [docs/shell-validation.md](docs/shell-validation.md).
-O CI executa testes e build com Python 3.12 em Ubuntu, macOS e Windows; as etapas Windows
-usam explicitamente CMD. Os modelos são simulados no CI. Não há vencedor declarado para o extrator.
+O CI (`ci.yml`) executa testes Python, `ruff`, treino rápido (`models.train --embedder clinical --epochs 1`), smoke tests de shell e build com Python 3.12 em Ubuntu, macOS e Windows (CMD), além do job `frontend` em `ui/diario_paciente_next/` (`npm ci`, testes de contrato, `npm run build` e `npm run typecheck`). Há também workflows para MLOps (`mlops-ct.yml`), observabilidade (`observability-benchmark.yml`) e staging (`deploy-azure-staging.yml`). Os modelos são simulados no CI. Não há vencedor declarado para o extrator.
 
 ## Estrutura e próximos passos
 
 | Diretório | Finalidade |
 | --- | --- |
-| `app/` | Shell, propostas tipadas, roteador e processos canceláveis |
-| `agents/extractor/` | Contrato, configuração, modelo, CLI e SQLite |
-| `evaluation/` | Avaliação reproduzível e métricas |
-| `data/synthetic/` | Casos inventados e anotações preliminares |
+| `app/` | Shell interativo, propostas tipadas, roteador e menu RAG |
+| `agents/extractor/` | Agente 1: contrato, configuração, extração, worker `dashboard_cli`, sentimento VADER e SQLite |
+| `agents/copilot/` | RAG de diários e literatura científica/TCC, guardrails e integração |
+| `agents/correlator/` | Agente 2: correlação clínica com `Agent1Toolbox` e `TCCRetriever` |
+| `agents/orchestrator/` | Orquestração LangGraph (`StateGraph`) do fluxo tratado Agente 1 → Agente 2 |
+| `agents/patient_diary/` | Servidor HTTP local independente para diário fictício e transcrição (`Faster-Whisper`) |
+| `privacy/` | Serviço FastAPI de pseudonimização, redação de tópicos e cofre de identidades |
+| `security/` | Criptografia em repouso (`DiaryEncryptor` Fernet/MultiFernet) e pseudonimização HMAC |
+| `ui/diario_paciente_next/` | Portal web Next.js 16 (React 19, `node:sqlite`, bridges Python e proxy hosted-demo) |
+| `deploy/` | Dockerfile, Docker Compose, scripts de produção, Azure staging e hosted demo |
+| `evaluation/` | Avaliação reproduzível, roteador, RAG, privacidade e relatório de observabilidade |
+| `data/` | Taxonomia única (`taxonomy.py`), gerador sintético, split por grupos e `data/synthetic/` |
 | `tests/` | Testes automatizados isolados de serviços reais |
-| `knowledge_base/` | Reservado para a futura base de conhecimento |
-| `mlops/` | Pipeline de experimento, tracking MLflow e gate por F1 macro |
-| `models/` | Baseline e rede MLP de sentimento, com métricas compartilhadas |
-| `docs/` | Pesquisa, referências, avaliação e planejamento |
+| `knowledge_base/` | Bases de demonstração (`patient_demo/`), literatura (`literature/`) e guias (`tcc/`) |
+| `mlops/` | Pipeline de experimento, tracking MLflow, monitoramento, registry e gate por F1 macro |
+| `models/` | Classificadores de tema (`ClinicalThemeMLP`, `NumpyClinicalMLP`), emoção (`EmotionNeuralNetwork`) e sentimento (`baseline`, `neural_net`) |
+| `docs/` | Pesquisa, referências, avaliação, arquitetura e planejamento |
 
 O uso de um LLM pronto não substitui construir e testar a rede neural exigida pelo Challenge.
-Futuros agentes conversacional e sumarizador poderão consumir o contrato validado, sem
-transferir julgamento clínico à IA. Ferramentas e dados dessas etapas ainda serão definidos.
+Consulte [README_MVP.md](README_MVP.md) para os detalhes das redes neurais e [deploy/README.md](deploy/README.md) para empacotamento e execução em produção.
 
 [Requisitos do Challenge](docs/requirements.md) · [Referências](docs/references.md) ·
 [Colaboração](CONTRIBUTING.md) · [Infraestrutura](docs/infrastructure.md) ·
-[Instalação do Ponytail](docs/ponytail.md).
+[Deploy](deploy/README.md) · [Instalação do Ponytail](docs/ponytail.md).
 
 Não versionar credenciais, relatos reais, bancos locais, modelos baixados ou artefatos brutos
 sem revisão. A questão orientadora é ampliar o potencial humano preservando autonomia,

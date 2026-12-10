@@ -98,9 +98,10 @@ O treinamento combina relatos reais anonimizados em português (`data/real_diari
   - Precisão, Recall e F1-Score por tema (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
   - Matriz de Confusão salva como artefato visual.
 
-### Baseline Didático em NumPy vs. Módulo PyTorch
+### Baseline Didático em NumPy, PyTorch e Rede de Emoções
 - **Baseline em NumPy Puro:** Para demonstrar domínio conceitual dos algoritmos de backpropagation e cálculo analítico de gradientes (atendendo ao checklist didático do projeto), o repositório disponibiliza a versão vetorizada em NumPy puro (`models/numpy_mlp.py`), também alimentada pelos embeddings SBERT de 384 dimensões.
-- **Módulo de Produção em PyTorch:** Suporte a normalização modular, calibração por *Temperature Scaling*, abstenção segura e integração completa com MLflow (`models/torch_mlp.py` e `models/train.py`).
+- **Módulo de Produção em PyTorch:** Suporte a normalização modular (`batch_norm`, `layer_norm`, `rms_norm`, `none`), calibração por *Temperature Scaling*, abstenção segura (limiar e margem) e integração completa com MLflow (`models/torch_mlp.py` e `models/train.py`, CLI `bem-estar-train`).
+- **Rede Neural de Emoções em NumPy (`models/emotion_net.py`):** Rede feedforward complementar em NumPy puro com features híbridas TF-IDF (palavra + caractere) e seleção Chi² para predição multirrótulo das 7 emoções de Ekman (`models/train_emotion.py`, `models/emotion_predictor.py`, `models/emotion_cli.py`).
 
 ---
 
@@ -109,14 +110,14 @@ O treinamento combina relatos reais anonimizados em português (`data/real_diari
 A comparação a seguir é técnica e não significa que RNN, LSTM ou GRU estejam
 implementados no repositório atual.
 
-Para processamento de relatos clínicos, o ecossistema disponibiliza tanto o MLP sobre embeddings densos SBERT quanto modelos sequenciais de referência (`models/torch_mlp.py`):
+Para processamento de relatos clínicos, o repositório implementa o MLP sobre embeddings densos SBERT (`ClinicalThemeMLP` em `models/torch_mlp.py`). Modelos sequenciais (RNN, LSTM, GRU) permanecem apenas como referência teórica comparativa abaixo:
 
-| Arquitetura | Mecanismo Central | Ponto Forte no Projeto | Quando Utilizar |
+| Arquitetura | Mecanismo Central | Ponto Forte no Projeto | Status / Quando Utilizar |
 | :--- | :--- | :--- | :--- |
-| **SBERT + MLP (`ClinicalThemeMLP`)** | Encoder SBERT congelado (384d) + camadas densas lineares | Alta compreensão semântica contextual em português, determinístico, baixa latência na inferência | **Padrão Atual:** Receber o diário, identificar o tema e gerar os percentuais (`%`) para os 6 temas. |
-| **Simple RNN (`ClinicalSequentialClassifier`)** | Estado oculto recorrente: $h_t = \text{ReLU}(W x_t + U h_{t-1} + b)$ | Captura ordem temporal de palavras com poucos parâmetros | Textos curtos e didática de dependência temporal básica. |
-| **LSTM (Long Short-Term Memory)** | Células com portões de esquecimento (*forget*), entrada (*input*) e saída (*output*) | Resolve dependências de longo prazo e mitiga vanishing gradients | Relatos longos onde o contexto do início do diário altera o sentido clínico do final. |
-| **GRU (Gated Recurrent Unit)** | Portões de atualização (*update*) e reinício (*reset*) | Convergência mais rápida que LSTM com desempenho equivalente | Cenários com menor volume de dados ou restrição de memória/latência. |
+| **SBERT + MLP (`ClinicalThemeMLP`)** | Encoder SBERT congelado (384d) + camadas densas lineares | Alta compreensão semântica contextual em português, determinístico, baixa latência na inferência | **Implementado (Padrão Atual):** Receber o diário, identificar o tema e gerar os percentuais (`%`) para os 6 temas. |
+| **Simple RNN (Conceitual)** | Estado oculto recorrente: $h_t = \text{ReLU}(W x_t + U h_{t-1} + b)$ | Captura ordem temporal de palavras com poucos parâmetros | *Não implementado* — referência didática de dependência temporal básica. |
+| **LSTM (Conceitual)** | Células com portões de esquecimento (*forget*), entrada (*input*) e saída (*output*) | Resolve dependências de longo prazo e mitiga vanishing gradients | *Não implementado* — alternativa teórica para relatos longos. |
+| **GRU (Conceitual)** | Portões de atualização (*update*) e reinício (*reset*) | Convergência mais rápida que LSTM com desempenho equivalente | *Não implementado* — alternativa teórica com menor custo de memória. |
 
 ---
 

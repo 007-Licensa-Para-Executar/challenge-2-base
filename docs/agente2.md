@@ -4,6 +4,8 @@ O [contrato da demonstração integrada](contrato-integracao-agentes.md) descrev
 
 > Para o caminho executável que usa dados tratados, consulte a [integração da API HTTP interna](api-local-pseudonimizacao.md).
 
+> **Estado atual no repositório:** este guia preserva a especificação original de 3 modos (`sintese`, `rascunho`, `briefing`) e seus exemplos conceituais. Na implementação atual do repositório, o Agente 2 está em `agents/correlator/` (`service.py`, `cli.py`, `contracts.py`, `prompt.py`, usando `Agent1Toolbox`, `TCCRetriever` de `agents/copilot/tcc_rag.py` e `OllamaAgent2LLM` com `qwen3:4b`), integrado ao fluxo protegido com `agents/copilot/` (`service.py`, `literature.py`) e orquestrado via LangGraph em `agents/orchestrator/service.py`. Os arquivos conceituais `agents/correlator/retrieval.py` e `tests/test_agent2.py` abaixo não existem no repo; os testes reais estão em `tests/test_agent2_rag.py`, `tests/test_agent_orchestrator.py` e `tests/test_orchestrator_integration.py`.
+
 ## 1. Identificação e Propósito do Agente
 * **Arquivos no Código:** `agents/correlator/service.py`, `agents/correlator/prompt.py`, `agents/correlator/contracts.py`, `agents/correlator/retrieval.py`
 * **Contratos de Saída (documentos):** `LongitudinalSynthesis` (modo síntese), `RascunhoEvolucao` (modo rascunho), `BriefingCopiloto` (modo briefing)

@@ -50,6 +50,10 @@ O agrupamento visual por Status ainda não foi confirmado. A API pública utiliz
 
 Foram observados três usuários com acesso: um administrador e dois com leitura. Confirmar os seis integrantes e conceder permissões de contribuição adequadas antes de distribuir tarefas. Os acessos existentes não foram alterados.
 
-### Aplicação e CI
+### Aplicação e CI (estado atual)
 
-Em 26/10/2026, a proposta de diário entre sessões foi definida. A primeira implementação usa CLI Python, SDK Ollama, Pydantic, SQLite e dados sintéticos. Dependências estão fixadas no uv.lock; os testes não exigem modelos ou rede. O workflow Python checks executa lint, testes e build. A execução remota do CI só será confirmada após publicação da branch. Consultar README e docs/evaluation-results.md para o estado medido; pastas reservadas não representam requisitos acadêmicos concluídos.
+O repositório evoluiu além do snapshot inicial de 22/10/2026:
+- **Aplicação Python (`pyproject.toml`, Python `>=3.12,<3.13`, `uv`):** CLIs `bem-estar`, `bem-estar-extract`, `bem-estar-copilot`, `bem-estar-agent2`, `bem-estar-train`, `bem-estar-evaluate`, `bem-estar-rag-evaluate`, `bem-estar-route-evaluate`, `bem-estar-dataset` e `bem-estar-mlops`.
+- **Serviços e agentes:** Agente 1 (`agents/extractor/`), Agente 2 (`agents/correlator/` e `agents/copilot/`), orquestração LangGraph (`agents/orchestrator/service.py`), API FastAPI de pseudonimização (`privacy/server.py`) e servidor local do diário (`agents/patient_diary/local_app.py`).
+- **Interface web:** Next.js `16.4.6` + React `19.3.1` em `ui/diario_paciente_next/` (`/`, `/cadastro`, `/diario`, `/psicologa`, `/psicologa/impactbench`).
+- **CI/CD e Deploy:** workflows em `.github/workflows/` (`ci.yml` com matriz Ubuntu/macOS/Windows + job `frontend`, `mlops-ct.yml`, `observability-benchmark.yml`, `deploy-azure-staging.yml`) e empacotamento em `deploy/Dockerfile` e `deploy/hosted-demo-compose.yml`. Consultar `README.md` e `docs/evaluation-results.md` para detalhes de execução e métricas.

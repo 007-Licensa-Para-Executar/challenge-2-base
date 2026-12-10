@@ -1,6 +1,6 @@
 # Deploy em Produção — Diário Emocional (Fullstack Next.js + Python + SQLite)
 
-Este diretório reúne os artefatos de empacotamento e inicialização em produção do sistema `ui/diario_paciente_next` integrado ao pipeline Python (`models.emotion_cli`, `agents.extractor.dashboard_cli`, `agents/copilot`) e ao banco SQLite (`auth.sqlite`).
+Este diretório reúne os artefatos de empacotamento e inicialização em produção do sistema `ui/diario_paciente_next` integrado ao pipeline Python (`models.emotion_cli`, `agents.extractor.dashboard_cli`, `agents/copilot`, `agents.orchestrator.integration_cli`, `privacy/`) e ao banco SQLite (`auth.sqlite`).
 
 ## Pré-requisitos e Artefatos Obrigatórios
 
@@ -44,7 +44,7 @@ Validam `.venv` e os artefatos em `dist/`, geram o build se `.next/BUILD_ID` nã
 
 ## Opção 2: Container Docker (`deploy/Dockerfile` e `deploy/docker-compose.yml`)
 
-A imagem instala Node 22 + Python 3.12 (PyTorch CPU), pré-baixa `intfloat/multilingual-e5-small` em `/opt/hf-cache`, compila `ui/diario_paciente_next`, configura `HF_HUB_OFFLINE=1` / `TRANSFORMERS_OFFLINE=1` e expõe a porta `3000` com `HEALTHCHECK` em `/api/health?warmup=1`.
+A imagem instala Node 22 + Python 3.12 (PyTorch CPU), `ffmpeg`, `libgomp1` e `poppler-utils`, pré-baixa `intfloat/multilingual-e5-small` em `/opt/hf-cache` e `Systran/faster-whisper-tiny` em `/app/data/models/faster-whisper-tiny`, compila `ui/diario_paciente_next`, configura `HF_HUB_OFFLINE=1` / `TRANSFORMERS_OFFLINE=1` e expõe a porta `3000` com `HEALTHCHECK` em `/api/health`.
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d --build

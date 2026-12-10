@@ -13,11 +13,11 @@ Este documento descreve o protocolo experimental de validação do classificador
   - `fisico` (**Físico**)
   - `rupturas` (**Rupturas**)
   - `outros` (**Outros** — sem tema clínico claro, relato neutro ou classe de salvaguarda por abstenção)
-- **Partição Estratificada e Agrupada:** Separação estrita por famílias de origem (`group_id`) via [`data/split.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/data/split.py), impedindo vazamento de dados (*data leakage*) entre treino (~70%), validação (~15%) e teste independente (~15%).
-- **Representação Semântica Contínua (SBERT):** [`SBERTEmbedder`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/sbert_embedder.py) utilizando `sentence-transformers` com o modelo padrão congelado `intfloat/multilingual-e5-small` ($d = 384$, normalização $\ell_2$). Por ser pré-treinado e congelado, não vaza informação entre splits (ao contrário de ajustes de vocabulário locais).
-- **Arquitetura Neural:** [`ClinicalThemeMLP`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/torch_mlp.py) em PyTorch (`Linear(384, 128) -> Norm -> ReLU -> Dropout(0.3) -> Linear(128, 64) -> ReLU -> Dropout(0.2) -> Linear(64, 6)`) comparada contra [`NumpyClinicalMLP`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/numpy_mlp.py) do zero e `DummyClassifier` (classe majoritária).
+- **Partição Estratificada e Agrupada:** Separação estrita por famílias de origem (`group_id`) via [`data/split.py`](../data/split.py), impedindo vazamento de dados (*data leakage*) entre treino (~70%), validação (~15%) e teste independente (~15%).
+- **Representação Semântica Contínua (SBERT):** [`SBERTEmbedder`](../models/sbert_embedder.py) utilizando `sentence-transformers` com o modelo padrão congelado `intfloat/multilingual-e5-small` ($d = 384$, normalização $\ell_2$). Por ser pré-treinado e congelado, não vaza informação entre splits (ao contrário de ajustes de vocabulário locais).
+- **Arquitetura Neural:** [`ClinicalThemeMLP`](../models/torch_mlp.py) em PyTorch (`Linear(384, 128) -> Norm -> ReLU -> Dropout(0.3) -> Linear(128, 64) -> ReLU -> Dropout(0.2) -> Linear(64, 6)`) comparada contra [`NumpyClinicalMLP`](../models/numpy_mlp.py) do zero e `DummyClassifier` (classe majoritária).
 - **Saída Percentual e Abstenção:** Ao receber um diário, o classificador identifica o tema e gera percentuais (`%`) para cada uma das 6 classes via Softmax calibrada. Confiança máxima inferior a $\tau = 0.50$ direciona a decisão operacional para `outros`.
-- **Otimização e Calibração:** AdamW ($lr = 0{,}005$, weight decay $10^{-3}$), gradient clipping com norma máxima 1.0, 35 épocas, batch size 32, seleção de checkpoint pelo melhor Macro-F1 de **validação** e calibração pós-treino por **Temperature Scaling** (Guo et al., 2017) minimizando NLL via L-BFGS.
+- **Otimização e Calibração:** AdamW ($lr = 0{,}005$, weight decay $10^{-3}$), gradient clipping com norma máxima 1.0, 40 épocas padrão (com *early stopping* `patience=15` e `lr_scheduler="cosine"`), batch size 32, seleção de checkpoint pelo melhor Macro-F1 de **validação** e calibração pós-treino por **Temperature Scaling** (Guo et al., 2017) minimizando NLL via L-BFGS.
 
 ---
 
@@ -26,7 +26,8 @@ Este documento descreve o protocolo experimental de validação do classificador
 Para reproduzir o treinamento e gerar os relatórios oficiais da rodada atual na taxonomia de 6 temas com SBERT:
 
 ```bash
-uv run python -m models.train --embedder sbert
+uv run bem-estar-train --embedder sbert
+# ou: uv run python -m models.train --embedder sbert
 ```
 
 O pipeline registra automaticamente as métricas no MLflow e salva os seguintes artefatos em `dist/`:
@@ -34,8 +35,8 @@ O pipeline registra automaticamente as métricas no MLflow e salva os seguintes 
 - `theme_embedder.joblib`: Configuração serializada do `SBERTEmbedder` (sem duplicar os pesos do encoder pré-treinado).
 - `best_numpy_mlp.npz`: Pesos do baseline didático em NumPy puro.
 - `comparison_report.json`: Comparativo entre PyTorch MLP (com política de limiar e argmax puro), NumPy MLP e baseline majoritário, além dos parâmetros de calibração (`temperature`, `ece_before`, `ece_after`).
-- `classification_report.json` e `threshold_classification_report.json`: Precisão, revocação e F1-Score para cada um dos 6 temas (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
-- `split_manifest.json`: Manifesto com hashes SHA-256 de dados e código-fonte para reprodutibilidade.
+- `threshold_classification_report.json`: Precisão, revocação e F1-Score para cada um dos 6 temas (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
+- `confusion_matrix.png`, `learning_curves.json`, `theme_classes.json` e `split_manifest.json` (com hashes SHA-256 de dados e código-fonte para reprodutibilidade).
 
 ---
 

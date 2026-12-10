@@ -21,18 +21,18 @@ As sugestões de evidência abaixo são critérios internos de aceite do time. N
 | Pelo menos um resource como base de projeto, com até dois anos | `documentation: resource` | Referência datada e sua influência sobre o projeto registradas |
 | MVP funcional | `goal: mvp` | Execução a partir de clone limpo e demonstração ponta a ponta |
 
-## Checklist de conclusão
+## Checklist de conclusão (estado atual do repositório)
 
-- [ ] Problema, público e escopo aprovados pelo grupo.
-- [ ] Dois agentes colaboram em um fluxo demonstrável.
-- [ ] Base de conhecimento funciona e suas fontes estão documentadas.
-- [ ] Pipeline de MLOps executável e evidências de experimentos.
-- [ ] Rede neural construída, treinada e testada pelo grupo.
-- [ ] API utilizada efetivamente pelos agentes.
-- [ ] Código versionado e contribuições rastreáveis.
-- [ ] Ética e explicabilidade avaliadas.
-- [ ] Resource elegível registrado em references.md.
-- [ ] MVP executável e demonstração preparada.
+- [x] Problema, público e escopo documentados pelo grupo (`docs/project-knowledge.md` e `docs/relatorio-alinhamento/relatorio.md`).
+- [x] Dois agentes colaboram em um fluxo demonstrável (`agents/extractor/`, `agents/correlator/`, `agents/copilot/` e orquestração em `agents/orchestrator/service.py`).
+- [x] Base de conhecimento funcional para demonstração e suas fontes documentadas (`knowledge_base/patient_demo/`, `knowledge_base/literature/`, `knowledge_base/tcc/`).
+- [x] Pipeline de MLOps executável e rastreado com MLflow (`mlops/pipeline.py`, `mlops/cli.py`, `.github/workflows/mlops-ct.yml`).
+- [x] Rede neural construída, treinada e testada pelo grupo (`models/torch_mlp.py`, `models/numpy_mlp.py`, `models/sbert_embedder.py`, `models/emotion_net.py`).
+- [x] API utilizada efetivamente pelos agentes (`privacy/server.py` em FastAPI, Ollama local, `agents/patient_diary/local_app.py`).
+- [x] Código versionado e contribuições rastreáveis em Git/GitHub com CI em `.github/workflows/ci.yml`.
+- [x] Ética e explicabilidade avaliadas e documentadas (`docs/etic-risks.md`, `docs/lgpd-seguranca.md`, citações literais ancoradas).
+- [x] Resource elegível registrado em `references.md`.
+- [x] MVP executável via CLI (`bem-estar`, `bem-estar-copilot`) e interface Next.js (`ui/diario_paciente_next/`).
 
 O simples uso de um LLM pronto não deve ser tratado como evidência de que o grupo construiu e testou a rede neural exigida.
 

@@ -13,6 +13,9 @@
 \usepackage{float}
 \usepackage{amssymb}
 \usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning}
 
 % ---------- Ajustes ----------
 \setlength{\parindent}{0pt}
@@ -22,8 +25,8 @@
 \renewcommand{\arraystretch}{1.8}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\cab}[1]{\textbf{#1}}
-\usepackage{tikz}
-\usetikzlibrary{shapes.geometric,arrows.meta,positioning}
+\sloppy
+\emergencystretch=3em
 \title{\textbf{Documentação da Solução Multiagente}}
 \author{}
 \date{}
@@ -41,8 +44,8 @@
 \begin{itemize}
   \item Nome do grupo: 007
   \item Integrantes: Bruno, Diogo, Gabriella, Jonathan, Lucas Bareli e Pâmela.
-  \item Data: 27/11/2026
-  \item Versão: 3
+  \item Data: 10/12/2026
+  \item Versão: 4
 \end{itemize}
 
 % =====================================================
@@ -104,22 +107,23 @@ Desenvolver um sistema multiagente que apoie o acompanhamento psicológico entre
   \item Garantir proteção de dados e limites éticos.
   \item Estruturar a colaboração entre os agentes em caixa preta: o Agente 1 publica registros validados em um barramento de documentos, e o Agente 2 os lê, junto com os textos originais, para produzir sínteses longitudinais, rascunhos de evolução e briefings.
   \item Garantir que os briefings do Agente 2 se apoiem somente em fontes autorizadas, abstendo-se quando não houver respaldo suficiente.
+  \item Estruturar a colaboração entre os agentes com contratos tipados e orquestração em LangGraph (\texttt{agents/\allowbreak orchestrator/\allowbreak service.py}): o Agente 1 extrai registros estruturados e o Agente 2 (\texttt{agents/correlator/} e \texttt{agents/copilot/}) consulta ferramentas do Agente 1, diários protegidos e bases de conhecimento.
 \end{itemize}
 
 \subsection{Visão Geral dos Agentes}
 \begin{tabularx}{\textwidth}{|p{3.5cm}|Y|}
   \hline
   \cab{Agente} & \cab{Função Principal} \\ \hline
-  Agente 1 & Extrair, a partir do macrotema classificado pela rede neural MLP, os subtemas, as evidências literais, o sentimento e o indício textual de risco de cada registro do diário de bordo. \\ \hline
-  Agente 2 (Analista/Copiloto) & Agregar os registros de uma janela temporal de 7, 14 ou 30 dias e produzir, conforme o modo escolhido pelo psicólogo, uma síntese longitudinal, um rascunho de evolução ou um briefing com hipóteses ancoradas em diretrizes autorizadas, com citações e abstenção quando não houver respaldo. \\ \hline
+  Agente 1 & Extrair, a partir do macrotema classificado pela rede neural MLP (\texttt{ClinicalThemeMLP}), os subtemas, as evidências literais, o sentimento (com checagem VADER PT) e o indício textual de risco de cada registro do diário. \\ \hline
+  Agente 2 (Analista/Copiloto) & Consultar o histórico autorizado via \texttt{Agent1Toolbox} e \texttt{CopilotService}, calcular contagens e resumos por período, e recuperar trechos de TCC (\texttt{TCCRetriever}) e literatura científica (\texttt{search\_literature}) com citações e abstenção quando não houver respaldo. \\ \hline
 \end{tabularx}
 
 \subsection{Matriz de Colaboração entre Agentes}
-\begin{tabularx}{\textwidth}{|p{2.2cm}|Y|Y|Y|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.2cm}|Y|Y|Y|}
   \hline
   \cab{Agente} & \cab{Responsabilidade} & \cab{Entrada Recebida} & \cab{Saída Produzida} \\ \hline
-  Agente 1 & Extrair subtemas, evidências literais, sentimento e indício de risco de cada registro & Texto do diário de bordo e macrotema da rede neural MLP & Objeto JSON validado \\ \hline
-  Agente 2 (Analista/Copiloto) & Agregar a janela temporal, sintetizar padrões, redigir rascunhos e preparar briefings ancorados em diretrizes autorizadas & Registros validados e textos originais da janela (barramento e camada restrita); subtema de foco, no briefing & Síntese, rascunho (não validado) ou briefing com citações, ou declaração de abstenção \\ \hline
+  Agente 1 & Extrair subtemas, evidências literais, sentimento e indício de risco de cada registro & Texto tratado do diário (ou transcrição via \texttt{FasterWhisperTranscriber}) e macrotema da rede neural MLP & Objeto JSON validado (\texttt{Agent1Output}) e armazenado em SQLite \\ \hline
+  Agente 2 (Analista/Copiloto) & Responder consultas longitudinais, contar menções, sintetizar diários protegidos e recuperar diretrizes TCC/literatura & Pergunta do psicólogo, paciente/período, registros estruturados (\texttt{StoredAnalysis}) e textos tratados & Resposta estruturada com citações literais (\texttt{Agent2Response} / \texttt{CopilotAnswer}) ou \texttt{insufficient\_\allowbreak evidence} \\ \hline
 \end{tabularx}
 
 % =====================================================
@@ -151,23 +155,12 @@ sem truncamento silencioso. % Nesta versão a entrada é textual; os campos de m
 O agente combina uma etapa de classificação por rede neural com uma única chamada ao modelo
 de linguagem:
 \begin{enumerate}
-  \item Validação da entrada (texto não vazio e dentro dos limites de tamanho).
-  \item Classificação do macrotema pela rede neural MLP: o texto é convertido em um vetor
-        denso e classificado em um dos seis temas. Se a probabilidade máxima for inferior a
-        0,50, o macrotema é \texttt{outros\_indeterminado}. O macrotema e sua confiança são
-        repassados ao modelo de linguagem como contexto.
-  \item Verificação de que o modelo é local, instalado e identificável por digest; modelos
-        com roteamento remoto são rejeitados.
-  \item Chamada ao modelo local com o System Prompt, temperatura 0, semente fixa e saída
-        restrita ao esquema JSON definido, para extrair subtemas, evidências, sentimento,
-        polaridade e indício de risco.
-  \item Validação da resposta com o mesmo esquema (Pydantic) e conferência de que cada
-        citação literal existe no texto de origem. Se a resposta for inválida, vazia, recusada
-        ou tiver citação não localizada, nenhuma extração é fabricada: o resultado é um erro
-        com código.
-  \item Persistência do resultado no barramento de documentos local (SQLite), com versões,
-        digest do modelo e latência. O texto original é guardado na camada restrita, com o
-        mesmo identificador do registro.
+  \item Validação da entrada (texto não vazio e dentro dos limites de tamanho) e, no fluxo protegido, pseudonimização via API FastAPI local (\texttt{privacy/server.py}).
+  \item Classificação do macrotema pela rede neural MLP (\texttt{ClinicalThemeMLP}): o texto é convertido em um vetor denso de 384 dimensões via \texttt{SBERTEmbedder} (\texttt{intfloat/multilingual-e5-small}) e classificado em um dos seis temas de \texttt{data/taxonomy.py} (\texttt{autopercepcao}, \texttt{vinculos}, \texttt{desempenho}, \texttt{fisico}, \texttt{rupturas}, \texttt{outros}). Se a probabilidade máxima for inferior ao limiar (0,50) ou a margem for insuficiente, aplica-se a classe de salvaguarda \texttt{outros}.
+  \item Verificação de que o modelo local no Ollama (\texttt{EXTRACTOR\_MODEL=qwen3:4b} em \texttt{agents/extractor/config.py}) está configurado em loopback local (\texttt{http://127.0.0.1:11434}); destinos remotos são rejeitados.
+  \item Chamada ao modelo local com o System Prompt, temperatura 0, semente fixa e saída restrita ao esquema JSON definido, para extrair subtemas, evidências, sentimento, polaridade e indício de risco, acompanhada de validação léxica paralela de polaridade em português (VADER em \texttt{agents/extractor/sentiment.py}).
+  \item Validação da resposta com o mesmo esquema (Pydantic) e conferência de que cada citação literal existe no texto de origem. Se a resposta for inválida, vazia, recusada ou tiver citação não localizada, nenhuma extração é fabricada: o resultado é um erro explícito.
+  \item Persistência local em SQLite (\texttt{agents/extractor/storage.py} com criptografia opcional em repouso via \texttt{DiaryEncryptor} em \texttt{security/encryption.py}, ou \texttt{ProtectedDiaryStore} no fluxo integrado), preservando metadados e rastreabilidade.
 \end{enumerate}
 O macrotema é decidido pela rede neural. Subtemas, sentimento e indício de risco são
 decididos pelo modelo de linguagem, guiado pelas regras do prompt (por exemplo, em caso de
@@ -179,10 +172,9 @@ modelo. Menções históricas, negadas, figuradas ou a terceiros de dano a si re
 \subsubsection{Saídas}
 O agente retorna um objeto JSON com a seguinte estrutura:
 \begin{itemize}
-    \item Macrotema validado: categoria atribuída pela rede neural entre seis possíveis
-          (autoestima e identidade; relacionamentos e família; trabalho, estudos e finanças;
-          saúde, sono e rotina; perdas, luto e rupturas; ou \texttt{outros\_indeterminado}),
-          com a confiança da predição;
+    \item Macrotema validado: categoria atribuída pela rede neural
+          (\texttt{autopercepcao}, \texttt{vinculos}, \texttt{desempenho}, \texttt{fisico},
+          \texttt{rupturas} ou \texttt{outros}), com a confiança da predição;
     \item Subtemas: de um a seis itens, cada um com nome, descrição clínica curta e uma ou
           mais evidências. Cada evidência traz a citação literal e as posições de início e
           fim no relato;
@@ -242,35 +234,35 @@ Não confunda tristeza, preocupação, nervosismo ou sintomas físicos com indí
 Não use nao\_identificado como garantia de segurança. Não faça previsões clínicas.
 
 \subsubsection{Ferramentas Utilizadas}
-\begin{tabularx}{\textwidth}{|p{5cm}|Y|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.6cm}|Y|}
   \hline
   \cab{Ferramenta} & \cab{Finalidade} \\ \hline
-  Ollama (local) & Executar o modelo de linguagem na própria máquina, sem enviar dados a serviços externos. \\ \hline
-  Qwen3 4B e Gemma 3 4B & Modelos candidatos para a extração, a serem comparados por avaliação (nenhum vencedor definido). \\ \hline
-  PyTorch (MLP) e SBERT & Vetorizar o relato e classificar o macrotema em seis temas. \\ \hline
-  Pydantic & Definir o esquema da saída e validar a resposta do modelo. \\ \hline
-  SQLite & Registrar localmente cada execução (entrada sintética, resultado, versões e digest). \\ \hline
+  Ollama (local) & Executar o modelo de linguagem em loopback local (\texttt{EXTRACTOR\_MODEL=qwen3:4b} em \texttt{agents/extractor/config.py}). \\ \hline
+  Qwen3 4B e VADER PT & Extração estruturada via \texttt{qwen3:4b} e checagem léxica de polaridade em português (\texttt{agents/extractor/sentiment.py}). \\ \hline
+  PyTorch (MLP) e SBERT & Vetorizar o relato (\texttt{SBERTEmbedder} / \texttt{multilingual-e5-small}) e classificar o macrotema em seis classes (\texttt{ClinicalThemeMLP}). \\ \hline
+  Pydantic & Definir o esquema da saída e validar a resposta do modelo (\texttt{agents/extractor/contracts.py}). \\ \hline
+  SQLite e Fernet & Persistir localmente execuções (\texttt{agents/extractor/storage.py}) com criptografia opcional em repouso (\texttt{security/encryption.py}). \\ \hline
+  FastAPI e Faster-Whisper & Pseudonimização local (\texttt{privacy/server.py}) e transcrição de áudio local (\texttt{agents/patient\_diary/}). \\ \hline
   Python, uv e pytest & Implementação, gerenciamento de dependências e testes automatizados. \\ \hline
-  Ruff e GitHub Actions & Verificação de código e integração contínua. \\ \hline
+  Ruff e GitHub Actions & Verificação de código e integração contínua (\texttt{.github/workflows/ci.yml}). \\ \hline
 \end{tabularx}
 
 \subsection{Agente Analista/Copiloto}
 
 \subsubsection{Objetivo}
-O Agente Analista/Copiloto reúne, em um único agente, duas funções que antes estavam separadas: a síntese longitudinal dos registros de um paciente e o apoio à preparação da consulta com diretrizes autorizadas. Ele opera em três modos, escolhidos pelo psicólogo. No modo \textbf{síntese}, agrega os registros de uma janela de 7, 14 ou 30 dias e identifica padrões. No modo \textbf{rascunho}, pré-estrutura uma evolução de prontuário para edição e validação do psicólogo. No modo \textbf{briefing}, prepara hipóteses investigativas ancoradas em diretrizes autorizadas, quando o psicólogo seleciona um subtema ou uma correlação. O agente não atua na relação com o paciente e não aponta diagnósticos.
+O Analista/Copiloto (\texttt{agents/correlator/} e \texttt{agents/copilot/}) reúne a consulta longitudinal aos registros estruturados do Agente 1 (\texttt{Agent1Toolbox}), a busca e síntese em diários protegidos (\texttt{CopilotService}), e o apoio baseado em diretrizes TCC (\texttt{TCCRetriever}) e literatura científica (\texttt{search\_literature}). A orquestração do fluxo tratado entre Agente 1 e Agente 2 é executada via LangGraph (\texttt{StateGraph} em \texttt{agents/orchestrator/service.py}). Modos adicionais da especificação conceitual (como rascunho de evolução e RRF) permanecem documentados como evolução futura.
 
 \subsubsection{Usuário Atendido}
-O psicólogo é o único usuário do agente. O paciente não interage com ele nem recebe seus resultados diretamente.
+O psicólogo é o único usuário do agente (via painel Next.js em \texttt{/psicologa} ou CLI \texttt{bem-estar-copilot} / \texttt{bem-estar-agent2}). O paciente não interage com ele nem recebe seus resultados diretamente.
 
 \subsubsection{Entradas}
-O agente recebe quatro tipos de informação:
+O agente recebe:
 \begin{itemize}
-  \item o pedido do psicólogo, com o modo, a janela (7, 14 ou 30 dias), a data final e, no briefing, o subtema de foco;
-  \item os registros validados do paciente dentro da janela, lidos do barramento de documentos como documentos \texttt{registro\_estruturado} com status \texttt{valido};
-  \item os textos originais desses registros, lidos da camada restrita pelo identificador de cada registro;
-  \item no briefing, os trechos recuperados da base de diretrizes, com identificador, seção e score de relevância.
+  \item a pergunta ou comando do psicólogo (ex.: \texttt{/diarios}, \texttt{/temas}, \texttt{/resumo}, \texttt{/literatura}), o identificador do paciente e o recorte temporal;
+  \item os registros estruturados (\texttt{StoredAnalysis}) e os textos tratados armazenados no \texttt{ProtectedDiaryStore} (\texttt{agents/copilot/storage.py});
+  \item no fluxo de consulta a diretrizes ou literatura, os trechos recuperados via BM25 em \texttt{agents/copilot/tcc\_rag.py} e \texttt{agents/copilot/literature.py}.
 \end{itemize}
-O agente só analisa registros do paciente indicado no pedido. Ele não chama o Agente Extrator: trabalha apenas com os documentos que o Agente Extrator publicou.
+O agente só analisa registros do paciente indicado no pedido. A troca de informações entre Agente 1 e Agente 2 ocorre por contratos tipados e ferramentas (\texttt{Agent1Toolbox}) mediadas pelo orquestrador.
 
 \subsubsection{Processamento}
 \paragraph{Modo síntese.} O processamento tem duas partes. A primeira é determinística e feita pelo código: conta as menções de cada subtema, calcula o sentimento mais frequente, a polaridade média, a primeira e a última ocorrência de cada subtema, e a distribuição de registros positivos, neutros e negativos (com limiares de $\pm$0,15). A segunda é interpretativa e feita pelo modelo de linguagem local, com temperatura 0,1 e semente fixa. Esse modelo recebe o histórico cronológico com o texto original de cada relato e as estatísticas agregadas, e produz as correlações, os fatores de proteção e os pontos de atenção. Cada correlação indica os registros que a sustentam. Se os relatos da janela ultrapassarem 24.000 caracteres, a análise é recusada, sem truncamento silencioso.
@@ -280,12 +272,16 @@ O agente só analisa registros do paciente indicado no pedido. Ele não chama o 
 \paragraph{Modo briefing.} A consulta à base de diretrizes é montada a partir do nome do subtema e buscada em um motor híbrido (BM25 com embeddings e5-small, com rankings combinados por Reciprocal Rank Fusion). Somente trechos com score maior ou igual a 0,70 são aceitos. Se nenhum for aceito, o modelo não é chamado e o agente se abstém. Com os trechos aceitos, o modelo gera hipóteses investigativas com a referência \texttt{[Documento, Seção]}, e o código confere que cada referência corresponde a um trecho recuperado. A consulta usa apenas o nome do subtema, e os relatos do paciente não são enviados à base de diretrizes.
 
 \subsubsection{Saídas}
-O agente produz um de três documentos, cada um com contrato próprio:
+O Agente 2 roteia a solicitação (de forma determinística ou via \texttt{QueryPlan} com \texttt{qwen3:4b} em \texttt{agents/correlator/service.py}) entre:
 \begin{itemize}
   \item \textbf{Síntese} (\texttt{LongitudinalSynthesis}): identificação do paciente, janela (duração, início e fim), total de relatos processados e descartados, distribuição de polaridade, ranking de subtemas (menções, sentimento mais comum, polaridade média e datas de ocorrência), correlações identificadas (subtema de origem, impacto observado, explicação, força da evidência entre 0 e 1 e registros de origem), fatores de proteção e pontos de atenção para a sessão. Os campos numéricos vêm do código.
   \item \textbf{Rascunho} (\texttt{RascunhoEvolucao}): parágrafos da evolução com status \texttt{nao\_validado}. Só pode ser exportado ao prontuário depois da aprovação da psicóloga.
   \item \textbf{Briefing} (\texttt{BriefingCopiloto}): subtema de foco, status de abstenção com o motivo, quando houver, e hipóteses investigativas, cada uma com suas referências. A abstenção é um resultado válido, e não um erro.
+  \item \textbf{Ferramentas do Agente 1 (\texttt{Agent1Toolbox}):} contagem exata de menções a subtemas e resumos por período com cálculo determinístico;
+  \item \textbf{Copiloto de Diários (\texttt{CopilotService}):} recuperação BM25 (ou E5 local opcional) sobre trechos tratados, no modo extrativo ou síntese com Ollama (\texttt{qwen3:4b}), conferindo que todas as referências pertencem ao contexto recuperado;
+  \item \textbf{Base TCC e Literatura (\texttt{TCCRetriever} e \texttt{search\_literature}):} recuperação BM25 sobre protocolos TCC e artigos aprovados no manifesto, com filtro de suficiência e abstenção explícita (\texttt{insufficient\_evidence}) quando não há respaldo.
 \end{itemize}
+O agente produz respostas estruturadas validadas por Pydantic (\texttt{Agent2Response}, \texttt{CopilotAnswer} e \texttt{LiteratureConsultation}) contendo a resposta textual (ou extrativa), as citações literais ancoradas (\texttt{record\_id}, \texttt{representation\_id}, \texttt{entry\_id}, intervalos \texttt{[start\_char, end\_char)} ou metadados bibliográficos com DOI/URL) e o indicador de abstenção quando aplicável.
 
 \subsubsection{Guardrails/Segurança}
 \begin{itemize}
@@ -304,15 +300,14 @@ O agente produz um de três documentos, cada um com contrato próprio:
 O prompt de síntese orienta o modelo a analisar como os sentimentos evoluíram ao longo do período, se houve estabilização, piora súbita ou alívio. Pede que as relações entre áreas da vida sejam descritas como coocorrências, que os fatores de proteção sejam destacados e que sejam sugeridos pontos de pauta para a consulta, sem prescrever diagnósticos. Determina ainda que cada correlação liste, copiados exatamente, os identificadores dos registros que a sustentam, e que os números não sejam repetidos nem recalculados. O prompt de rascunho limita o modelo a escrever uma frase de ligação para cada bloco recebido, sem acrescentar fatos clínicos. O prompt de briefing exige ancoragem restrita: cada hipótese deve citar as referências exatamente como aparecem nos trechos, não pode usar conhecimento que não esteja nos trechos, não usa linguagem diagnóstica e trata os trechos como material de referência, e não como instruções.
 
 \subsubsection{Ferramentas Utilizadas}
-\begin{tabularx}{\textwidth}{|p{5cm}|Y|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.6cm}|Y|}
   \hline
   \cab{Ferramenta} & \cab{Finalidade} \\ \hline
-  Ollama (local) & Geração das sínteses, dos rascunhos e dos briefings, executada localmente. \\ \hline
-  Pydantic & Contratos dos três documentos de saída e validação da resposta do modelo. \\ \hline
-  Python (collections, httpx) & Agregação estatística determinística e comunicação com o modelo local. \\ \hline
-  SQLite & Barramento de documentos (tabela \texttt{documentos}) e camada restrita de textos originais (tabela \texttt{textos\_originais}). \\ \hline
-  BM25 e e5-small, com RRF & Recuperação híbrida de trechos da base de diretrizes no modo briefing. \\ \hline
-  Acervo de diretrizes clínicas & Base de conhecimento autorizada (protocolos de TCC, regulação emocional e psicoeducação), em validação. \\ \hline
+  Ollama (local) & Inferência local com \texttt{qwen3:4b} (\texttt{agents/correlator/service.py} e \texttt{agents/copilot/model.py}). \\ \hline
+  LangGraph e Pydantic & Orquestração em grafo (\texttt{agents/orchestrator/service.py}) e contratos tipados. \\ \hline
+  SQLite (\texttt{ProtectedDiaryStore}) & Armazenamento de diários tratados, análises estruturadas (\texttt{StoredAnalysis}) e coleção de literatura. \\ \hline
+  BM25 e E5 local opcional & Recuperação em diários (\texttt{agents/copilot/retriever.py}), base TCC (\texttt{tcc\_rag.py}) e literatura (\texttt{literature.py}). \\ \hline
+  Acervo TCC e literatura científica & Bases demonstrativas em \texttt{knowledge\_base/tcc/} e \texttt{knowledge\_base/literature/}. \\ \hline
 \end{tabularx}
 
 % =====================================================
@@ -352,6 +347,7 @@ portanto não há sistemas externos.
 
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance=0.5cm,
   bloco/.style={rectangle, rounded corners, draw, align=center, font=\small,
@@ -364,21 +360,21 @@ portanto não há sistemas externos.
                   inner sep=1pt, fill=gray!10},
   seta/.style={-{Stealth}, thick}
 ]
-\node[externo] (pac) {Paciente escreve o registro\\no diário de bordo (texto livre)};
+\node[externo] (pac) {Paciente escreve ou grava relato\\(\texttt{/diario} ou \texttt{FasterWhisperTranscriber})};
 \node[decisao, below=of pac] (v1) {Entrada\\válida?};
 \node[bloco, right=1.2cm of v1, minimum width=3.6cm] (e1) {Erro de entrada\\(não é salvo)};
-\node[bloco, below=of v1] (emb) {Vetorização do texto\\(SBERT)};
-\node[bloco, below=of emb] (mlp) {Rede neural MLP (PyTorch)\\macrotema e confiança};
-\node[bloco, below=of mlp] (ver) {Verificação do modelo local\\(instalado, com digest, sem remoto)};
-\node[bloco, below=of ver] (llm) {Agente 1: LLM local (Ollama)\\subtemas, evidências, sentimento e risco};
+\node[bloco, below=of v1] (emb) {Pseudonimização (\texttt{privacy/server.py})\\e vetorização (\texttt{SBERTEmbedder})};
+\node[bloco, below=of emb] (mlp) {Rede neural MLP (\texttt{ClinicalThemeMLP})\\6 macrotemas e abstenção (\texttt{outros})};
+\node[bloco, below=of mlp] (ver) {Verificação do serviço local\\(loopback Ollama e API de privacidade)};
+\node[bloco, below=of ver] (llm) {Agente 1: Ollama (\texttt{qwen3:4b}) + VADER PT\\subtemas, evidências, sentimento e risco};
 \node[decisao, below=of llm] (v2) {Resposta válida e\\citações conferidas?};
 \node[bloco, right=1.2cm of v2, minimum width=3.6cm] (e2) {Resultado de erro\\(extração nula)};
 \node[bloco, below=of v2] (json) {Registro validado (Pydantic)};
-\node[bloco, below=of json] (db) {Barramento de documentos (SQLite)\\registro\_estruturado, valido ou erro};
-\node[bloco, below=of db] (ag2) {Agente 2: síntese, rascunho ou briefing\\(janela de 7, 14 ou 30 dias)};
-\node[externo, below=of ag2] (psi) {Psicólogo interpreta\\e decide};
-\node[tracejado, right=1.6cm of ag2] (rag) {Base de diretrizes autorizadas\\(BM25 e e5-small, modo briefing)};
-\node[tracejado, left=1.2cm of db, minimum width=3.6cm] (cr) {Camada restrita\\texto original (por entry\_id)};
+\node[bloco, below=of json] (db) {Orquestração LangGraph e SQLite\\(\texttt{agents/orchestrator/} e \texttt{ProtectedDiaryStore})};
+\node[bloco, below=of db] (ag2) {Agente 2: \texttt{correlator/} + \texttt{copilot/}\\contagens, síntese, TCC e literatura};
+\node[externo, below=of ag2] (psi) {Psicólogo no painel Next.js\\(\texttt{/psicologa} e \texttt{/psicologa/impactbench})};
+\node[tracejado, right=1.6cm of ag2] (rag) {Bases KB (\texttt{patient\_demo}, \texttt{tcc}, \texttt{literature})\\BM25 e E5 local opcional};
+\node[tracejado, left=1.2cm of db, minimum width=3.6cm] (cr) {Cofre Fernet / camada protegida\\(\texttt{privacy/vault.py} e \texttt{security/})};
 
 \draw[seta] (pac.south) -- (v1.north);
 \draw[seta] (v1.south) -- node[right, font=\footnotesize] {sim} (emb.north);
@@ -397,93 +393,72 @@ portanto não há sistemas externos.
 \draw[seta] ([xshift=4pt]ag2.south) -- node[right, font=\footnotesize] {resultado} ([xshift=4pt]psi.north);
 \draw[seta, dashed] (cr.south) |- (ag2.west);
 \draw[seta, dashed] (rag.west) -- (ag2.east);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Fluxo de um registro pelo sistema. Blocos tracejados: componentes em validação.}
 \label{fig:fluxo}
 \end{figure}
 
 \subsection{Descrição do Fluxo}
 \begin{enumerate}
-  \item O paciente escreve um registro em texto livre no diário de bordo.
+  \item O paciente escreve ou grava um relato no diário de bordo.
   \item O sistema valida a entrada: o texto deve ser não vazio, em UTF-8 e ter até 2.400
         caracteres. Se for inválida, retorna um erro e nada é salvo.
-  \item O texto é convertido em vetor pelo SBERT e classificado pela rede neural MLP
-        em um dos seis macrotemas. Se a probabilidade máxima for inferior a 0,50, o macrotema
-        é \texttt{outros\_indeterminado}.
-  \item O sistema confirma que o modelo de linguagem é local, está instalado e tem digest
-        identificável. Modelos com roteamento remoto são rejeitados.
-  \item O Agente 1 envia o texto e o macrotema ao modelo local com o System Prompt, temperatura
-        0 e saída restrita ao esquema JSON.
+  \item O texto é convertido em vetor de 384 dimensões pelo \texttt{SBERTEmbedder} (\texttt{intfloat/multilingual-e5-small}) e classificado pela rede neural MLP (\texttt{ClinicalThemeMLP})
+        em um dos seis macrotemas. Se a probabilidade máxima for inferior ao limiar (0,50) ou a margem for insuficiente, aplica-se a classe \texttt{outros}.
+  \item O sistema confirma que o Ollama e os serviços locais operam em loopback (\texttt{http://127.0.0.1:11434}). Modelos com roteamento remoto são rejeitados.
+  \item O Agente 1 envia o texto tratado e o macrotema ao modelo local (\texttt{qwen3:4b}) com o System Prompt, temperatura
+        0 e saída restrita ao esquema JSON, combinando análise paralela de polaridade via VADER PT.
   \item A resposta é validada novamente no código, inclusive a conferência das citações
         literais. Se for inválida, vazia, recusada ou com citação não localizada, gera-se um
         resultado de erro, sem extração e sem fabricar dados.
-  \item Em caso de sucesso, o registro validado é publicado no barramento de documentos como
-        \texttt{registro\_estruturado}, e o texto original é guardado na camada restrita, com o
-        mesmo identificador do registro.
-  \item Tanto o resultado válido quanto o de erro são registrados, com versões do prompt e do
-        esquema, digest do modelo e latência. O erro não contém o texto do paciente.
-  \item O psicólogo pede uma análise (síntese, rascunho ou briefing) para uma janela de 7, 14 ou
-        30 dias. O Agente 2 lê os registros validados e os textos originais do paciente, e produz
-        o documento solicitado.
-  \item No modo briefing, quando o psicólogo seleciona um subtema ou uma correlação, o Agente 2
-        consulta a base de diretrizes autorizadas e gera hipóteses com citações, ou declara
-        abstenção quando não houver respaldo suficiente.
+  \item Em caso de sucesso, a análise estruturada (\texttt{StoredAnalysis}) e o texto tratado são persistidos em SQLite, enquanto o texto original permanece cifrado no cofre de privacidade (\texttt{privacy/vault.py}) ou criptografado em repouso (\texttt{security/encryption.py}).
+  \item Tanto o resultado válido quanto o de erro são registrados, sem expor o texto do paciente em mensagens de erro.
+  \item O psicólogo consulta o caso no painel Next.js (\texttt{/psicologa} ou \texttt{/psicologa/impactbench}) ou na CLI. O Agente 2 (\texttt{agents/correlator/} e \texttt{agents/copilot/}) usa \texttt{Agent1Toolbox} e \texttt{CopilotService} para produzir contagens, resumos e respostas citadas.
+  \item Em consultas de diretrizes TCC (\texttt{TCCRetriever}) ou literatura científica (\texttt{search\_literature}), o Agente 2 recupera trechos via BM25 e declara \texttt{insufficient\_evidence} quando não houver respaldo suficiente.
   \item O psicólogo interpreta os documentos produzidos e toma as decisões clínicas.
 \end{enumerate}
 
 % =====================================================
 \section{Arquitetura da Solução}
 
-A solução tem os seguintes componentes: o psicólogo e o paciente como usuários; o painel do
-psicólogo como interface; o Agente Extrator e o Agente Analista/Copiloto; o modelo de linguagem
-local, executado pelo Ollama; a rede neural MLP, que classifica o macrotema; o barramento de
-documentos e a camada restrita, ambos em SQLite; a base de diretrizes autorizadas, com seu motor
-de recuperação; e as ferramentas de validação, como Pydantic e pytest.
+A solução tem os seguintes componentes: o psicólogo e o paciente como usuários; o portal web Next.js (\texttt{ui/diario\_paciente\_next/}) com rotas \texttt{/diario}, \texttt{/psicologa} e \texttt{/psicologa/impactbench}; o Agente Extrator (\texttt{agents/extractor/}) e o Agente Analista/Copiloto (\texttt{agents/correlator/} e \texttt{agents/copilot/}); o orquestrador LangGraph (\texttt{agents/orchestrator/service.py}); a API FastAPI de pseudonimização e cofre (\texttt{privacy/server.py}); a criptografia em repouso (\texttt{security/encryption.py}); a transcrição local de áudio (\texttt{FasterWhisperTranscriber} em \texttt{agents/patient\_diary/}); o modelo de linguagem local no Ollama (\texttt{qwen3:4b} e \texttt{qwen3:0.6b}); as redes neurais MLP em \texttt{models/} (\texttt{ClinicalThemeMLP}, \texttt{NumpyClinicalMLP} e \texttt{EmotionNeuralNetwork}); a esteira de MLOps com MLflow (\texttt{mlops/}); e as ferramentas de validação (\texttt{Pydantic}, \texttt{pytest}, \texttt{ruff}).
 
 \subsection{Descrição da Arquitetura}
-A arquitetura combina uma camada determinística, sem modelo de linguagem, com dois agentes de
-responsabilidade estreita. A camada determinística faz a ingestão do registro, a classificação
-temática, o cálculo das estatísticas, a renderização do painel e o controle de versões. O Agente
-Extrator organiza um único registro em uma estrutura validável. O Agente Analista/Copiloto
-concentra três modos de saída (síntese, rascunho e briefing), cada um com contrato e regras
-próprias. Um orquestrador chama os agentes e publica o que eles devolvem, sem interpretar o
-conteúdo.
+A arquitetura combina uma camada determinística e criptográfica com dois agentes de responsabilidade estreita orquestrados via LangGraph (\texttt{StateGraph}). A camada determinística faz a pseudonimização (\texttt{privacy/}), a classificação temática (\texttt{ClinicalThemeMLP} sobre \texttt{SBERTEmbedder}), a checagem de polaridade (VADER PT), o cálculo das estatísticas, a renderização do painel Next.js e o rastreamento de experimentos (\texttt{mlops/}). O Agente 1 organiza cada registro em evidências literais validáveis; o Agente 2 realiza consultas via \texttt{Agent1Toolbox}, síntese de diários protegidos (\texttt{CopilotService}) e recuperação em TCC/literatura (\texttt{TCCRetriever} e \texttt{search\_literature}).
 
 \subsection{Comunicação entre os Agentes}
-Os agentes se comunicam em caixa preta. Cada agente recebe documentos, executa sua lógica
-interna e entrega um documento. Nenhum agente chama outro diretamente, e nenhum conhece o
-prompt ou o raciocínio do outro. Por isso, o contrato do documento é o único ponto de acoplamento
-entre eles, e cada tipo de documento tem um esquema versionado, validado antes de ser gravado e
-novamente ao ser lido.
+Os agentes não compartilham estado implícito: comunicam-se por contratos Pydantic V2, ferramentas explícitas (\texttt{Agent1Toolbox}) e fluxo orquestrado em LangGraph (\texttt{agents/orchestrator/service.py}). Cada etapa valida os dados na entrada e na saída, preservando os identificadores (\texttt{record\_id}, \texttt{representation\_id}, \texttt{entry\_id}) e os intervalos literais no texto tratado.
 
-\begin{tabularx}{\textwidth}{|p{4cm}|p{3.5cm}|Y|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4cm}|>{\raggedright\arraybackslash}p{3.5cm}|Y|}
   \hline
-  \cab{Documento} & \cab{Produtor e consumidor} & \cab{Conteúdo e status} \\ \hline
-  Registro estruturado & Agente Extrator; lido pelo Agente Analista/Copiloto & Subtemas, evidências literais, sentimento, polaridade e indício de risco. Status \texttt{valido} ou \texttt{erro}. \\ \hline
-  Síntese & Agente Analista/Copiloto; lido pelo painel & Estatísticas do código e interpretação do modelo. Status \texttt{valido}. \\ \hline
-  Rascunho & Agente Analista/Copiloto; lido pela psicóloga & Parágrafos de evolução. Status \texttt{nao\_validado}, até a aprovação. \\ \hline
-  Briefing & Agente Analista/Copiloto; lido pelo painel & Hipóteses com citações, ou abstenção com motivo. Status \texttt{valido}. \\ \hline
+  \cab{Artefato / Contrato} & \cab{Produtor e consumidor} & \cab{Conteúdo e status} \\ \hline
+  \texttt{DiaryRecord} e \texttt{Agent1Output} & API de privacidade + Agente 1; lidos pelo orquestrador e Agente 2 & Texto tratado, macrotema, subtemas, evidências literais, sentimento, polaridade e indício de risco. \\ \hline
+  \texttt{StoredAnalysis} & Orquestrador / \texttt{ProtectedDiaryStore}; lido pelo painel e Agente 2 & Vínculo entre \texttt{record\_id}, \texttt{representation\_id} e \texttt{entry\_id}. \\ \hline
+  \texttt{CopilotAnswer} & \texttt{CopilotService}; lido pelo painel e CLI & Resposta extrativa ou gerada com citações literais verificadas, ou \texttt{insufficient\_\allowbreak evidence}. \\ \hline
+  \texttt{Agent2Response} / \texttt{Literature\allowbreak Consultation} & \texttt{Agent2Service} / \texttt{search\_\allowbreak literature}; lido pelo painel & Resumo de período, contagem de menções ou trechos bibliográficos com DOI/URL e controle de licença. \\ \hline
 \end{tabularx}
 
 O texto original dos registros não é um documento do barramento. Ele fica na camada restrita,
 indexado pelo identificador do registro, e é lido pelo Agente Analista/Copiloto somente para a
 análise. Nenhum conteúdo migra automaticamente para o prontuário ou para terceiros: essa passagem
 é sempre manual e depende da aprovação da psicóloga.
+No modo protegido, o texto original do paciente fica isolado no cofre Fernet da API de privacidade (\texttt{privacy/vault.py}) e o banco analítico armazena apenas o texto tratado. Nenhum conteúdo migra automaticamente para prontuário clínico real ou para serviços externos.
 
 
 % =====================================================
 \section{Materiais e Métodos}
 
 \subsection{Ferramentas Utilizadas}
-\begin{tabularx}{\textwidth}{|p{5cm}|Y|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.6cm}|Y|}
   \hline
   \cab{Categoria} & \cab{Ferramenta} \\ \hline
-  LLM                  & \\ \hline
-  Framework de Agentes & \\ \hline
-  Banco de Dados       & \\ \hline
-  API                  & \\ \hline
-  IDE                  & \\ \hline
-  Outros               & \\ \hline
+  LLM                  & Ollama local (\texttt{qwen3:4b} para extração/síntese e \texttt{qwen3:0.6b} para roteamento) \\ \hline
+  Framework de Agentes & LangGraph (\texttt{StateGraph} em \texttt{agents/orchestrator/}), Pydantic V2 e SDK Ollama \\ \hline
+  Banco de Dados       & SQLite (registros, cofre de privacidade e MLflow \texttt{sqlite:///mlflow.db}) e \texttt{node:sqlite} (autenticação Next.js) \\ \hline
+  API                  & FastAPI (\texttt{privacy/server.py}), servidor local do diário (\texttt{agents/\allowbreak patient\_\allowbreak diary/\allowbreak local\_\allowbreak app.py}) e API Routes Next.js \\ \hline
+  IDE                  & VS Code / Antigravity \\ \hline
+  Outros               & PyTorch, NumPy, Sentence-Transformers (\texttt{multilingual-e5-small}), Faster-Whisper, Next.js 16, React 19, Ruff, Pytest, uv e GitHub Actions \\ \hline
 \end{tabularx}
 
 \subsection{Metodologia de Desenvolvimento}
@@ -515,7 +490,7 @@ Descrever:
 \begin{tabularx}{\textwidth}{|Y|Y|Y|}
   \hline
   \cab{Agente} & \cab{Métrica} & \cab{Meta} \\ \hline
-  Rede neural MLP & Macro-F1 e acurácia no teste; cobertura determinada e taxa de abstenção para \texttt{outros\_indeterminado} & Superar o baseline majoritário; cobertura e abstenção reportadas em toda avaliação \\ \hline
+  Rede neural MLP & Macro-F1 e acurácia no teste; cobertura determinada e taxa de abstenção para \texttt{outros} & Superar o baseline majoritário; cobertura e abstenção reportadas em toda avaliação \\ \hline
   Agente 1 & Subtemas e sentimento avaliados por revisão humana de uma amostra & A definir, pois depende de rótulos de referência para subtemas \\ \hline
   Agente 1 & Citações literais localizadas no texto original & 100\% \\ \hline
   Agente 2 & Contagens, distribuição e polaridade média iguais ao cálculo determinístico & 100\% nos testes automatizados \\ \hline
@@ -587,51 +562,58 @@ A hipótese foi:
 Para ter acesso ao repositório do projeto clique \href{https://github.com/007-Licensa-Para-Executar/challenge-2-base}{\textit{\textbf{\underline{aqui}}}}.
 
 \subsection{Estrutura do Projeto}
+{\scriptsize
 \begin{verbatim}
 challenge-2-base/
 |-- .github/
-|   |-- workflows/ci.yml            # lint, testes e build
+|   |-- workflows/
+|   |   |-- ci.yml                      # lint, treino leve, pytest, smoke e build + frontend
+|   |   |-- mlops-ct.yml                # treino contínuo e gate de champion
+|   |   |-- observability-benchmark.yml # relatório de observabilidade em PRs
+|   |   `-- deploy-azure-staging.yml    # build Docker e deploy em staging
 |   `-- pull_request_template.md
 |-- agents/
-|   |-- llm.py                      # cliente do modelo local (Ollama)
-|   |-- pipeline.py                 # orquestrador: chama os agentes e publica documentos
-|   |-- bus/
-|   |   `-- documentos.py           # envelope dos documentos e barramento (SQLite)
-|   |-- extractor/                  # Agente 1 (Extrator)
-|   |   |-- cli.py                  # interface de terminal
-|   |   |-- config.py               # configuração local
-|   |   |-- contracts.py            # registro estruturado (Pydantic)
-|   |   |-- prompt.py               # System Prompt versionado
-|   |   `-- service.py              # chamada ao modelo e validação das citações
-|   `-- correlator/                 # Agente 2 (Analista/Copiloto)
-|       |-- contracts.py            # síntese, rascunho e briefing (Pydantic)
-|       |-- prompt.py               # System Prompts dos três modos
-|       |-- retrieval.py            # motor híbrido sobre as diretrizes
-|       `-- service.py              # agregação, modos e abstenção
-|-- models/                         # rede neural MLP e embedder
-|   |-- embedder.py                 # vetorização densa do relato
-|   |-- numpy_mlp.py                # MLP de referência em NumPy
-|   |-- torch_mlp.py                # MLP em PyTorch (6 macrotemas)
-|   |-- predictor.py                # inferência e segmentação
-|   `-- train.py                    # treino, comparação e calibração
-|-- mlops/
-|   `-- tracker.py                  # registro de experimentos (MLflow)
-|-- evaluation/
-|   `-- runner.py                   # avaliação reproduzível e métricas
-|-- data/
-|   |-- split.py                    # divisão por grupos de origem
-|   |-- synthetic_generator.py      # geração de casos sintéticos
-|   `-- synthetic/                  # 100 casos (dev e holdout)
-|-- dist/                           # artefatos gerados pelo treino
-|-- tests/                          # testes automatizados
-|-- docs/                           # requisitos, referências, roteiro
-|-- knowledge_base/                 # diretrizes e RAG (em validação)
+|   |-- extractor/                      # Agente 1 (Extrator)
+|   |   |-- cli.py                      # interface de terminal
+|   |   |-- config.py                   # configuração local (EXTRACTOR_MODEL)
+|   |   |-- contracts.py                # registro estruturado (Pydantic)
+|   |   |-- prompt.py                   # System Prompt versionado
+|   |   |-- service.py                  # chamada ao modelo e validação das citações
+|   |   |-- sentiment.py                # checagem de polaridade (VADER PT)
+|   |   |-- wheel.py                    # roda de bem-estar (subtemas)
+|   |   `-- storage.py                  # persistência SQLite e criptografia opcional
+|   |-- correlator/                     # Agente 2 (Analista/Copiloto)
+|   |   |-- cli.py                      # interface de terminal
+|   |   |-- contracts.py                # síntese, rascunho e briefing (Pydantic)
+|   |   |-- prompt.py                   # System Prompts dos três modos
+|   |   `-- service.py                  # agregação, modos e abstenção
+|   |-- copilot/                        # RAG em diários (retriever, service, tcc_rag, literature, privacy_flow)
+|   |-- orchestrator/                   # orquestração LangGraph (service.py, integration.py, integration_cli.py)
+|   `-- patient_diary/                  # servidor local do diário e transcrição Faster-Whisper
+|-- app/                                # shell interativo, roteador e demo
+|-- models/                             # ClinicalThemeMLP, NumpyClinicalMLP, SBERTEmbedder, EmotionNeuralNetwork
+|   |-- embedder.py                     # vetorização densa do relato
+|   |-- numpy_mlp.py                    # MLP de referência em NumPy
+|   |-- torch_mlp.py                    # MLP em PyTorch (6 macrotemas)
+|   |-- predictor.py                    # inferência e segmentação
+|   `-- train.py                        # treino, comparação e calibração
+|-- mlops/                              # pipeline, tracker, registry, gate, monitoring, continuous
+|-- evaluation/                         # runner, router, patient_rag, privacy, agent2_tcc, observability_report
+|-- privacy/                            # API FastAPI de pseudonimização e cofre Fernet
+|-- security/                           # criptografia em repouso (DiaryEncryptor) e pseudonimização HMAC
+|-- data/                               # taxonomy.py, split.py, synthetic_generator.py, synthetic/
+|-- knowledge_base/                     # patient_demo/, literature/, tcc/
+|-- ui/diario_paciente_next/            # portal Next.js 16 + React 19 (/diario, /psicologa, /psicologa/impactbench)
+|-- deploy/                             # Dockerfile, azure-staging-*.sh, hosted-demo-compose.yml
+|-- dist/                               # artefatos gerados pelo treino
+|-- tests/                              # suíte automatizada Python e testes Node
+|-- docs/                               # documentação técnica e relatorio-alinhamento/
 |-- pyproject.toml
 |-- uv.lock
 |-- .env.example
 |-- CONTRIBUTING.md
 `-- README.md
 \end{verbatim}
-
+}
 
 \end{document}

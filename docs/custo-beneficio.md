@@ -8,7 +8,7 @@ A arquitetura atual do projeto prioriza **execução local, privacidade por desi
   - `qwen3:4b` como modelo padrão para extração (`agents/extractor/config.py`, `timeout_seconds=60`), síntese do Copilot (`agents/copilot/model.py`, `num_ctx=4096`, `num_predict=512`, `timeout=60`) e correlator (`agents/correlator/service.py`, `num_ctx=4096`, `num_predict=768`, `timeout=90`).
   - `qwen3:0.6b` como roteador leve no shell (`agents/copilot/integration_cli.py`, `SHELL_ROUTER_MODEL`, `num_ctx=2048`, `num_predict=180`, `timeout=15`), além do modo `extractive` sem chamada a LLM.
 - **Embeddings densos e busca:** `intfloat/multilingual-e5-small` (`agents/copilot/tcc_rag.py`) e recuperação lexical/BM25 (`agents/copilot/retriever.py`, `chunk_chars=600`, `top_k` de `1` a `5`).
-- **Classificação temática em CPU:** MLP PyTorch calibrada por temperatura (`dist/best_theme_mlp.pt`) + `ClinicalTextEmbedder` (`dist/theme_embedder.joblib`), avaliada com Macro F1 ~0,796 no teste (`models/train.py`).
+- **Classificação temática e emocional em CPU:** MLP PyTorch calibrada por temperatura (`dist/best_theme_mlp.pt`, `models/torch_mlp.py`) sobre embeddings densos `SBERTEmbedder` (`intfloat/multilingual-e5-small`, padrão `--embedder sbert` em `models/train.py`, com `ClinicalTextEmbedder` via `--embedder clinical` como alternativa leve), salvando `dist/theme_embedder.joblib`; além do classificador de emoções em NumPy puro (`models/emotion_net.py`, TF-IDF + Chi² para 7 emoções de Ekman). (Referências antigas como Macro F1 ~0,796 pertenciam a rodadas históricas pré-consolidação e não substituem métricas atuais.)
 - **Transcrição de áudio e privacidade:** `Faster-Whisper` (`agents/patient_diary/transcribe.py`, `models/audio_transcribe_cli.py`), pseudonimização/cofre local (`privacy/`, `security/encryption.py`) e limite de entrada de `2.400` caracteres (`MAX_INPUT_CHARS = 2400` em `agents/extractor/contracts.py`).
 
 > **Premissas explícitas de estimativa:**
@@ -40,7 +40,7 @@ A arquitetura atual do projeto prioriza **execução local, privacidade por desi
 
 ## 3. Dimensionamento de Hardware (Local e Nuvem)
 
-- **CPU:** processador multi-core moderno (6–8+ núcleos físicos) suporta `intfloat/multilingual-e5-small`, o MLP calibrado em CPU (`ClinicalTextEmbedder` + `best_theme_mlp.pt`), BM25 e `Faster-Whisper` em quantização `int8`.
+| **CPU:** processador multi-core moderno (6–8+ núcleos físicos) suporta `intfloat/multilingual-e5-small` (`SBERTEmbedder`), o MLP calibrado em CPU (`best_theme_mlp.pt`), `EmotionNeuralNetwork` (NumPy), BM25 e `Faster-Whisper` em quantização `int8`.
 - **RAM:**
   - **16 GB RAM (mínimo funcional):** comporta o SO, SQLite protegido e `qwen3:0.6b` ou `qwen3:4b` com `num_ctx=2048`–`4096`, exigindo cuidado para não manter Whisper e LLM carregados simultaneamente sob pressão de memória.
   - **24–32 GB RAM (recomendado em CPU):** evita paginação em disco (swap) quando embeddings/MLP, serviços de privacidade e `qwen3:4b` operam em conjunto.
@@ -67,7 +67,7 @@ Caso a aplicação precise ser disponibilizada remotamente para múltiplos usuá
 
 1. **Ingestão e pseudonimização (`privacy/` / `security/`):** milissegundos a poucas centenas de milissegundos para textos até `2.400` caracteres (`MAX_INPUT_CHARS`).
 2. **Transcrição de áudio (`Faster-Whisper`):** proporcional à duração do áudio e ao hardware; é o principal gargalo em relatos por voz quando executado em CPU pura.
-3. **Classificação temática (`ClinicalTextEmbedder` + MLP em CPU):** execução sub-segundo por relato, adequada para triagem síncrona.
+3. **Classificação temática (`SBERTEmbedder` / `ClinicalTextEmbedder` + MLP em CPU):** execução sub-segundo por relato após carregamento do encoder, adequada para triagem síncrona.
 4. **Extração (Agente 1) e síntese (Agente 2) com `qwen3:4b`:** concentram o maior tempo computacional (`num_ctx=4096`, `num_predict` de `512` a `768`, timeouts de `60s`–`90s`).
 5. **Recuperação (`BM25` / `multilingual-e5-small` + `extractive`):** resposta em milissegundos para `top_k` de `1` a `5`, servindo como alternativa imediata e determinística sem depender da geração por LLM.
 

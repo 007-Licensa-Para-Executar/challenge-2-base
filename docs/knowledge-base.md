@@ -1,8 +1,12 @@
 # 04 - Base de Conhecimento: Arquitetura, Proveniência e Governança
 
 > **Estado da especificação:** este documento descreve acervos e controles
-> arquiteturais. `sqlite-vec`, ChromaDB, corpus normativo completo e a interface
-> clínica não estão comprovados como implementados apenas por este texto.
+> arquiteturais. `sqlite-vec`, ChromaDB e um corpus clínico normativo completo
+> não estão implementados. No repositório atual, há bases demonstrativas em
+> `knowledge_base/patient_demo/`, `knowledge_base/literature/` e
+> `knowledge_base/tcc/` (consultadas via `agents/copilot/retriever.py`,
+> `agents/copilot/literature.py` e `agents/copilot/tcc_rag.py`) e painel
+> prototipal em `ui/diario_paciente_next/`.
 
 ## 1. Visão Geral e Atendimento ao Requisito
 
@@ -58,6 +62,6 @@ Para atender ao **Requisito 2 (Ter uma base de conhecimento)**, o sistema estabe
 
 ## 3. Tecnologia de Armazenamento e Recuperação
 
-- **Banco Primário Relacional:** `SQLite` (nativo do Python, de altíssima confiabilidade e sem overhead de servidores em nuvem).
-- **Índice Vetorial:** arquitetura futura, como `sqlite-vec` ou ChromaDB local. O demonstrador atual usa SQLite com recuperação BM25 e E5 local opcional.
+- **Banco Primário Relacional:** `SQLite` (nativo do Python, para registros analíticos em `agents/copilot/storage.py` e `agents/extractor/storage.py`, além de `node:sqlite` na camada de autenticação da UI em `ui/diario_paciente_next/`).
+- **Índice Vetorial:** arquitetura futura, como `sqlite-vec` ou ChromaDB local. O demonstrador atual usa SQLite com recuperação BM25 (`agents/copilot/retriever.py`, `literature.py`, `tcc_rag.py`) e E5 local opcional.
 - **Garantia de Sigilo:** a aplicação ainda precisa comprovar criptografia integral adequada ao armazenamento de dados reais. A criptografia ativa do extrator protege o campo de texto registrado, mas não estabelece isolamento completo nem conformidade jurídica integral.

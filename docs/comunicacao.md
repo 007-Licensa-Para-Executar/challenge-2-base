@@ -2,6 +2,8 @@
 
 O [contrato da demonstração integrada](contrato-integracao-agentes.md) descreve o fluxo executável de diário, roda e chat, com os passos para rodá-lo localmente.
 
+> **Estado atual no repositório:** este documento registra o desenho conceitual do barramento em SQLite (`agents/bus/documentos.py`, `agents/pipeline.py`, `agents/llm.py` e `tests/test_comunicacao.py`, que não existem como módulos no repositório atual). Na implementação vigente, a orquestração do fluxo tratado Agente 1 -> Agente 2 é feita via LangGraph (`StateGraph`) em `agents/orchestrator/service.py` (com `agents/orchestrator/integration.py` e `integration_cli.py`), e a comunicação do Agente 2 com o Agente 1 e a base TCC ocorre via `Agent1Toolbox` e `TCCRetriever` em `agents/correlator/service.py`. Os testes correspondentes ficam em `tests/test_agent_orchestrator.py`, `tests/test_orchestrator_integration.py` e `tests/test_agents_integration.py`.
+
 ## 1. Identificação e Propósito
 * **Arquivos no Código:** `agents/bus/documentos.py` (contratos e barramento), `agents/pipeline.py` (orquestrador), `agents/llm.py` (cliente do modelo local)
 * **Objetivo Primário:** definir como os agentes trocam informação. Toda comunicação passa por **documentos** gravados no barramento, nunca por chamadas diretas entre agentes.
@@ -456,7 +458,7 @@ def test_erro_com_conteudo_do_paciente_e_recusado():
 
 ## 10. Pontos em Aberto
 
-1. **Taxonomia de macrotemas:** o enum atual tem 8 temas mais `outros` e `nao_identificado`. A equipe vai definir 6. Isso muda o `MacroTema`, o treino do MLP e a versão do contrato do registro. Enquanto não houver lista final, o enum permanece como está.
+1. **Taxonomia de macrotemas (resolvido):** a taxonomia consolidada de 6 macrotemas (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`) já está implementada em `data/taxonomy.py` e `agents/extractor/contracts.py`.
 2. **Versionamento do contrato:** qual regra usar para mudar um esquema sem perder registros antigos? Proposta: `versao_contrato` no envelope e leitura compatível apenas com a versão atual.
 3. **Reprocessamento:** quando o prompt do Agente 1 mudar, os registros antigos são reprocessados ou mantêm `prompt_version` de origem?
 4. **Briefing e texto original:** a consulta à base de fontes continua usando só o nome do subtema, e o briefing não recebe os relatos do paciente. Confirmar se o briefing também deve usar os textos da janela.

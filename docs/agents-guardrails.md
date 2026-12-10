@@ -42,7 +42,7 @@ sequenceDiagram
   3. **Identificação de Sentimentos:** Rotular emoções primárias (Alegria, Tristeza, Raiva, Medo, Preocupação, Frustração, Calma, Não Identificado) e polaridade contínua.
   4. **Verificação Descritiva de Indício de Risco:** Rastrear padrões sintáticos de desesperança sem emitir diagnósticos.
 * **Saídas:** Esquema JSON estrito validado por Pydantic (`ExtractionEnvelope`).
-* **Chamadas de API:** API local Ollama (modelos Qwen 2.5 / Gemma 2 via endpoints estruturados) ou modelo compatível via HTTP REST.
+* **Chamadas de API:** API local Ollama (padrão `qwen3:4b` em `agents/extractor/config.py`, `http://127.0.0.1:11434`) com saídas estruturadas.
 
 ### Agente 2: Analista Longitudinal e Copiloto RAG
 * **Papel:** Agregar o histórico autorizado de um paciente, calcular frequências em janelas temporais e recuperar fontes normativas com citações verificáveis.

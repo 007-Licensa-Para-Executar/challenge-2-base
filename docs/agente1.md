@@ -145,9 +145,9 @@ Extraia os subtemas, as evidências literais e a classificação de sentimento e
 
 ## 5. Implementação
 
-### 5.1 Cliente LLM compartilhado (`agents/llm.py`)
+### 5.1 Cliente LLM (`agents/extractor/config.py` e SDK Ollama)
 
-Usado pelos Agentes 1 e 2. Isolar o cliente permite trocar o modelo e testar sem rede.
+> **Nota:** o snippet abaixo ilustra o padrão de injeção de cliente; na implementação atual, a configuração padrão do Agente 1 fica em `agents/extractor/config.py` (`EXTRACTOR_MODEL=qwen3:4b` em `http://127.0.0.1:11434`).
 
 ```python
 from typing import Protocol

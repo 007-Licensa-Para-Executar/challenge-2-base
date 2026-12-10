@@ -1,8 +1,10 @@
 # 10 - Especificação da Interface do Psicólogo e UX Inspirada no MIT ImpactBench
 
-> **Estado da especificação:** esta página define a interface pretendida.
-> A implementação visual ainda não existe no repositório. Trechos de UI, dados e
-> gráficos abaixo são exemplos de produto, não resultados atuais.
+> **Estado da especificação:** esta página define a especificação de produto e UX
+> que orientou o painel implementado em Next.js (`ui/diario_paciente_next/`),
+> acessível pelas rotas `/psicologa` e `/psicologa/impactbench` (que redireciona
+> para `/psicologa?secao=explorar`). Trechos de UI, dados e gráficos ilustrativos
+> abaixo são exemplos de especificação, não medições clínicas reais.
 
 ## 1. Visão Geral da Interface e Filosofia de Design
 

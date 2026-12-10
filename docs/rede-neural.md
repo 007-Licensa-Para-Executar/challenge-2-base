@@ -9,6 +9,7 @@
   - Embeddings de Sentença (SBERT): `models/sbert_embedder.py` (`SBERTEmbedder`)
   - Produção (PyTorch): `models/torch_mlp.py` (`ClinicalThemeMLP`), `models/train.py` e `models/predictor.py` (`ClinicalThemePredictor`)
   - Baseline Didático (NumPy puro do zero): `models/numpy_mlp.py` (`NumpyClinicalMLP`)
+  - Classificador Complementar de Emoções (NumPy puro, 7 emoções de Ekman): `models/emotion_net.py` (`EmotionNeuralNetwork`), `models/train_emotion.py`, `models/emotion_predictor.py`
   - Taxonomia Canônica: `data/taxonomy.py`
 * **Objetivo Primário:** Ao receber o diário do paciente, a Rede Neural identifica o tema predominante e calcula os **percentuais (`%`, de 0% a 100%)** para cada um dos **6 Temas Clínicos**:
   1. `autopercepcao` (**Autopercepção**): autoestima, identidade, imagem corporal e sensação de incapacidade ou inadequação.
@@ -208,8 +209,9 @@ def train_theme_classifier(
 ### Executando o Treinamento e a Predição
 
 ```bash
-# Treinamento com SBERT (padrão)
-uv run python -m models.train --embedder sbert
+# Treinamento com SBERT (padrão; epochs=40 no CLI)
+uv run bem-estar-train --embedder sbert
+# ou: uv run python -m models.train --embedder sbert
 
 # Predição de um diário com retorno de percentuais (%) para os 6 temas
 uv run python -m models.predictor --text "Hoje briguei com meu pai e não consegui dormir de preocupação." --json

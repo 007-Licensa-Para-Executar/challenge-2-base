@@ -35,6 +35,16 @@ from agents.extractor.contracts import (
     SubTemaItem,
 )
 from agents.extractor.service import Agent1Service, analyze_polarity, validate_polarity
+from agents.extractor.technical_support import (
+    _SUPPORT_LENGTH,  # noqa: F401
+    _SUPPORT_MODEL_DEFAULT,  # noqa: F401
+    _psychology_support_error,  # noqa: F401
+    _support_model_name,  # noqa: F401
+    _usable_technical_answer,  # noqa: F401
+)
+from agents.extractor.technical_support import (
+    _psychology_support as _run_psychology_support,
+)
 from agents.extractor.wheel import SubtopicWheelTracker
 from data.taxonomy import SAFEGUARD_CLASS, remap_legacy_label
 
@@ -563,132 +573,12 @@ def _normalize_rag_question(question: str) -> str:
     return f"O que os registros dizem sobre {subject}?" if subject else question
 
 
-def _psychology_support_error(
-    code: str, answer: str, model: str | None = None,
-) -> dict[str, Any]:
-    result = {
-        "status": "invalid_response" if code == "invalid_response" else "error",
-        "error_code": code,
-        "answer": answer,
-        "generation_mode": "ollama",
-        "support_type": "technical_psychology",
-    }
-    if model:
-        result["model"] = model
-    return result
-
-
-def _usable_technical_answer(response: Any) -> str | None:
-    """Aceita só uma geração concluída. Não recorta monólogo nem lê thinking."""
-    try:
-        message = response["message"]
-        content = message["content"]
-        done_reason = response["done_reason"]
-    except (KeyError, TypeError, IndexError):
-        return None
-    if done_reason != "stop" or not isinstance(content, str):
-        return None
-    answer = content.strip()
-    if not answer or "<think>" in answer.casefold() or "</think>" in answer.casefold():
-        return None
-    return answer
-
-
-_SUPPORT_MODEL_DEFAULT = "gemma3:4b"
-_SUPPORT_LENGTH = "Responda em no máximo 120 palavras e encerre a resposta."
-
-
-def _support_model_name() -> str | None:
-    raw = os.getenv("PSYCHOLOGY_SUPPORT_MODEL", _SUPPORT_MODEL_DEFAULT).strip()
-    if not raw or len(raw) > 80 or raw.startswith("."):
-        return None
-    if any(char in raw for char in "/\\") or ".." in raw:
-        return None
-    if not all(char.isalnum() or char in "._:-" for char in raw):
-        return None
-    return raw
-
-
 def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
-    question = str(payload.get("question") or "").strip()
-    if not question or len(question) > 2000:
-        return _psychology_support_error(
-            "invalid_question",
-            "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
-        )
-
-    settings = Settings.from_env()
-    requested = _support_model_name()
-    model = (
-        _detect_ollama_model(settings.host, requested, allow_fallback=False)
-        if requested else None
+    return _run_psychology_support(
+        payload,
+        detect_model=_detect_ollama_model,
+        client_factory=ollama.Client,
     )
-    if not model:
-        return _psychology_support_error(
-            "model_unavailable",
-            "O modelo de apoio técnico está indisponível no Ollama local.",
-        )
-
-    system_prompt = (
-        "Você é um assistente de apoio técnico geral para psicólogas e psicólogos. "
-        "Responda em português brasileiro sobre conceitos, teorias, métodos de pesquisa, "
-        "avaliação psicológica, ética e práticas psicológicas em termos gerais. "
-        "Você não recebe prontuários, diários, relatórios ou anexos do sistema; use somente "
-        "a dúvida enviada e nunca afirme que consultou esses materiais. Não interprete "
-        "casos individuais, não formule "
-        "diagnósticos e não prescreva condutas para uma pessoa específica. Se a pergunta pedir "
-        "isso, explique brevemente esse limite e ofereça uma explicação geral do conceito. "
-        "Se a pergunta não for sobre psicologia, informe que este modo atende dúvidas técnicas "
-        "de psicologia. Diferencie evidência estabelecida de hipótese e não invente citações "
-        "ou referências bibliográficas; sinalize quando não puder confirmar uma referência. "
-        "Para regras éticas ou profissionais que possam mudar, recomende conferir a norma "
-        "vigente nos canais oficiais do conselho profissional."
-    )
-    try:
-        response = ollama.Client(
-            host=settings.host,
-            timeout=120,
-            trust_env=False,
-            follow_redirects=False,
-        ).chat(
-            model=model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"{question} {_SUPPORT_LENGTH}"},
-            ],
-            options={"temperature": 0.2, "num_ctx": 4096, "num_predict": 280},
-            stream=False,
-        )
-    except httpx.TimeoutException:
-        return _psychology_support_error(
-            "generation_timeout", "O Ollama não respondeu no tempo disponível.", model,
-        )
-    except (httpx.ConnectError, ConnectionError, OSError):
-        return _psychology_support_error(
-            "service_unavailable", "O Ollama local está indisponível.", model,
-        )
-    except ollama.ResponseError as error:
-        code = "model_unavailable" if error.status_code == 404 else "generation_service_error"
-        return _psychology_support_error(code, "Não foi possível gerar a resposta técnica.", model)
-    except httpx.HTTPError:
-        return _psychology_support_error(
-            "generation_service_error", "Não foi possível gerar a resposta técnica.", model,
-        )
-
-    answer = _usable_technical_answer(response)
-    if answer is None:
-        return _psychology_support_error(
-            "invalid_response", "O modelo não retornou uma resposta utilizável.", model,
-        )
-    return {
-        "status": "ok",
-        "answer": answer.strip(),
-        "question": question,
-        "generation_mode": "ollama",
-        "support_type": "technical_psychology",
-        "model": model,
-        "evidence": [],
-    }
 
 
 def _rag_query(payload: dict[str, Any]) -> dict[str, Any]:
@@ -881,31 +771,6 @@ def _warmup() -> dict[str, Any]:
     if callable(load_fn):
         load_fn()
     return {"warm": True}
-
-
-def _dispatch(cmd: str, payload: Any) -> dict[str, Any]:
-    if cmd == "ping":
-        return {
-            "pong": True,
-            "warm": _EMOTION_PREDICTOR is not None and _THEME_PREDICTOR is not None,
-        }
-    if cmd == "warmup":
-        return _warmup()
-    if cmd == "emotion":
-        return _emotion(payload)
-    if not isinstance(payload, dict):
-        raise TypeError(f"Payload inválido para '{cmd}'; esperado objeto JSON.")
-    if cmd == "analyze-batch":
-        return _analyze_batch(payload)
-    if cmd == "build-wheel":
-        return _build_wheel(payload)
-    if cmd == "rag-query":
-        return _rag_query(payload)
-    if cmd == "agent2-query":
-        return _agent2_query(payload)
-    if cmd == "word-cloud":
-        return _word_cloud(payload)
-    raise ValueError(f"Comando desconhecido: {cmd}")
 
 
 def _json_default(obj: Any) -> Any:

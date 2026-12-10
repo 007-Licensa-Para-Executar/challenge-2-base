@@ -14,6 +14,7 @@ const CADASTRO_SYNC_KEY = "meu-diario:cadastro-atualizado";
 export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence, hosted = false }) {
   const [patients, setPatients] = useState([]);
   const [valenceFilter, setValenceFilter] = useState("all"); // all | negative | positive
+  const [activeInsightSection, setActiveInsightSection] = useState("dashboard");
 
   const [loadedPatientData, setPatientData] = useState(null);
   const patientData = loadedPatientData?.patient?.id === selectedPatientId &&
@@ -265,61 +266,84 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot}`}>
         {activeNav === "insight" && (
           <div className={styles.insightCombinedView}>
-            <div className={styles.insightWheelArea}>
-              <div className={styles.exploreContentArea}>
-                <div className={styles.centerColumnWrap}>
-                  {loadingDetail && !patientData ? (
-                    <div className={styles.loadingStage} role="status">
-                      <div className={styles.spinner} />
-                      <p>Carregando os relatos e as análises salvas…</p>
-                    </div>
-                  ) : (
-                    <ImpactBenchSunburst
+            <nav className={styles.insightSectionNav} aria-label="Subseções do Insight">
+              <button
+                type="button"
+                className={activeInsightSection === "dashboard" ? styles.insightSectionNavActive : styles.insightSectionNavButton}
+                aria-pressed={activeInsightSection === "dashboard"}
+                onClick={() => setActiveInsightSection("dashboard")}
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                className={activeInsightSection === "word-cloud" ? styles.insightSectionNavActive : styles.insightSectionNavButton}
+                aria-pressed={activeInsightSection === "word-cloud"}
+                onClick={() => setActiveInsightSection("word-cloud")}
+              >
+                Nuvem de palavras
+              </button>
+            </nav>
+
+            {activeInsightSection === "dashboard" && (
+              <div className={styles.insightWheelArea}>
+                <div className={styles.exploreContentArea}>
+                  <div className={styles.centerColumnWrap}>
+                    {loadingDetail && !patientData ? (
+                      <div className={styles.loadingStage} role="status">
+                        <div className={styles.spinner} />
+                        <p>Carregando os relatos e as análises salvas…</p>
+                      </div>
+                    ) : (
+                      <ImpactBenchSunburst
+                        geometry={geometry}
+                        selectedThemeId={selectedThemeId}
+                        selectedSubtopicKey={selectedSubtopicKey}
+                        valenceFilter={valenceFilter}
+                        totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
+                        maxSubtemas={24}
+                        isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                        onSelectTheme={handleSelectTheme}
+                        onSelectSubtopic={handleSelectSubtopic}
+                        onResetSelection={handleResetWheelSelection}
+                        onChangeValenceFilter={setValenceFilter}
+                      />
+                    )}
+                  </div>
+
+                  <div className={styles.rightColumnWrap}>
+                    <DrillDownPanel
+                      key={`${selectedPatientId}:${days}:${valenceFilter}`}
+                      patient={selectedPatientSummary}
                       geometry={geometry}
+                      wheel={patientData?.wheel}
+                      longitudinal={patientData?.longitudinal}
                       selectedThemeId={selectedThemeId}
                       selectedSubtopicKey={selectedSubtopicKey}
-                      valenceFilter={valenceFilter}
-                      totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
-                      maxSubtemas={24}
+                      selectedOccurrence={selectedOccurrence}
                       isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                      onShowEvidence={onShowEvidence}
                       onSelectTheme={handleSelectTheme}
                       onSelectSubtopic={handleSelectSubtopic}
+                      onSelectOccurrence={setSelectedOccurrence}
                       onResetSelection={handleResetWheelSelection}
-                      onChangeValenceFilter={setValenceFilter}
+                      onSaveAnnotation={handleSaveAnnotation}
                     />
-                  )}
-                </div>
-
-                <div className={styles.rightColumnWrap}>
-                  <DrillDownPanel
-                    key={`${selectedPatientId}:${days}:${valenceFilter}`}
-                    patient={selectedPatientSummary}
-                    geometry={geometry}
-                    wheel={patientData?.wheel}
-                    longitudinal={patientData?.longitudinal}
-                    selectedThemeId={selectedThemeId}
-                    selectedSubtopicKey={selectedSubtopicKey}
-                    selectedOccurrence={selectedOccurrence}
-                    isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
-                    onShowEvidence={onShowEvidence}
-                    onSelectTheme={handleSelectTheme}
-                    onSelectSubtopic={handleSelectSubtopic}
-                    onSelectOccurrence={setSelectedOccurrence}
-                    onResetSelection={handleResetWheelSelection}
-                    onSaveAnnotation={handleSaveAnnotation}
-                  />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            <section className={styles.insightCloudSection} aria-labelledby="insight-cloud-heading">
-              <header className={styles.insightSectionHeading}>
-                <span>Análise dos relatos</span>
-                <h2 id="insight-cloud-heading">Nuvem de palavras</h2>
-                <p>Os termos mais frequentes nos relatos deste período.</p>
-              </header>
-              <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
-            </section>
+            {activeInsightSection === "word-cloud" && (
+              <section className={styles.insightCloudSection} aria-labelledby="insight-cloud-heading">
+                <header className={styles.insightSectionHeading}>
+                  <span>Análise dos relatos</span>
+                  <h2 id="insight-cloud-heading">Nuvem de palavras</h2>
+                  <p>Os termos mais frequentes nos relatos deste período.</p>
+                </header>
+                <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
+              </section>
+            )}
           </div>
         )}
 

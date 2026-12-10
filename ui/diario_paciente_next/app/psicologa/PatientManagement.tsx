@@ -751,14 +751,6 @@ export default function PatientManagement({ initialSection, integrated, hosted =
                 href={section.id === "gestao" ? "/psicologa" : `/psicologa?secao=${section.id}`}
                 aria-current={activeSection === section.id ? "page" : undefined}
               >
-                {section.id === "insight" && (
-                  <svg className={styles.sectionNavIcon} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                    <circle cx="20" cy="20" r="18" />
-                    <rect x="4" y="4" width="32" height="32" />
-                    <circle cx="20" cy="8" r="1.7" />
-                    <path d="M20 11v10m0-8-7 2m7-2 7 2M20 13 10 10m10 3 10-3M20 21l-6 9m6-9 6 9m-6-9-8 8m8-8 8 8" />
-                  </svg>
-                )}
                 <span>{section.label}</span>
               </Link>
             ))}

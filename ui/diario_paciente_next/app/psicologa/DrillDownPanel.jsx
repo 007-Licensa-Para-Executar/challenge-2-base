@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  DIARY_POLARITY_SCOPE,
   entryHasTextualRisk,
   getValenceStatus,
   lexicalDivergenceNote,
@@ -175,8 +174,8 @@ export default function DrillDownPanel({
               <div className={styles.panelIntro}>
                 <h2>Temas identificados ({isEmpty ? 0 : ring1.length})</h2>
                 <p>
-                  Círculo interno extraído pela <strong>Rede Neural</strong>. Clique em qualquer
-                  tema na lista ou na roda para inspecionar os subtemas do <strong>Agente 1</strong>.
+                  O círculo interno mostra os temas. Clique em qualquer tema na lista ou na roda
+                  para inspecionar seus sub-temas.
                 </p>
               </div>
 
@@ -270,7 +269,7 @@ export default function DrillDownPanel({
                 </div>
               </div>
 
-              <p className={styles.groupHeading}>Subtemas do Agente 1 ({activeMacro.subtemas.length})</p>
+              <p className={styles.groupHeading}>Sub-temas ({activeMacro.subtemas.length})</p>
 
               <div className={styles.drillCardList}>
                 {activeMacro.subtemas.map((sub) => {
@@ -462,23 +461,7 @@ export default function DrillDownPanel({
                   {selectedOccurrence.entry.character} · {selectedOccurrence.entry.sub_emotion_name}
                 </strong>
               </div>
-              <div>
-                <span>Polaridade estimada pelo Agente 1</span>
-                <strong>{Number(selectedOccurrence.entry.polarity_score ?? 0).toFixed(2)}</strong>
-              </div>
             </div>
-            <p className={styles.provenanceMini}>{DIARY_POLARITY_SCOPE}</p>
-            {lexicalDivergenceNote(
-              selectedOccurrence.entry.polarity_score,
-              selectedOccurrence.entry.agent1?.validation,
-            ) && (
-              <p className={styles.provenanceMini}>
-                {lexicalDivergenceNote(
-                  selectedOccurrence.entry.polarity_score,
-                  selectedOccurrence.entry.agent1?.validation,
-                )}
-              </p>
-            )}
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>

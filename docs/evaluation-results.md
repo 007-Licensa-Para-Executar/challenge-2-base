@@ -44,3 +44,9 @@ Relatórios locais ficam em results/ e não são commitados automaticamente.
 Todas as anotações de referência dos 100 exemplos ainda precisam da revisão independente
 de duas pessoas do grupo. Mesmo depois do benchmark, os resultados serão preliminares e
 não validarão uso clínico, triagem de crises ou atendimento a pacientes.
+
+## Revisão do caso sem fonte com retorno na recuperação (`test_05`)
+
+- **Caso e escopo:** consulta negativa `test_05` (`expected_abstention: true`, `expected_record_ids: []`) no benchmark sintético `patient_demo` (`split: "test"`).
+- **Evidência:** o `Retriever` em modo `bm25` (`min_score: 0.0`) avalia sobreposição lexical de tokens e retornou o registro `bruno_10` (menção a `cartão-postal` vs. consulta sobre `cartão bancário`), marcando `abstained: false` na camada de recuperação e reduzindo a taxa de abstenção apenas da busca (`0.75` no conjunto completo de 4 negativas; `0.50` no recorte `test` de 2 negativas). Em separado, a camada de geração/resposta (`CopilotAnswer` / `OllamaGenerator`) exige evidência válida para `status: "ok"` e aciona `insufficient_evidence` quando não há suporte suficiente.
+- **Decisão:** manter `test_05` como teste de regressão de falso positivo lexical na recuperação, reportar a taxa de abstenção com seu denominador explícito e avaliar a sustentação da resposta do Qwen em etapa distinta da recuperação.

@@ -11,7 +11,11 @@ import {
   salvarRelatorioPaciente,
 } from "../../../auth/_backend.js";
 import { runDashboardCli, runIntegration } from "../../../../lib/dashboardBridge.js";
-import { isNegativePolarity, isPositivePolarity } from "../../../../psicologa/wheelMath.js";
+import {
+  entryHasTextualRisk,
+  isNegativePolarity,
+  isPositivePolarity,
+} from "../../../../lib/domain/clinicalIndicators.js";
 import {
   getDemoPatientEntries,
   getDemoPatientSummary,
@@ -211,7 +215,7 @@ async function buildPatientDashboardPayload(
   const positive = filteredCurrent.filter((e) => isPositivePolarity(e.polarity_score)).length;
   const negative = filteredCurrent.filter((e) => isNegativePolarity(e.polarity_score)).length;
   const neutral = Math.max(0, filteredCurrent.length - positive - negative);
-  const riskCount = filteredCurrent.filter((e) => Boolean(e.is_risk_emotion) || e.agent1?.indicio_textual_risco === "presente").length;
+  const riskCount = filteredCurrent.filter(entryHasTextualRisk).length;
   const avgPolarity = filteredCurrent.length > 0
     ? Number(
         (

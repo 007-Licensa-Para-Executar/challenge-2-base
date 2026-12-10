@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  DIARY_POLARITY_SCOPE,
   entryHasTextualRisk,
   getValenceStatus,
   lexicalDivergenceNote,
@@ -462,23 +461,7 @@ export default function DrillDownPanel({
                   {selectedOccurrence.entry.character} · {selectedOccurrence.entry.sub_emotion_name}
                 </strong>
               </div>
-              <div>
-                <span>Polaridade estimada pelo Agente 1</span>
-                <strong>{Number(selectedOccurrence.entry.polarity_score ?? 0).toFixed(2)}</strong>
-              </div>
             </div>
-            <p className={styles.provenanceMini}>{DIARY_POLARITY_SCOPE}</p>
-            {lexicalDivergenceNote(
-              selectedOccurrence.entry.polarity_score,
-              selectedOccurrence.entry.agent1?.validation,
-            ) && (
-              <p className={styles.provenanceMini}>
-                {lexicalDivergenceNote(
-                  selectedOccurrence.entry.polarity_score,
-                  selectedOccurrence.entry.agent1?.validation,
-                )}
-              </p>
-            )}
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>

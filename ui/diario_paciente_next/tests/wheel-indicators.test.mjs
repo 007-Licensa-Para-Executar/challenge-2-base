@@ -137,8 +137,8 @@ test("os rótulos visíveis não chamam polaridade experimental de alerta clíni
   const source = files
     .map((file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8"))
     .join("\n");
-  assert.match(source, /Polaridade estimada pelo Agente 1/);
-  assert.match(source, /DIARY_POLARITY_SCOPE|diário completo/);
+  assert.doesNotMatch(source, /Polaridade estimada pelo Agente 1/);
+  assert.doesNotMatch(source, /DIARY_POLARITY_SCOPE/);
   assert.equal(source.includes("Atenção clínica"), false);
   assert.equal(source.includes("Polaridade (NLP)"), false);
   assert.equal(source.includes("negativos/alerta"), false);

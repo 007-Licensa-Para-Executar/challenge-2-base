@@ -34,6 +34,7 @@ privacy_sources_replaced=false
 candidate_container=
 candidate_dir=
 candidate_started=false
+phase=preflight
 DOCKER_CONFIG=$(mktemp -d)
 export DOCKER_CONFIG
 
@@ -43,6 +44,7 @@ flock -n 9 || die 'Another hosted production promotion is running.'
 
 restore_previous() {
   code=$?
+  if [ "$code" -ne 0 ]; then printf "Production phase failed: %s\n" "$phase" >&2; fi
   if [ -n "$candidate_container" ]; then docker rm -f "$candidate_container" >/dev/null 2>&1 || true; fi
   if [ -n "$candidate_dir" ]; then rm -rf "$candidate_dir"; fi
   docker logout ghcr.io >/dev/null 2>&1 || true
@@ -108,6 +110,7 @@ for file in analysis.token demo-patients.json analytics.sqlite3 literature.sqlit
   [ -s "/srv/diario-hosted-demo/privacy/$file" ] || die 'Hosted-demo privacy data is not initialized.'
 done
 
+phase=backup
 # Back up every live SQLite store with the existing app image's Python runtime
 # and verify each snapshot and a restored copy before changing Compose.
 install -d -o root -g root -m 0700 "$backup_root"
@@ -160,6 +163,7 @@ PY
 chmod 0600 "$backup_root"/auth-"$backup_stamp".sqlite3 "$backup_root"/analytics-"$backup_stamp".sqlite3 "$backup_root"/literature-"$backup_stamp".sqlite3 "$backup_root"/vault-"$backup_stamp".sqlite3
 echo 'Auth, analytics, literature, and vault SQLite backups and restore verification passed.'
 
+phase=compose
 # Install the workflow's known Compose file so registration.token is mounted
 # read-only at the app runtime path. Preserve the prior file for rollback.
 compose_tmp=$(mktemp "${compose}.candidate.XXXXXX")
@@ -167,18 +171,20 @@ printf '%s' "$PRODUCTION_COMPOSE_B64" | base64 -d > "$compose_tmp"
 chmod 0644 "$compose_tmp"
 grep -Fq '/srv/diario-hosted-demo/vault/registration.token:/app/data/privacy/registration.token:ro' "$compose_tmp" || die 'Candidate Compose file does not mount the private registration token read-only.'
 docker compose --env-file "$config" -f "$compose_tmp" config --quiet >/dev/null
-services=$(docker compose --env-file "$config" -f "$compose_tmp" config --services)
-[ "$services" = $'diario-hosted-demo\ncloudflared' ] || die 'Candidate Compose file changes the hosted service set.'
+services=$(docker compose --env-file "$config" -f "$compose_tmp" config --services | LC_ALL=C sort)
+[ "$services" = $'cloudflared\ndiario-hosted-demo' ] || die 'Candidate Compose file changes the hosted service set.'
 install -o root -g root -m 0644 "$compose_tmp" "${compose}.new"
 mv "${compose}.new" "$compose"
 rm -f "$compose_tmp"
 compose_replaced=true
 
+phase=image
 printf '%s' "$token" | docker login ghcr.io --username "$user" --password-stdin >/dev/null
 unset token
 docker pull "$image" >/dev/null
 docker logout ghcr.io >/dev/null
 
+phase=privacy
 # Extract only the tested privacy server and CLI modules from the immutable
 # candidate image. Preserve the VM's current files so a failed candidate can
 # restore the original API implementation.
@@ -243,6 +249,7 @@ echo 'Privacy service accepts registration token only for patient registration.'
 
 
 
+phase=app
 # Keep the privacy bind mount and named SQLite volume intact. Compose receives
 # the immutable candidate only for this deployment invocation.
 candidate_started=true
@@ -260,6 +267,7 @@ for _ in $(seq 1 24); do
 done
 [ "$healthy" = true ] || die 'Production candidate failed digest or health verification.'
 
+phase=config
 # Persist only DIARY_IMAGE in the protected private config for host restarts.
 tmp=$(mktemp "${config}.XXXXXX")
 chmod 0600 "$tmp"
@@ -306,4 +314,12 @@ az vm run-command create \
   --timeout-in-seconds 900 \
   --output none
 
-[[ "$(az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" --run-command-name "$run_name" --expand instanceView --query instanceView.exitCode -o tsv)" == 0 ]]
+result=$(az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" \
+  --run-command-name "$run_name" --expand instanceView --query instanceView.exitCode -o tsv)
+if [[ "$result" != 0 ]]; then
+  az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" \
+    --run-command-name "$run_name" --expand instanceView --query instanceView.error -o tsv \
+    | grep -E '^Production phase failed: (preflight|backup|compose|image|privacy|app|config)$' || true
+  echo "Production promotion failed with remote exit code ${result:-unknown}." >&2
+  exit 1
+fi

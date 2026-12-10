@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
 from typing import Any
 
@@ -10,6 +9,8 @@ import httpx
 import ollama
 
 from agents.extractor.config import Settings
+from agents.shared.llm_config import resolve_safe_model_name
+from agents.shared.ollama_client import build_ollama_client
 
 _SUPPORT_MODEL_DEFAULT = "gemma3:4b"
 _SUPPORT_LENGTH = "Responda em no máximo 120 palavras e encerre a resposta."
@@ -62,14 +63,7 @@ def _usable_technical_answer(response: Any) -> str | None:
 
 
 def _support_model_name() -> str | None:
-    raw = os.getenv("PSYCHOLOGY_SUPPORT_MODEL", _SUPPORT_MODEL_DEFAULT).strip()
-    if not raw or len(raw) > 80 or raw.startswith("."):
-        return None
-    if any(char in raw for char in "/\\") or ".." in raw:
-        return None
-    if not all(char.isalnum() or char in "._:-" for char in raw):
-        return None
-    return raw
+    return resolve_safe_model_name("PSYCHOLOGY_SUPPORT_MODEL", _SUPPORT_MODEL_DEFAULT)
 
 
 def _psychology_support(
@@ -98,11 +92,10 @@ def _psychology_support(
         )
 
     try:
-        response = client_factory(
+        response = build_ollama_client(
             host=settings.host,
             timeout=120,
-            trust_env=False,
-            follow_redirects=False,
+            client_cls=client_factory,
         ).chat(
             model=model,
             messages=[

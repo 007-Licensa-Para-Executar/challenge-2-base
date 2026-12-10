@@ -3,33 +3,20 @@
 import math
 import os
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+
+from agents.shared.llm_config import DEFAULT_OLLAMA_HOST, is_loopback_http_url
 
 
 @dataclass(frozen=True)
 class Settings:
     model: str = "qwen3:4b"
-    host: str = "http://127.0.0.1:11434"
+    host: str = DEFAULT_OLLAMA_HOST
     context_tokens: int = 2048
     timeout_seconds: float = 60
     db_path: str = "data/extractions.sqlite3"
 
     def __post_init__(self):
-        try:
-            url = urlsplit(self.host)
-            valid_host = (
-                url.scheme == "http"
-                and url.hostname in {"127.0.0.1", "localhost", "::1"}
-                and url.username is None
-                and url.password is None
-                and url.path in {"", "/"}
-                and not url.query
-                and not url.fragment
-                and (url.port is None or 1 <= url.port <= 65535)
-            )
-        except (ValueError, TypeError):
-            valid_host = False
-        if not valid_host:
+        if not is_loopback_http_url(self.host):
             raise ValueError("OLLAMA_HOST deve apontar para HTTP em loopback local.")
         if not self.model.strip() or "cloud" in self.model.lower() or "/" in self.model:
             raise ValueError("EXTRACTOR_MODEL deve identificar um modelo local.")

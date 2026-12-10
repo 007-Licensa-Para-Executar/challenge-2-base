@@ -15,6 +15,8 @@ from pydantic import ValidationError
 from agents.copilot.contracts import Evidence
 from agents.copilot.tcc_rag import TCCEvidence, TCCRetriever
 from agents.extractor.tools import Agent1Toolbox, MentionCountResult, PeriodSummaryResult
+from agents.shared.llm_config import DEFAULT_LOCALHOST_OLLAMA_HOST
+from agents.shared.ollama_client import build_ollama_client
 
 from .contracts import Agent2Draft, Agent2Request, Agent2Response, Agent2Route, QueryPlan
 from .prompt import AGENT2_SYSTEM_PROMPT, build_agent2_user_prompt
@@ -69,12 +71,12 @@ class OllamaAgent2LLM:
     def __init__(
         self,
         model: str = "qwen3:4b",
-        host: str = "http://localhost:11434",
+        host: str = DEFAULT_LOCALHOST_OLLAMA_HOST,
         timeout: float = 90.0,
     ) -> None:
         self.model = model
-        self.client = ollama.Client(
-            host=host, timeout=timeout, trust_env=False, follow_redirects=False
+        self.client = build_ollama_client(
+            host=host, timeout=timeout, client_cls=ollama.Client
         )
 
     def generate(self, system_prompt: str, user_prompt: str) -> Agent2Draft:

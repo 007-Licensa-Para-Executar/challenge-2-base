@@ -9,6 +9,9 @@ import httpx
 import ollama
 from pydantic import ValidationError
 
+from agents.shared.llm_config import DEFAULT_LOCALHOST_OLLAMA_HOST
+from agents.shared.ollama_client import build_ollama_client
+
 from .contracts import DraftAnswer, Evidence, Query
 from .prompt import SYSTEM_PROMPT, build_prompt
 
@@ -22,14 +25,14 @@ class GenerationError(Exception):
 
 
 class OllamaGenerator:
-    def __init__(self, model="qwen3:4b", host="http://localhost:11434", timeout=60):
+    def __init__(self, model="qwen3:4b", host=DEFAULT_LOCALHOST_OLLAMA_HOST, timeout=60):
         if not isinstance(model, str) or not model.strip():
             raise ValueError("Modelo não pode ser vazio")
         if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Timeout deve ser positivo e finito")
         self.model = model
         self.timeout = timeout
-        self.client = ollama.Client(host=host, timeout=timeout, trust_env=False, follow_redirects=False)
+        self.client = build_ollama_client(host=host, timeout=timeout, client_cls=ollama.Client)
 
     def generate(
         self, query: Query, evidence: list[Evidence], *, instructions: str | None = None,

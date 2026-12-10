@@ -11,6 +11,7 @@ from ollama import Client, ResponseError
 
 from agents.extractor.config import Settings
 from agents.extractor.model import fetch_model_metadata
+from agents.shared.ollama_client import build_ollama_client
 from app.contracts import COMMANDS, Proposal
 
 
@@ -91,9 +92,10 @@ def route(request: str, settings: Settings, *, client=None, models=None) -> Prop
         local = installed_models(settings) if models is None else models
         if settings.model not in {item["name"] for item in local}:
             raise RoutingError("Roteador local não instalado. Use os comandos com barra.")
-        client = client or Client(
-            host=settings.host, timeout=settings.timeout_seconds,
-            trust_env=False, follow_redirects=False,
+        client = client or build_ollama_client(
+            host=settings.host,
+            timeout=settings.timeout_seconds,
+            client_cls=Client,
         )
         response = client.chat(
             model=settings.model,

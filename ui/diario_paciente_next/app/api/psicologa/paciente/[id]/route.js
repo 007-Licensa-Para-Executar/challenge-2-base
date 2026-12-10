@@ -11,6 +11,7 @@ import {
   salvarRelatorioPaciente,
 } from "../../../auth/_backend.js";
 import { runDashboardCli, runIntegration } from "../../../../lib/dashboardBridge.js";
+import { isNegativePolarity, isPositivePolarity } from "../../../../psicologa/wheelMath.js";
 import {
   getDemoPatientEntries,
   getDemoPatientSummary,
@@ -44,8 +45,8 @@ function filterByValence(entries, valence) {
   if (!valence || valence === "all") return entries;
   return entries.filter((entry) => {
     const score = Number(entry.polarity_score ?? entry.agent1?.score_polaridade ?? 0);
-    if (valence === "negative") return Boolean(entry.is_risk_emotion) || score < -0.1;
-    if (valence === "positive") return score > 0.1;
+    if (valence === "negative") return isNegativePolarity(score);
+    if (valence === "positive") return isPositivePolarity(score);
     return true;
   });
 }
@@ -207,8 +208,8 @@ async function buildPatientDashboardPayload(
     longitudinal = wheelData.longitudinal || null;
   }
 
-  const positive = filteredCurrent.filter((e) => Number(e.polarity_score) >= 0.15).length;
-  const negative = filteredCurrent.filter((e) => Boolean(e.is_risk_emotion) || Number(e.polarity_score) <= -0.15).length;
+  const positive = filteredCurrent.filter((e) => isPositivePolarity(e.polarity_score)).length;
+  const negative = filteredCurrent.filter((e) => isNegativePolarity(e.polarity_score)).length;
   const neutral = Math.max(0, filteredCurrent.length - positive - negative);
   const riskCount = filteredCurrent.filter((e) => Boolean(e.is_risk_emotion) || e.agent1?.indicio_textual_risco === "presente").length;
   const avgPolarity = filteredCurrent.length > 0

@@ -262,7 +262,7 @@ def _detect_subtopics_structural(
     ]
 
 
-def _detect_ollama_model(host: str, preferred: str | None) -> str | None:
+def _detect_ollama_model(host: str, preferred: str | None, *, allow_fallback: bool = True) -> str | None:
     try:
         with httpx.Client(timeout=2.0) as client:
             resp = client.get(f"{host.rstrip('/')}/api/tags")
@@ -275,6 +275,8 @@ def _detect_ollama_model(host: str, preferred: str | None) -> str | None:
         return None
     if preferred and any(m == preferred or m.startswith(f"{preferred}:") for m in models):
         return preferred
+    if not allow_fallback:
+        return None
     default_model = Settings().model
     if any(m == default_model or m.startswith(f"{default_model}:") for m in models):
         return default_model
@@ -565,7 +567,7 @@ def _psychology_support_error(
     code: str, answer: str, model: str | None = None,
 ) -> dict[str, Any]:
     result = {
-        "status": "error",
+        "status": "invalid_response" if code == "invalid_response" else "error",
         "error_code": code,
         "answer": answer,
         "generation_mode": "ollama",
@@ -574,6 +576,37 @@ def _psychology_support_error(
     if model:
         result["model"] = model
     return result
+
+
+def _usable_technical_answer(response: Any) -> str | None:
+    """Aceita só uma geração concluída. Não recorta monólogo nem lê thinking."""
+    try:
+        message = response["message"]
+        content = message["content"]
+        done_reason = response["done_reason"]
+    except (KeyError, TypeError, IndexError):
+        return None
+    if done_reason != "stop" or not isinstance(content, str):
+        return None
+    answer = content.strip()
+    if not answer or "<think>" in answer.casefold() or "</think>" in answer.casefold():
+        return None
+    return answer
+
+
+_SUPPORT_MODEL_DEFAULT = "gemma3:4b"
+_SUPPORT_LENGTH = "Responda em no máximo 120 palavras e encerre a resposta."
+
+
+def _support_model_name() -> str | None:
+    raw = os.getenv("PSYCHOLOGY_SUPPORT_MODEL", _SUPPORT_MODEL_DEFAULT).strip()
+    if not raw or len(raw) > 80 or raw.startswith("."):
+        return None
+    if any(char in raw for char in "/\\") or ".." in raw:
+        return None
+    if not all(char.isalnum() or char in "._:-" for char in raw):
+        return None
+    return raw
 
 
 def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
@@ -585,13 +618,15 @@ def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     settings = Settings.from_env()
-    model = _detect_ollama_model(
-        settings.host,
-        os.getenv("OLLAMA_MODEL", settings.model),
+    requested = _support_model_name()
+    model = (
+        _detect_ollama_model(settings.host, requested, allow_fallback=False)
+        if requested else None
     )
-    if not model or "qwen" not in model.casefold():
+    if not model:
         return _psychology_support_error(
-            "model_unavailable", "Nenhum modelo Qwen está disponível no Ollama local."
+            "model_unavailable",
+            "O modelo de apoio técnico está indisponível no Ollama local.",
         )
 
     system_prompt = (
@@ -619,10 +654,9 @@ def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
             model=model,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": question},
+                {"role": "user", "content": f"{question} {_SUPPORT_LENGTH}"},
             ],
-            options={"temperature": 0.2, "num_ctx": 4096, "num_predict": 700},
-            think=False,
+            options={"temperature": 0.2, "num_ctx": 4096, "num_predict": 280},
             stream=False,
         )
     except httpx.TimeoutException:
@@ -641,11 +675,8 @@ def _psychology_support(payload: dict[str, Any]) -> dict[str, Any]:
             "generation_service_error", "Não foi possível gerar a resposta técnica.", model,
         )
 
-    try:
-        answer = response["message"]["content"]
-    except (KeyError, TypeError):
-        answer = None
-    if not isinstance(answer, str) or not answer.strip():
+    answer = _usable_technical_answer(response)
+    if answer is None:
         return _psychology_support_error(
             "invalid_response", "O modelo não retornou uma resposta utilizável.", model,
         )

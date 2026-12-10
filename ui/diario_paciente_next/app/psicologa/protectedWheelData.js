@@ -1,3 +1,5 @@
+import { isNegativePolarity, isPositivePolarity } from "./wheelMath.js";
+
 const ALLOWED_STATUSES = new Set(["ready", "pending", "blocked"]);
 const ALLOWED_VALENCE_FILTERS = new Set(["all", "negative", "positive"]);
 
@@ -92,10 +94,8 @@ function normalizeReadyRecord(record, patientId) {
 
 function matchesValence(entry, filter) {
   if (filter === "all") return true;
-  if (filter === "negative") {
-    return entry.is_risk_emotion || entry.polarity_score <= -0.15;
-  }
-  return !entry.is_risk_emotion && entry.polarity_score >= 0.15;
+  if (filter === "negative") return isNegativePolarity(entry.polarity_score);
+  return isPositivePolarity(entry.polarity_score);
 }
 
 function buildWheel(entries, patientId, days) {

@@ -259,6 +259,46 @@
   padding: 12px;
 }
 
+.insightSectionNav {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.insightSectionNavButton,
+.insightSectionNavActive {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #53615b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.insightSectionNavButton:hover {
+  background: #f1f5f2;
+  color: #315c50;
+}
+
+.insightSectionNavActive {
+  background: #315c50;
+  color: #ffffff;
+}
+
+.insightSectionNavButton:focus-visible,
+.insightSectionNavActive:focus-visible {
+  outline: 3px solid #8cb9a8;
+  outline-offset: 2px;
+}
+
 .insightWheelArea {
   height: min(70dvh, 650px);
   min-height: 560px;

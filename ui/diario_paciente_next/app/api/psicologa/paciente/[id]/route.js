@@ -243,7 +243,7 @@ async function buildPatientDashboardPayload(
 
 function demoDashboard(result, patient, days, valence) {
   if (result.status === "error") {
-    return Response.json({ message: result.answer }, { status: 422, headers: NO_STORE_HEADERS });
+    return Response.json({ message: result.answer }, { status: 503, headers: NO_STORE_HEADERS });
   }
   return Response.json({
     ...result, patient, filters: { days, valence },

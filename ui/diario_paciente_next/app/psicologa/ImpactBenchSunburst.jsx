@@ -77,8 +77,8 @@ export default function ImpactBenchSunburst({
         <div className={styles.engineStatusPill}>
           <span className={styles.engineDot} aria-hidden="true" />
           <span>
-            Anel 1: <strong>Rede Neural (MLP)</strong> · Anel 2: <strong>Agente 1</strong>{" "}
-            ({totalSubtemas}/{maxSubtemas} subtemas)
+            Anel 1: <strong>Temas</strong> · Anel 2: <strong>Sub-temas</strong>{" "}
+            ({totalSubtemas}/{maxSubtemas} sub-temas)
           </span>
           {isDemo && <span className={styles.demoTag}>DEMO SINTÉTICO</span>}
         </div>
@@ -109,7 +109,7 @@ export default function ImpactBenchSunburst({
           viewBox="-390.625 -390.625 781.25 781.25"
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label="Roda hierárquica de temas da rede neural e subtemas do Agente 1"
+          aria-label="Roda hierárquica de temas e subtemas"
         >
           <defs>
             <clipPath id="sunburst-center-clip">
@@ -183,7 +183,7 @@ export default function ImpactBenchSunburst({
                   }}
                   onMouseEnter={() =>
                     setHovered({
-                      kind: "TEMA · REDE NEURAL",
+                      kind: "TEMA",
                       title: macro.label,
                       description: macro.description,
                       healthPct: Math.round(macro.healthRatio * 100),
@@ -254,11 +254,11 @@ export default function ImpactBenchSunburst({
                   }}
                   onMouseEnter={() =>
                     setHovered({
-                      kind: `SUBTEMA · AGENTE 1 · ${sub.parentLabel.toUpperCase()}`,
+                      kind: `SUBTEMA · ${sub.parentLabel.toUpperCase()}`,
                       title: sub.label,
                       description:
                         sub.occurrences?.[0]?.description ||
-                        `Subtema extraído pelo Agente 1 dentro de ${sub.parentLabel}.`,
+                        `Sub-tema relacionado a ${sub.parentLabel}.`,
                       healthPct: Math.round(sub.healthRatio * 100),
                       counts: sub.counts,
                       total: sub.occurrences?.length || sub.mencoes,

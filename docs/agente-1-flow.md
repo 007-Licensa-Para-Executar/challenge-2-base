@@ -163,24 +163,24 @@ stateDiagram-v2
 
 ## 5. Arquitetura de Código e Contratos
 
-A implementação reside no pacote [`agents/extractor/`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor):
+A implementação reside no pacote [`agents/extractor/`](../agents/extractor/):
 
-### 5.1. Contratos de Dados ([`agents/extractor/contracts.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/contracts.py))
-* [`MacroTema`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/contracts.py#L16): Enum com os temas clínicos da taxonomia (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
-* [`EvidenceSpan`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/contracts.py#L116): Citação literal, índices de caractere (`start_char`, `end_char`) e carimbos de áudio (`audio_start_sec`, `audio_end_sec`).
-* [`SubTemaItem`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/contracts.py#L131): Nome do subtema, contextualização e lista de evidências literais.
-* [`Agent1Output`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/contracts.py#L168): Envelope completo da extração de cada diário.
+### 5.1. Contratos de Dados ([`agents/extractor/contracts.py`](../agents/extractor/contracts.py))
+* `MacroTema`: Enum com os temas clínicos da taxonomia (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
+* `EvidenceSpan`: Citação literal, índices de caractere (`start_char`, `end_char`) e carimbos de áudio (`audio_start_sec`, `audio_end_sec`).
+* `SubTemaItem`: Nome do subtema, contextualização e lista de evidências literais.
+* `Agent1Output`: Envelope completo da extração de cada diário.
 
-### 5.2. Motor da Roda Sunburst ([`agents/extractor/wheel.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py))
-* [`SubtopicWheelTracker`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py#L110): Gerenciador que impõe o teto de 24 subtemas no total, pondera frequências e gerencia rotação.
-* [`build_wheel(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py#L125): Constrói a estrutura [`SunburstWheelData`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py#L77) com vetores de `ids`, `labels`, `parents`, `values` e `colors` pronta para Plotly, ECharts ou Streamlit.
-* [`compare_periods(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py#L248): Gera o comparativo longitudinal [`LongitudinalComparison`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/wheel.py#L98) semanal e mensal.
+### 5.2. Motor da Roda Sunburst ([`agents/extractor/wheel.py`](../agents/extractor/wheel.py))
+* `SubtopicWheelTracker`: Gerenciador que impõe o teto de 24 subtemas no total, pondera frequências e gerencia rotação.
+* `build_wheel(...)`: Constrói a estrutura `SunburstWheelData` com vetores de `ids`, `labels`, `parents`, `values` e `colors`, consumida pela interface web em `ui/diario_paciente_next/`.
+* `compare_periods(...)`: Gera o comparativo longitudinal `LongitudinalComparison` semanal e mensal.
 
-### 5.3. Serviço do Agente 1 ([`agents/extractor/service.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/service.py))
-* [`process(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/service.py#L52): Executa a chamada ao Ollama local com Structured Outputs.
-* [`process_with_neural_network(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/service.py#L127): Orquestração unificada (Rede Neural $\to$ Agente 1).
-* [`build_wheel_data(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/service.py#L149): Ponto de entrada de alto nível para gerar a roda do paciente.
-* [`compare_history(...)`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/agents/extractor/service.py#L164): Ponto de entrada para comparação longitudinal de períodos.
+### 5.3. Serviço do Agente 1 ([`agents/extractor/service.py`](../agents/extractor/service.py))
+* `process(...)`: Executa a chamada ao Ollama local (`qwen3:4b` por padrão em `agents/extractor/config.py`) com Structured Outputs.
+* `process_with_neural_network(...)`: Orquestração unificada (Rede Neural $\to$ Agente 1).
+* `build_wheel_data(...)`: Ponto de entrada de alto nível para gerar a roda do paciente.
+* `compare_history(...)`: Ponto de entrada para comparação longitudinal de períodos.
 
 ---
 

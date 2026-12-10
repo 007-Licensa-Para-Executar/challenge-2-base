@@ -16,6 +16,20 @@ Done exige critérios atendidos e evidências anexadas.
 
 A regra de uma aprovação é um acordo do time enquanto o bloqueio de plano descrito em [infraestrutura](docs/infrastructure.md) existir. Este documento e o template de PR não impedem tecnicamente pushes diretos.
 
-## Primeira implementação
+## Verificação local
 
-Definir versão de Python, dependências e lockfile, comando de execução, testes significativos e CI que execute essas verificações. Escolher ferramentas de agentes e MLOps após definir a proposta.
+Antes de abrir ou aprovar um PR, execute na raiz do repositório:
+
+```text
+uv run ruff check .
+uv run pytest -q
+uv build
+```
+
+Para alterações no portal Next.js (`ui/diario_paciente_next/`), execute também:
+
+```text
+npm run typecheck
+npm run build
+node --experimental-strip-types --test 'tests/*.test.mjs'
+```

@@ -61,35 +61,14 @@ O gerador parametriza a linguagem utilizando o modelo **Big Five (OCEAN)** cruza
 
 ## 4. Estrutura do Gerador Sintético (`data/synthetic_generator.py`)
 
-O módulo `data/synthetic_generator.py` importa diretamente `CLASSES`, `CLASS_DESCRIPTIONS` e `SAFEGUARD_CLASS` de `data/taxonomy.py` e gera exemplos sintéticos tanto em modo **offline** (a partir de templates mapeados via `LEGACY_TO_NEW`) quanto via **Ollama** (`--ollama`), atribuindo `group_id` por família de template para evitar vazamento no split:
+O módulo `data/synthetic_generator.py` importa diretamente `CLASSES`, `CLASS_DESCRIPTIONS`, `LEGACY_TO_NEW`, `SAFEGUARD_CLASS` e `remap_legacy_label` de `data/taxonomy.py`, gerando exemplos sintéticos em dois modos e atribuindo `group_id` por família de origem para evitar vazamento no split:
 
-O gerador implementado possui dois modos:
+- **Offline:** combina personas carregadas de `data/personas.json` (ou `DEFAULT_PERSONAS`) com templates versionados (`_OFFLINE_TEMPLATES`). Os templates offline usam chaves legadas (`familia`, `trabalho`, `relacionamentos`, `estudos`, `saude_sono`, `financas`, `luto`, `autoestima`, `outros_indeterminado`), que são convertidas automaticamente para os **6 macrotemas** via `LEGACY_TO_NEW` / `remap_legacy_label` em `data/taxonomy.py`.
+- **Ollama local (`--ollama`):** envia prompts a um modelo instalado localmente usando diretamente as classes clínicas de `CLINICAL_CLASSES` (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`) e temperatura configurável. A geração depende do serviço Ollama.
 
-- **Offline:** combina personas carregadas de `data/personas.json` com templates
-  versionados no próprio código.
-- **Ollama local:** envia prompts a um modelo instalado localmente e usa
-  temperatura configurável. A geração depende do serviço Ollama.
+*(Para o classificador complementar de emoções de Ekman em `models/train_emotion.py`, o repositório conta também com `data/fetch_goemotions.py`.)*
 
-O gerador usa inicialmente oito rótulos operacionais:
-
-- `familia`
-- `trabalho`
-- `relacionamentos`
-- `estudos`
-- `saude_sono`
-- `financas`
-- `luto`
-- `autoestima`
-
-A classe `outros_indeterminado` representa relatos neutros ou fora dos oito
-rótulos, no modo offline e no dataset gerado. Na taxonomia consolidada v2.1,
-esses rótulos podem ser agrupados em seis macrotemas. O mapeamento final ainda
-precisa ser implementado e validado; não pode ser assumido apenas pela proximidade
-dos nomes.
-
-O trecho abaixo é uma representação didática da interface anterior do gerador. A
-implementação atual inclui o modo offline, grupos de origem e validação de arquivos;
-use `data/synthetic_generator.py` como referência do comportamento executável.
+O trecho abaixo é uma representação simplificada das constantes iniciais do gerador; use `data/synthetic_generator.py` como referência executável (CLI `bem-estar-dataset`).
 
 ```python
 from data.taxonomy import CLASS_DESCRIPTIONS, CLASSES, SAFEGUARD_CLASS

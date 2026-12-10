@@ -1,9 +1,10 @@
 # 09 - Ética, Governança de Riscos e Explicabilidade Clínica
 
 > **Estado atual:** este documento combina requisitos de governança com
-> salvaguardas já implementadas ou propostas. Recursos de interface e alertas
-> descritos abaixo são especificações; não implicam que o painel clínico esteja
-> disponível ou que o sistema tenha aprovação clínica.
+> salvaguardas já implementadas ou propostas. O protótipo de interface web existe
+> em `ui/diario_paciente_next/` (rotas `/diario`, `/psicologa` e
+> `/psicologa/impactbench`), mas recursos de alerta e fluxos descritos abaixo não
+> implicam que o sistema tenha validação ou aprovação clínica.
 
 ## 1. Visão Geral e Atendimento ao Requisito
 

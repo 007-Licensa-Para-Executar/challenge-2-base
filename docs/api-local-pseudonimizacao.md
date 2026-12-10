@@ -162,7 +162,9 @@ cifrados com Fernet e mantém o UUID aleatório independente da chave.
 `data/privacy/`. Restrinja a conta e as permissões do diretório a quem opera
 o protótipo. Os tokens separam capacidades nas rotas. Processos com acesso à
 mesma conta e arquivos locais compartilham as permissões dessa conta. A
-demonstração tem um operador de identidade e não inclui autenticação Flutter.
+demonstração tem um operador de identidade e utiliza a autenticação própria da
+interface Next.js (`ui/diario_paciente_next/`, em `node:sqlite`), além de
+Cloudflare Access opcional no modo hospedado (`DIARY_HOSTED_DEMO=1`).
 Para rotação, o servidor aceita uma chave nova seguida das antigas no arquivo
 local. Escritas usam a primeira chave e dados antigos continuam requerendo
 suas chaves até uma recriptografia explícita.

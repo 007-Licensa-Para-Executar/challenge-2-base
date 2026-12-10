@@ -158,7 +158,7 @@ flowchart TD
     Q1{"Qual a necessidade semântica e de latência?"}
 
     Q1 -- "Compreensão contextual rápida em PT-BR com fronteiras aprendidas" --> MLP["SBERT + MLP (ClinicalThemeMLP)"]
-    Q1 -- "Modelagem explícita passo a passo de sequências de tokens" --> SEQ["Modelos Sequenciais (ClinicalSequentialClassifier)"]
+    Q1 -- "Modelagem explícita passo a passo de sequências de tokens" --> SEQ["Modelos Sequenciais (Conceitual: RNN/LSTM/GRU — não implementado)"]
 
     SEQ --> Q2{"Qual a restrição de dados e poder computacional?"}
     Q2 -- "Volume moderado / Maior velocidade de convergência" --> GRU["Gated Recurrent Unit (GRU)"]

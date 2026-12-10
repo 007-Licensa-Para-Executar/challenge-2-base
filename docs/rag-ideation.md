@@ -1,9 +1,10 @@
 # 03 - Pipeline de RAG: Recuperação Híbrida e Síntese Clínica Citada
 
-> **Estado da arquitetura:** o demonstrador implementado usa recuperação BM25
-> sobre registros sintéticos e pode usar E5 local opcional. RRF, corpus clínico
-> normativo indexado e síntese clínica completa são arquitetura-alvo, não
-> capacidades validadas apenas por este documento.
+> **Estado da arquitetura:** no repositório atual, a recuperação implementada
+> usa BM25 sobre diários sintéticos (`agents/copilot/retriever.py`), literatura
+> científica (`agents/copilot/literature.py`) e base TCC (`agents/copilot/tcc_rag.py`),
+> com suporte opcional a E5 local em `retriever.py`. RRF, limiar 0,70 e corpus
+> clínico normativo completo permanecem como arquitetura-alvo/conceitual.
 
 ## 1. Visão Geral do Subsistema de RAG
 

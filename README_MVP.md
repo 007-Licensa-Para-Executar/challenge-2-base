@@ -6,17 +6,16 @@ Os resultados são experimentais. Os exemplos sintéticos e seus rótulos não p
 
 ## Escopo e categorias
 
-As nove categorias desta versão são:
+As seis categorias desta versão (definidas em [data/taxonomy.py](data/taxonomy.py)) são:
 
-- `familia`
-- `trabalho`
-- `relacionamentos`
-- `estudos`
-- `saude_sono`
-- `financas`
-- `luto`
-- `autoestima`
-- `outros_indeterminado`
+- `autopercepcao`
+- `vinculos`
+- `desempenho`
+- `fisico`
+- `rupturas`
+- `outros`
+
+(`data/taxonomy.py` também mantém `LEGACY_TO_NEW` para mapear as 9 categorias anteriores para estas 6.)
 
 O modelo é um classificador de **tema único por entrada**. O preditor pode dividir um diário em sentenças e classificar cada sentença; isso permite apresentar temas diferentes ao longo do texto, mas não transforma a rede em um classificador multirrótulo. Uma sentença que aborda dois assuntos ainda recebe uma categoria segundo a política do preditor.
 
@@ -46,12 +45,12 @@ Textos e rótulos sintéticos
   -> avaliação final e registro de artefatos
 ```
 
-O TF-IDF usa até 1.024 características, com palavras e pares de palavras. O tamanho efetivo da entrada depende do vocabulário aprendido no conjunto de treino.
+O fluxo compartilhado suporta embeddings densos via `SBERTEmbedder` (`intfloat/multilingual-e5-small`, 384 dimensões, padrão com `--embedder sbert`) ou TF-IDF clínico via `ClinicalTextEmbedder` (`--embedder clinical`, até `--max-features`, padrão 3.000, útil para execuções rápidas em CPU/CI).
 
 | Implementação | Arquitetura | Papel |
 | --- | --- | --- |
-| NumPy | Entrada -> camada oculta/ReLU -> saída/softmax | Construção didática com operações e derivadas explícitas |
-| PyTorch | Entrada -> 128 unidades/BatchNorm/ReLU/Dropout -> 64 unidades/ReLU/Dropout -> nove logits | Comparação com treinamento por autograd |
+| NumPy (`NumpyClinicalMLP`) | Entrada -> camada oculta/ReLU -> 6 logits/softmax | Construção didática com operações e derivadas explícitas |
+| PyTorch (`ClinicalThemeMLP`) | Entrada (384D) -> 128 unidades (`batch_norm`/`layer_norm`/`rms_norm`/`none`)/ReLU/Dropout -> 64 unidades/ReLU/Dropout -> 6 logits | Modelo principal com calibração por temperatura e abstenção |
 | Baseline simples | Referência de classificação sem a arquitetura neural | Verificar se a rede supera uma solução trivial no mesmo conjunto |
 
 Na versão NumPy, a passagem direta calcula:
@@ -75,7 +74,7 @@ O preditor também calcula uma composição por segmentos: soma os caracteres do
 
 Para apresentar um gráfico, informar a medida escolhida, o denominador, a cobertura do texto e o critério de seleção dos segmentos. Trechos descartados não devem desaparecer silenciosamente da interpretação. Quando não houver segmentos analisáveis, a distribuição softmax não deve ser usada como substituta da composição por caracteres.
 
-A regra de abstenção aplica um limiar às pontuações do modelo. Um resultado abaixo desse limiar pode ser direcionado a `outros_indeterminado`; isso é uma política operacional, não uma garantia de segurança. A avaliação deve usar a mesma regra executada pelo preditor e apresentar separadamente a taxa de abstenção. A pontuação da melhor classe original não é a confiança da classe de fallback.
+A regra de abstenção aplica um limiar (e margem mínima opcional) às pontuações calibradas do modelo. Um resultado abaixo desse critério é direcionado a `outros` (`SAFEGUARD_CLASS`); isso é uma política operacional, não uma garantia de segurança. A avaliação deve usar a mesma regra executada pelo preditor e apresentar separadamente a taxa de abstenção. A pontuação da melhor classe original não é a confiança da classe de fallback.
 
 As citações de segmentos conservam posições de início e fim no original para permitir conferência. Uma evidência literal comprova que o trecho existe; não comprova que sua classificação está correta.
 
@@ -124,12 +123,14 @@ A geração por LLM pode variar. Registre sua origem e confira o conteúdo antes
 ### 3. Treinar e avaliar
 
 ```text
-uv run python -m models.train --epochs 40 --batch-size 32 --lr 0.001 --numpy-lr 0.05 --threshold 0.50
+uv run python -m models.train --embedder sbert --epochs 40 --batch-size 32 --lr 0.005 --numpy-lr 0.25
 ```
 
-O pipeline registra os resultados da execução atual. Os artefatos locais ficam no diretório de saída; pesos e vetorizador precisam ser produzidos antes de uma demonstração com o preditor padrão. Não adicionar esses arquivos ao Git para fazer os testes passarem.
+Para execução leve em CPU sem baixar/carregar o modelo SBERT (como no CI), use `--embedder clinical --epochs 1`.
 
-Além dos pesos e relatórios por classe, são gerados `comparison_report.json`, `split_manifest.json`, `learning_curves.json` e `best_numpy_mlp.npz`. O manifesto identifica os grupos de cada split e as versões do ensaio. Em empate de macro-F1 de validação, conserva-se o primeiro checkpoint.
+O pipeline registra os resultados da execução atual. Os artefatos locais ficam no diretório de saída (`dist/` por padrão); pesos e embedder/vetorizador precisam ser produzidos antes de uma demonstração com o preditor padrão. Não adicionar esses arquivos ao Git para fazer os testes passarem.
+
+São gerados `best_theme_mlp.pt`, `theme_embedder.joblib`, `tfidf_vectorizer.joblib`, `best_numpy_mlp.npz`, `comparison_report.json`, `threshold_classification_report.json`, `confusion_matrix.png`, `learning_curves.json`, `split_manifest.json` e `theme_classes.json`. O manifesto identifica os grupos de cada split e as versões do ensaio. Em empate de macro-F1 de validação, conserva-se o primeiro checkpoint.
 
 A [validação de 09/11/2026](docs/neural-mvp-validation.md) registra a execução com split por famílias e suas baixas métricas. As correções de reprodução não demonstram que o classificador esteja pronto para uso real.
 
@@ -179,13 +180,17 @@ O módulo contribui para os requisitos de rede neural, versionamento e MLOps. A 
 
 | Arquivo | Finalidade |
 | --- | --- |
+| [data/taxonomy.py](data/taxonomy.py) | Taxonomia única de 6 classes e mapeamento legado |
 | [data/personas.json](data/personas.json) | Perfis fictícios para geração |
 | [data/synthetic_generator.py](data/synthetic_generator.py) | Gerador offline ou por Ollama |
 | [data/split.py](data/split.py) | Separação dos dados por grupos |
+| [models/sbert_embedder.py](models/sbert_embedder.py) | Embeddings densos SBERT (`intfloat/multilingual-e5-small`, 384D) |
+| [models/embedder.py](models/embedder.py) | Vetorizador TF-IDF clínico (`ClinicalTextEmbedder`) |
 | [models/numpy_mlp.py](models/numpy_mlp.py) | Rede NumPy com derivadas explícitas |
-| [models/torch_mlp.py](models/torch_mlp.py) | Rede de comparação PyTorch |
+| [models/torch_mlp.py](models/torch_mlp.py) | Rede principal PyTorch (`ClinicalThemeMLP`) |
 | [models/train.py](models/train.py) | Treinamento, avaliação e artefatos |
 | [models/predictor.py](models/predictor.py) | Inferência e decomposição em segmentos |
+| [models/emotion_net.py](models/emotion_net.py) | Rede neural NumPy de emoções (7 rótulos Ekman) |
 | [mlops/tracker.py](mlops/tracker.py) | Registro de experimentos |
 
 Os artefatos de treinamento, bancos locais e resultados voláteis permanecem ignorados pelo Git. A configuração de um perfil fictício não constitui adoção comprovada de um framework científico. Qualquer referência futura a PsychAdapter, Ulster ou outro trabalho deve incluir a publicação original exata e explicar quais procedimentos foram reproduzidos e quais não foram.

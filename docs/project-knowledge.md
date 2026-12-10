@@ -1,9 +1,9 @@
 # 01 - Visão Geral, Arquitetura e Fronteiras Clínicas
 
 > **Documento panorâmico:** a arquitetura abaixo descreve o produto consolidado
-> como especificação e protótipo. Componentes visuais, vetoriais ou clínicas
-> mencionados não são considerados implementados salvo evidência no repositório
-> e no relatório v2.1.
+> como especificação e protótipo. A interface web prototipal (`ui/diario_paciente_next/`),
+> os agentes locais, a API de privacidade e os modelos neurais já estão implementados
+> no repositório para demonstração, sem constituir produto clínico validado.
 
 ## 1. Visão do Projeto e Proposta de Valor
 
@@ -66,8 +66,8 @@ flowchart TD
         RAG_KB[("Base de Diretrizes Clínicas (TCC / RAG)")] --> AG2
     end
 
-    subgraph Psicologo ["4. Painel Clínico do Psicólogo (ImpactBench-Style)"]
-        AG2 --> DASH["Dashboard Interativo (/explore)"]
+    subgraph Psicologo ["4. Painel Clínico do Psicólogo (Next.js / ImpactBench-Style)"]
+        AG2 --> DASH["Dashboard Interativo (/psicologa e /psicologa/impactbench)"]
         DASH --> V1["Visualização dos 6 Temas Clínicos"]
         V1 -->|Clique no Tema| V2["Expansão dos Subtemas Clínicos"]
         V2 -->|Clique no Subtema| MODAL["Modal Pop-up com Citações Literais / Áudio"]
@@ -100,8 +100,8 @@ flowchart TD
 | **2. Ter uma base de conhecimento** | Base tripartite: Acervo de Diretrizes Clínicas autorizadas (TCC/Beck, protocolos de regulação emocional), Base Histórica de Relatos do Paciente e Regras Imutáveis de Sistema. |
 | **3. Aplicar MLOps** | Pipeline estruturado com `uv`, GitHub Actions (CI para pytest e ruff), rastreamento de experimentos com MLflow (hiperparâmetros, loss, F1-macro e matrizes de confusão) e versionamento de modelos. |
 | **4. Construir e testar pelo menos uma rede neural simples** | Rede Neural MLP construída e treinada especificamente para classificar os 6 temas (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`) e gerar seus percentuais (`%`) a partir de embeddings SBERT, com divisão treino/validação/teste e métricas reproduzíveis. |
-| **5. Utilizar API por meio dos agentes** | Agentes utilizam APIs para transcrição de áudio (STT), inferência de LLM (API local Ollama / OpenAI-compatible via `httpx`/`pydantic-ai`) e recuperação vetorial. |
+| **5. Utilizar API por meio dos agentes** | Agentes utilizam APIs para transcrição local de áudio (`FasterWhisperTranscriber`), inferência de LLM via Ollama local (`qwen3:4b` e `qwen3:0.6b`), API HTTP local de pseudonimização (`privacy/server.py` em FastAPI) e orquestração LangGraph (`agents/orchestrator/service.py`). |
 | **6. Ferramenta de versionamento de código** | Repositório Git com histórico atômico, branches temáticas (`feat/*`), convenção de Conventional Commits e Pull Requests documentados. |
 | **7. Solução ética e explicável** | Governança alinhada ao CFP e NIST AI RMF: privacidade local, abstenção estrita de diagnósticos/prescrições e rastreabilidade total (pop-up de evidências literais). |
 | **8. Pelo menos 1 resource de até 2 anos** | Embasado em artigos de alto impacto de 2024–2026: Li et al. (*arXiv:2512.07797*, 2025), McBain et al. (*JAMA Network Open*, 2025; *JAMA Pediatrics*, 2026), Breslau et al. (*ScienceDirect*, 2025), *PsychAdapter* (Nature/arXiv 2024/2025) e *ImpactBench* (MIT Media Lab, 2025/2026). |
-| **9. MVP funcional** | Aplicação demonstrável: ingestão do diário, classificação neural, extração por agentes, persistência em SQLite e recuperação BM25/E5 local. O painel interativo continua especificação. |
+| **9. MVP funcional** | Aplicação demonstrável via CLI (`bem-estar`, `bem-estar-copilot`) e interface Next.js (`ui/diario_paciente_next/` com `/diario`, `/psicologa` e `/psicologa/impactbench`), com persistência SQLite, pseudonimização local e recuperação BM25/E5 opcional. |

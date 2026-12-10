@@ -1,10 +1,12 @@
 # 05 - Estratégia de Representação Vetorial e Embeddings (SBERT)
 
-> **Estado atual:** a rede implementada usa `ClinicalTextEmbedder` com embeddings
-> densos de 128 dimensões, em modo gaussiano ou LSA/SVD. O recuperador de RAG
-> implementado usa BM25 por padrão e aceita E5 local como backend opcional.
-> SQLite-vec, ChromaDB e índice vetorial persistente não são componentes
-> verificados desta implementação.
+> **Estado atual:** o treino padrão (`models/train.py`, `--embedder sbert`) usa
+> `SBERTEmbedder` (`models/sbert_embedder.py`, `intfloat/multilingual-e5-small`, 384
+> dimensões, congelado), com `ClinicalTextEmbedder` (`models/embedder.py`, `--embedder
+> clinical`) mantido como alternativa leve (usada nos testes rápidos de CI). O
+> recuperador de RAG (`agents/copilot/retriever.py`) usa BM25 lexical por padrão e
+> aceita E5 local como backend opcional (`agents/copilot/tcc_rag.py`). SQLite-vec,
+> ChromaDB e índice vetorial persistente não são componentes desta implementação.
 
 ## 1. Visão Geral e Critérios de Projeto
 

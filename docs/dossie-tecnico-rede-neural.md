@@ -65,7 +65,7 @@ Para evitar que os gradientes desapareçam (*vanishing gradients*) ou explodam (
 
 $$\mathbf{W}^{(l)} \sim \mathcal{N}\left(0, \, \sigma^2\right), \quad \text{onde } \sigma = \sqrt{\frac{2}{n_{\text{in}}}}$$
 
-Essa formulação é aplicada explicitamente na camada oculta inicial ($n_{\text{in}} = 384$) no [`models/numpy_mlp.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/numpy_mlp.py).
+Essa formulação é aplicada explicitamente na camada oculta inicial ($n_{\text{in}} = 384$) no [`models/numpy_mlp.py`](../models/numpy_mlp.py).
 
 ---
 
@@ -77,7 +77,7 @@ Dado um lote de relatos clínicos codificados pelo `SBERTEmbedder` como matriz $
    $$\mathbf{z}^{(1)} = \mathbf{X} \mathbf{W}^{(1)} + \mathbf{b}^{(1)}, \quad \mathbf{W}^{(1)} \in \mathbb{R}^{384 \times 128}, \; \mathbf{b}^{(1)} \in \mathbb{R}^{1 \times 128}$$
 
 2. **Normalização (BatchNorm / LayerNorm / RMSNorm):**
-   No caso da [`RMSNorm`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/torch_mlp.py):
+   No caso da [`RMSNorm`](../models/torch_mlp.py):
    $$\text{RMS}(\mathbf{z}) = \sqrt{\frac{1}{h_1} \sum_{j=1}^{h_1} (z_j)^2 + \epsilon}, \quad \bar{\mathbf{z}}^{(1)} = \frac{\mathbf{z}^{(1)}}{\text{RMS}(\mathbf{z}^{(1)})} \odot \boldsymbol{\gamma}$$
 
 3. **Ativação Não-Linear e Dropout:**
@@ -98,7 +98,7 @@ Dado um lote de relatos clínicos codificados pelo `SBERTEmbedder` como matriz $
 
 ### 1.3. Dedução Analítica do Gradiente e Retropropagação (Backward Pass)
 
-No módulo didático [`models/numpy_mlp.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/numpy_mlp.py), o cálculo diferencial foi escrito **sem qualquer biblioteca de autograd**, aplicando analiticamente a Regra da Cadeia.
+No módulo didático [`models/numpy_mlp.py`](../models/numpy_mlp.py), o cálculo diferencial foi escrito **sem qualquer biblioteca de autograd**, aplicando analiticamente a Regra da Cadeia.
 
 #### Teorema: O Gradiente da Softmax com Entropia Cruzada
 Dada a função de perda de Entropia Cruzada Categórica para uma amostra com rótulo *one-hot* $\mathbf{y}$:
@@ -127,7 +127,7 @@ $$\boxed{\frac{\partial \mathcal{L}}{\partial \mathbf{z}^{(3)}} = \hat{\mathbf{y
    $$\boldsymbol{\delta}^{(1)} = \left( \boldsymbol{\delta}_{\text{out}} (\mathbf{W}_{\text{out}})^T \right) \odot \mathbb{I}(\mathbf{z}^{(1)} > 0)$$
    $$\frac{\partial \mathcal{L}}{\partial \mathbf{W}^{(1)}} = \mathbf{X}^T \boldsymbol{\delta}^{(1)}, \quad \frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(1)}} = \sum_{\text{batch}} \boldsymbol{\delta}^{(1)}$$
 
-Isso está expressamente transcrito em código no [`models/numpy_mlp.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/numpy_mlp.py), servindo como evidência de rigor matemático fundamental.
+Isso está expressamente transcrito em código no [`models/numpy_mlp.py`](../models/numpy_mlp.py), servindo como evidência de rigor matemático fundamental.
 
 ---
 
@@ -158,7 +158,7 @@ Para prevenir overfitting e assegurar convergência estável sobre os vetores SB
 | **AdamW Optimizer** | Desacopla o decaimento de peso ($L_2$ regularization) da atualização do gradiente móvel, evitando penalização inadequada em parâmetros com gradientes frequentes. | `torch.optim.AdamW(lr=0.005, weight_decay=1e-3)` |
 | **Gradient Clipping** | Limita a norma $\ell_2$ do gradiente a um limiar máximo ($||\mathbf{g}||_2 \le 1.0$). Previne explosões de gradiente causadas por batches ruidosos. | `torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)` |
 | **Dropout Invertido** | Simula um comitê de sub-redes ativas, impedindo a co-adaptação espúria de neurônios. | Taxas de 0.30 na Camada 1 e 0.20 na Camada 2 |
-| **RMSNorm / BatchNorm** | Normalização de ativações que reduz o *Internal Covariate Shift*, acelerando a convergência. | Modular em [`models/torch_mlp.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/torch_mlp.py) |
+| **RMSNorm / BatchNorm** | Normalização de ativações que reduz o *Internal Covariate Shift*, acelerando a convergência. | Modular em [`models/torch_mlp.py`](../models/torch_mlp.py) |
 
 ---
 
@@ -167,12 +167,12 @@ Para prevenir overfitting e assegurar convergência estável sobre os vetores SB
 ### 4.1. Vazamento de Dados por Família de Templates
 A divisão aleatória ingênua (*naive random split*) sobre registros correlacionados levaria à memorização espúria e falsos scores elevados.
 
-#### Solução Arquitetada ([`data/split.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/data/split.py) e [`models/train.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/train.py)):
+#### Solução Arquitetada ([`data/split.py`](../data/split.py) e [`models/train.py`](../models/train.py)):
 - **Group Stratified Splitting** consciente das **6 classes** e das famílias de origem (`group_id`, via *Union-Find*).
 - Garante que nenhuma família ou template presente no conjunto de treino apareça nos conjuntos de validação ou teste.
 - Proporção alvo aproximada de partição: **70% Treino / 15% Validação / 15% Teste**.
 
-### 4.2. Rastreabilidade com MLflow ([`mlops/tracker.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/mlops/tracker.py))
+### 4.2. Rastreabilidade com MLflow ([`mlops/tracker.py`](../mlops/tracker.py))
 Cada experimento registra automaticamente:
 - Assinatura SHA-256 do arquivo de dados e de todo o código-fonte executado (`embedder`, `sbert_model`, `sbert_embedder.py`, `torch_mlp.py`, `numpy_mlp.py`).
 - Curvas completas de época: `train_loss`, `val_loss`, `val_macro_f1`.
@@ -199,7 +199,7 @@ $$\hat{p}_k = \frac{\exp(z_k / T)}{\sum_{j=1}^6 \exp(z_j / T)}$$
 
 O hiperparâmetro escalar $T > 0$ é ajustado sobre os logits do conjunto de validação minimizando a Entropia Cruzada via L-BFGS sem alterar a acurácia das predições ($T$ é monotônico com relação à ordem dos logits). Essa calibração não substitui validação clínica em uso real.
 
-### 5.3. Identificação Temática, Percentuais (`%`) e Segmentação Literal ([`models/predictor.py`](file:///C:/Users/BLU8CA/Projects/PUC/challenge-2-base/models/predictor.py))
+### 5.3. Identificação Temática, Percentuais (`%`) e Segmentação Literal ([`models/predictor.py`](../models/predictor.py))
 Ao receber o diário:
 - `predict_text()` retorna o tema principal identificado e o dicionário `percentages` com a porcentagem (`%`) de cada um dos **6 temas** (`autopercepcao`, `vinculos`, `desempenho`, `fisico`, `rupturas`, `outros`).
 - `destrinchar_diario()` segmenta o texto em sentenças mantendo índices literais de caracteres (`start_char`, `end_char`, `quote`) e calcula `topic_weights` (participação percentual dos caracteres analisados por tema), permitindo auditoria humana por psicólogos.
@@ -211,9 +211,10 @@ Ao receber o diário:
 > [!NOTE]
 > Os números registrados anteriormente nesta seção (`Macro-F1 = 0,8094` e `ECE = 0,0777`) correspondiam ao **benchmark histórico da taxonomia antiga de 9 classes** com `ClinicalTextEmbedder` antes da consolidação para as **6 classes** (`data/taxonomy.py`) e da adoção do **SBERT** (`models/sbert_embedder.py`).
 >
-> Para gerar o relatório atualizado na nova taxonomia com SBERT, execute o treinamento e consulte `dist/comparison_report.json`, `dist/classification_report.json` e `dist/threshold_classification_report.json`:
+> Para gerar o relatório atualizado na nova taxonomia com SBERT, execute o treinamento e consulte `dist/comparison_report.json`, `dist/threshold_classification_report.json`, `dist/learning_curves.json` e `dist/split_manifest.json`:
 > ```bash
-> uv run python -m models.train --embedder sbert
+> uv run bem-estar-train --embedder sbert
+> # ou: uv run python -m models.train --embedder sbert
 > ```
 
 ---

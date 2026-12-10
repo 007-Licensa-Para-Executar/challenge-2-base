@@ -41,7 +41,7 @@ Conforme o Artigo 5º, inciso II da LGPD, informações sobre saúde mental e vi
 
 ### 2.2 Pseudonimização Determinística de Pacientes (Art. 13, § 4º da LGPD)
 Para evitar que dados civis (como CPF, nome completo ou número de prontuário) fiquem vinculados aos registros analíticos:
-- Método: [`pseudonymize_patient_id(raw_id, length=16)`](file:///c:/Users/BLU8CA/OneDrive%20-%20Bosch%20Group/Desktop/PUC/challenge-2-base/security/encryption.py)
+- Método: [`pseudonymize_patient_id(raw_id, length=16)`](../security/encryption.py)
 - Mecanismo: Assinatura criptográfica `HMAC-SHA256(chave, raw_id)` formatada em token hexadecimal prefixado (ex: `PAC-B4F1A02E3917DF12`).
 - Comprimento e Colisão: por padrão utiliza 16 caracteres hexadecimais (64 bits na representação). A versão reduz colisões em bases pequenas, mas não elimina o paradoxo do aniversário em bases maiores.
 - Propriedade: determinístico para a mesma chave e identificador, permitindo correlacionar registros. Não é impossível de reverter: HMAC exige proteção da chave e controles contra ataques por listas conhecidas.
@@ -50,9 +50,9 @@ Para evitar que dados civis (como CPF, nome completo ou número de prontuário) 
 
 ## 3. Integração com a Persistência e Direitos dos Titulares (`agents/extractor/storage.py`)
 
-- **Gravação Segura:** [`save_result(..., encrypt=True)`](file:///c:/Users/BLU8CA/OneDrive%20-%20Bosch%20Group/Desktop/PUC/challenge-2-base/agents/extractor/storage.py) cifra o `input_text` antes do comando `INSERT`.
+- **Gravação Segura:** [`save_result(..., encrypt=True)`](../agents/extractor/storage.py) cifra o `input_text` antes do comando `INSERT`.
 - **Ativação por Ambiente ou CLI:** Definir `ENABLE_DIARY_ENCRYPTION=true` no `.env` ou utilizar a flag `--encrypt` no CLI ativa a proteção em repouso.
-- **Recuperação Descriptografada:** [`read_result_text(db_path, run_id)`](file:///c:/Users/BLU8CA/OneDrive%20-%20Bosch%20Group/Desktop/PUC/challenge-2-base/agents/extractor/storage.py) recupera e decifra o texto para o terapeuta autorizado.
-- **Direito de Eliminação do Titular (LGPD Art. 18, VI):** Função [`delete_result(db_path, run_id)`](file:///c:/Users/BLU8CA/OneDrive%20-%20Bosch%20Group/Desktop/PUC/challenge-2-base/agents/extractor/storage.py) permite excluir de forma atômica e definitiva os registros solicitados pelo titular.
-- **Política de Retenção e Expiração de Dados (LGPD Art. 16):** Função [`purge_records(db_path, older_than_days=N)`](file:///c:/Users/BLU8CA/OneDrive%20-%20Bosch%20Group/Desktop/PUC/challenge-2-base/agents/extractor/storage.py) automatiza a exclusão periódica de relatos que excederam o ciclo de vida autorizado.
+- **Recuperação Descriptografada:** [`read_result_text(db_path, run_id)`](../agents/extractor/storage.py) recupera e decifra o texto para o terapeuta autorizado.
+- **Direito de Eliminação do Titular (LGPD Art. 18, VI):** Função [`delete_result(db_path, run_id)`](../agents/extractor/storage.py) permite excluir de forma atômica e definitiva os registros solicitados pelo titular.
+- **Política de Retenção e Expiração de Dados (LGPD Art. 16):** Função [`purge_records(db_path, older_than_days=N)`](../agents/extractor/storage.py) automatiza a exclusão periódica de relatos que excederam o ciclo de vida autorizado.
 - **Compatibilidade Retroativa:** Registros anteriores em texto claro continuam legíveis sem erro, viabilizando migrações transparentes.

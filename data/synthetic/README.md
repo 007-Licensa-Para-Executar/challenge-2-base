@@ -15,3 +15,8 @@ se usado para isso, preparar um novo holdout para avaliação posterior.
 Menções históricas, negadas, figuradas ou a terceiros receberam `indeterminado` como
 convenção preliminar de contexto insuficiente, não por comprovação de risco. Ausência de
 indício não significa pessoa segura. As métricas não validam uso clínico.
+
+Além de `dev.jsonl` e `holdout.jsonl`, este diretório contém os conjuntos sintéticos
+gerados para o classificador temático de 6 classes ([`data/taxonomy.py`](../taxonomy.py)):
+`synthetic_diaries.json`, `synthetic_diaries_v6.json`, `train_split.json`, `val_split.json` e
+`holdout_split.json`.

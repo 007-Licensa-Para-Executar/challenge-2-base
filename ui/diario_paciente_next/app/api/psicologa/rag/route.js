@@ -124,7 +124,7 @@ export async function POST(request) {
     if (generationMode === "ollama") {
       if (selectedEvidence !== undefined) {
         return Response.json(
-          { message: "O apoio técnico não recebe trechos de pacientes." },
+          { message: "O apoio técnico com IA não recebe trechos de pacientes." },
           { status: 400, headers: noStore },
         );
       }

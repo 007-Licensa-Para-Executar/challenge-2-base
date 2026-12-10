@@ -248,6 +248,97 @@ def test_patient_history_preserves_pending_audio_without_exposing_analysis(tmp_p
     }
 
 
+def test_hosted_patient_scope_accepts_uuid4_and_rejects_arbitrary_aliases():
+    patient_id = str(uuid4())
+    assert cli._trusted_patient_key(patient_id, None) == patient_id
+    with pytest.raises(ValueError, match="carteira autorizada"):
+        cli._trusted_patient_key("patient_from_request", None)
+
+
+def test_hosted_deferred_ingest_persists_before_analysis_and_recovery_marks_failure(
+    tmp_path, monkeypatch,
+):
+    patient_id = str(uuid4())
+    timestamp = datetime.now(UTC)
+    treated = "Hoje organizei as tarefas e fiquei cansada."
+    monkeypatch.setenv("DIARY_HOSTED_DEMO", "1")
+    monkeypatch.setattr(cli, "map_patient", lambda *_: patient_id)
+    monkeypatch.setattr(cli, "PrivacyClient", lambda *_: object())
+
+    def protect(record, _client, _directory):
+        return DiaryRecord(
+            patient_id=patient_id, record_id=record.record_id, recorded_at=record.recorded_at,
+            input_type=record.input_type, treated_text=treated, representation_id="rep-hosted",
+            detector_version="test", schema_version="2.0.0",
+        )
+
+    classify_calls = []
+
+    def classify(record):
+        classify_calls.append(record.record_id)
+        return record.model_copy(update={
+            "classification": ThemePrediction(status="error", error_code="model_unavailable"),
+        })
+
+    monkeypatch.setattr(cli, "protect_diary", protect)
+    monkeypatch.setattr(cli, "_classify", classify)
+    result = cli.dispatch("ingest", {
+        "patient": "patient_ana", "record_id": "hosted-retry",
+        "recorded_at": timestamp, "text": "Original user text.",
+        "defer_analysis": True,
+    }, directory=tmp_path)
+
+    assert result["analysis_status"] == "pending"
+    assert classify_calls == []
+    store = IntegratedStore(tmp_path / "analytics.sqlite3")
+    saved = store.list_records(Query(patient_id=patient_id, question="listar"))
+    assert len(saved) == 1
+    assert saved[0].analysis_text == treated
+    assert saved[0].original_text is None
+
+    recovered = cli.dispatch("analyze-pending", {"patient": "patient_ana"}, directory=tmp_path)
+    assert recovered["failures"] == {"hosted-retry": "model_unavailable"}
+    assert store.get_analysis_status(saved[0]) == {
+        "status": "failed", "error_code": "model_unavailable",
+    }
+    dashboard = cli.dispatch("dashboard", {"patient": "patient_ana"}, directory=tmp_path)
+    assert dashboard["entries"][0]["analysis_status"] == "failed"
+    assert dashboard["entries"][0]["analysis_error"] == "model_unavailable"
+
+
+def test_hosted_idempotency_retry_keeps_one_record_and_original_timestamp(tmp_path, monkeypatch):
+    patient_id = str(uuid4())
+    first_timestamp = datetime.now(UTC)
+    monkeypatch.setenv("DIARY_HOSTED_DEMO", "1")
+    monkeypatch.setattr(cli, "map_patient", lambda *_: patient_id)
+    monkeypatch.setattr(cli, "PrivacyClient", lambda *_: object())
+
+    def protect(record, _client, _directory):
+        return DiaryRecord(
+            patient_id=patient_id, record_id=record.record_id, recorded_at=record.recorded_at,
+            input_type=record.input_type, treated_text="Texto protegido persistido.",
+            representation_id="stable-representation", detector_version="test",
+            schema_version="2.0.0",
+        )
+
+    monkeypatch.setattr(cli, "protect_diary", protect)
+    base = {
+        "patient": "patient_ana", "record_id": "retryable-record",
+        "text": "O mesmo conteúdo.", "defer_analysis": True,
+    }
+    first = cli.dispatch("ingest", {**base, "recorded_at": first_timestamp}, directory=tmp_path)
+    second = cli.dispatch(
+        "ingest", {**base, "recorded_at": datetime.now(UTC)}, directory=tmp_path,
+    )
+
+    assert first["record_id"] == second["record_id"] == "retryable-record"
+    assert second["recorded_at"] == first_timestamp.isoformat()
+    store = IntegratedStore(tmp_path / "analytics.sqlite3")
+    records = store.list_records(Query(patient_id=patient_id, question="listar"))
+    assert len(records) == 1
+    assert records[0].recorded_at == first_timestamp
+
+
 def test_ollama_tunnel_stays_on_loopback(monkeypatch):
     monkeypatch.delenv("COPILOT_OLLAMA_PORT", raising=False)
     assert cli._ollama_host() == "http://127.0.0.1:11434"

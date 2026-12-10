@@ -16,7 +16,7 @@ test("invalid_response is shown as the safe message, never the model text", () =
     generation_mode: "ollama",
     answer: "Okay, the user is asking. <think>interno</think>",
   });
-  assert.equal(shown, "O modelo não retornou uma resposta utilizável.");
+  assert.equal(shown, "O recurso de apoio técnico não retornou uma resposta utilizável.");
   assert.equal(shown.includes("Okay"), false);
   assert.equal(responseStatusLabel("invalid_response"), "Resposta indisponível");
 });
@@ -62,7 +62,7 @@ test("the technical mode is labeled as general AI support", () => {
     error_code: "model_unavailable",
     generation_mode: "ollama",
     answer: "texto interno",
-  }), "O modelo de apoio técnico está indisponível no Ollama local.");
+  }), "O recurso de apoio técnico não está disponível.");
 });
 
 test("an explicit record question about the selected patient does not go to the model", () => {

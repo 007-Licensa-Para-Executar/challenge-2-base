@@ -1,9 +1,9 @@
 const SERVICE_ERRORS = {
-  service_unavailable: "Ollama local indisponível. Você pode continuar usando Trechos citados.",
-  model_unavailable: "O modelo de apoio técnico está indisponível no Ollama local.",
-  generation_timeout: "O Ollama não respondeu no tempo disponível.",
+  service_unavailable: "O apoio técnico está indisponível neste momento. Você pode continuar usando Trechos citados.",
+  model_unavailable: "O recurso de apoio técnico não está disponível.",
+  generation_timeout: "O serviço de apoio técnico não respondeu no tempo disponível.",
   generation_service_error: "Não foi possível gerar a resposta técnica.",
-  invalid_response: "O modelo não retornou uma resposta utilizável.",
+  invalid_response: "O recurso de apoio técnico não retornou uma resposta utilizável.",
   invalid_question: "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
   retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
 };

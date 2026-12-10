@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 import httpx
 from ollama import Client, ResponseError
@@ -21,7 +22,7 @@ from app.router import installed_models
 from privacy.client import PrivacyClient, PrivacyError
 from privacy.contracts import DEFAULT_URL, DEMO_DIR
 
-from .cli import _extract_subtopics, _matching_record
+from .cli import _extract_subtopics
 from .contracts import DiaryRecord, Query
 from .ingestion import classify_record
 from .integration import IntegratedStore, display_theme, topic_evidence, wheel_output
@@ -32,6 +33,32 @@ from .retriever import Retriever
 from .service import CopilotService
 
 PATIENTS = {"patient_ana", "patient_bruno"}
+
+
+class IdempotencyConflict(Exception):
+    """A stable diary ID was replayed with different protected content."""
+
+
+def _trusted_patient_key(value, directory):
+    """Resolve the server-supplied scope; aliases stay fixed, hosted users use UUIDv4."""
+    if not isinstance(value, str):
+        raise TypeError("Paciente fora da carteira autorizada")
+    if value in PATIENTS:
+        return value
+    try:
+        patient_id = UUID(value)
+    except ValueError:
+        raise ValueError("Paciente fora da carteira autorizada") from None
+    if patient_id.version != 4:
+        raise ValueError("Paciente fora da carteira autorizada")
+    return str(patient_id)
+
+
+def _is_uuid4(value):
+    try:
+        return UUID(value).version == 4
+    except (TypeError, ValueError):
+        return False
 TOOLS = {
     "ajuda": "Mostrar comandos e exemplos.",
     "status": "Verificar os serviços locais.",
@@ -198,7 +225,7 @@ def _analysis(record, store, modality):
             modalidade=modality,
         )
         store.publish(record, output)
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, OSError, RuntimeError, TypeError, ValueError, sqlite3.Error):
         return "analysis_failed"
     return None
 
@@ -257,6 +284,16 @@ def _dashboard(store, query, alias, valence="all"):
          "polarity_score": saved.output.score_polaridade if saved else None,
          "theme_confidence": record.classification.candidate_score,
          "is_risk_emotion": bool(saved and saved.output.indicio_textual_risco == "presente"),
+         "analysis_status": (
+             "ready" if saved else store.get_analysis_status(record)["status"]
+         ),
+         "analysis_error": (
+             None if saved else (
+                 store.get_analysis_status(record)["error_code"]
+                 or (record.classification.error_code
+                     if record.classification.status == "error" else None)
+             )
+         ),
          "agent1": saved.output.model_dump(mode="json") if saved else None}
         for record, saved in reversed(current)
     ]
@@ -374,9 +411,27 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
             {"command": f"/{name}", "description": description}
             for name, description in TOOLS.items() if name != "esclarecer"
         ]}
-    alias = payload["patient"]
-    if alias not in PATIENTS:
-        raise ValueError("Paciente fora da carteira de demonstração")
+    if command == "analyze-pending-all":
+        store = IntegratedStore(directory / "analytics.sqlite3")
+        # Internal startup recovery only visits scopes with a persisted protected record.
+        patient_ids = [
+            patient_id for patient_id in store.next_recovery_patient_ids(limit=1)
+            if _is_uuid4(patient_id)
+        ]
+        results = []
+        for patient_id in patient_ids:
+            result = dispatch("analyze-pending", {"patient": patient_id}, directory=directory)
+            results.append({"patient_id": patient_id, **result})
+        return {
+            "status": "ok",
+            "patients_checked": len(results),
+            "completed": sum(item["completed"] for item in results),
+            "failures": {
+                item["patient_id"]: item["failures"]
+                for item in results if item["failures"]
+            },
+        }
+    alias = _trusted_patient_key(payload.get("patient"), directory)
     patient_id = map_patient(alias, directory)
     store = IntegratedStore(directory / "analytics.sqlite3")
     query = _query(patient_id, payload)
@@ -393,7 +448,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
                 "created_at": int(record.recorded_at.timestamp() * 1000),
                 "input_type": record.input_type or "text",
             }
-            for record in reversed(store.list_records(query))
+            for record, saved in reversed(store.analyses(query))
         ]}
     if command == "analyze-pending":
         failures = {}
@@ -402,13 +457,21 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
             if saved is not None:
                 continue
             if record.classification.status != "ok":
-                record = _classify(record)
+                try:
+                    record = _classify(record)
+                except (httpx.HTTPError, OSError, RuntimeError, TypeError, ValueError):
+                    store.set_analysis_status(record, "failed", "classification_failed")
+                    failures[record.record_id] = "classification_failed"
+                    continue
+                store.save(record)
             modality = "audio" if record.input_type == "audio" else "texto"
             if error := _analysis(record, store, modality):
                 failures[record.record_id] = error
+                store.set_analysis_status(record, "failed", error)
             else:
                 completed += 1
-        return {"completed": completed, "failures": failures}
+                store.set_analysis_status(record, "ready")
+        return {"status": "partial" if failures else "ok", "completed": completed, "failures": failures}
     if command == "presentation":
         store.edit_presentation(patient_id, payload["action"], payload)
         return _dashboard(store, query, alias, valence)
@@ -429,14 +492,46 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
             recorded_at=payload["recorded_at"], original_text=text,
             input_type="audio" if payload.get("audio") else "text",
         ), client, directory)
-        previous = _matching_record(store, record)
+        previous = next((item for item in store.list_records(
+            Query(patient_id=patient_id, question="listar")
+        ) if item.record_id == record.record_id), None)
         if previous is not None:
-            return {"record_id": previous.record_id, "treated_text": previous.analysis_text}
-        record = _classify(record)
-        store.save(record)
-        error = _analysis(record, store, "audio" if payload.get("audio") else "texto")
-        return {"record_id": record.record_id, "analysis_error": error,
-                "treated_text": record.analysis_text}
+            if any(
+                getattr(previous, field) != getattr(record, field)
+                for field in ("analysis_text", "source_title", "representation_id", "input_type")
+            ):
+                raise IdempotencyConflict("Identificador existente com outro conteúdo")
+            record = previous
+            existing = store.analyses(Query(patient_id=patient_id, question="listar"))
+            saved = next((analysis for item, analysis in existing if item.record_id == record.record_id), None)
+            if saved is not None:
+                return {"record_id": record.record_id, "treated_text": record.analysis_text,
+                        "recorded_at": record.recorded_at.isoformat(),
+                        "analysis_error": None, "analysis_status": "ready"}
+        else:
+            # Persist the protected diary before optional classification or extraction.
+            store.save(record)
+        defer_analysis = payload.get("defer_analysis") is True and os.getenv("DIARY_HOSTED_DEMO") == "1"
+        if not defer_analysis:
+            if record.classification.status != "ok":
+                record = _classify(record)
+                store.save(record)
+            error = _analysis(record, store, "audio" if payload.get("audio") else "texto")
+            store.set_analysis_status(record, "failed" if error else "ready", error)
+            return {
+                "record_id": record.record_id,
+                "recorded_at": record.recorded_at.isoformat(),
+                "analysis_error": error,
+                "analysis_status": "failed" if error else "ready",
+                "treated_text": record.analysis_text,
+            }
+        return {
+            "record_id": record.record_id,
+            "recorded_at": record.recorded_at.isoformat(),
+            "analysis_error": "analysis_pending",
+            "analysis_status": "pending",
+            "treated_text": record.analysis_text,
+        }
     if command != "chat":
         raise ValueError("Operação desconhecida")
     summary = None
@@ -590,7 +685,28 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
 def main():
     try:
         payload = json.load(sys.stdin)
-        result = dispatch(sys.argv[1], payload)
+        command = sys.argv[1]
+        if command in {"analyze-pending", "analyze-pending-all"}:
+            lock_path = DEMO_DIR / ".analysis-recovery.lock"
+            lock_path.parent.mkdir(parents=True, exist_ok=True)
+            with lock_path.open("a+b") as lock_file:
+                try:
+                    import fcntl
+                except ImportError:
+                    fcntl = None
+                if fcntl is not None:
+                    try:
+                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        result = {"status": "busy", "completed": 0, "failures": {}}
+                    else:
+                        result = dispatch(command, payload)
+                else:
+                    result = dispatch(command, payload)
+        else:
+            result = dispatch(command, payload)
+    except IdempotencyConflict:
+        result = {"status": "conflict", "error_code": "idempotency_conflict"}
     except (KeyError, ValueError, TypeError, OverflowError, sqlite3.Error, OSError, PrivacyError):
         result = {"status": "error", "answer": "Falha operacional no fluxo integrado."}
     sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False).encode("utf-8"))

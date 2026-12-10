@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
@@ -61,6 +62,94 @@ def validate_analysis(record: DiaryRecord, analysis: StoredAnalysis) -> None:
 
 
 class IntegratedStore(ProtectedDiaryStore):
+    recovery_table = "protected_analysis_recovery"
+
+    def set_analysis_status(
+        self, record: DiaryRecord, status: str, error_code: str | None = None
+    ) -> None:
+        if status not in {"pending", "failed", "ready"}:
+            raise ValueError("Status de análise inválido")
+        code = error_code if isinstance(error_code, str) and re.fullmatch(
+            r"[a-z][a-z0-9_]{0,63}", error_code
+        ) else None
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute(
+                f"CREATE TABLE IF NOT EXISTS {self.recovery_table} ("
+                "patient_id TEXT NOT NULL, record_id TEXT NOT NULL, "
+                "representation_id TEXT NOT NULL, status TEXT NOT NULL, "
+                "error_code TEXT, updated_at TEXT NOT NULL, "
+                "PRIMARY KEY(patient_id, record_id, representation_id))"
+            )
+            db.execute(
+                f"INSERT INTO {self.recovery_table} VALUES (?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(patient_id, record_id, representation_id) DO UPDATE SET "
+                "status=excluded.status, error_code=excluded.error_code, "
+                "updated_at=excluded.updated_at",
+                (
+                    record.patient_id, record.record_id, record.representation_id,
+                    status, code, datetime.now(UTC).isoformat(),
+                ),
+            )
+
+    def get_analysis_status(self, record: DiaryRecord) -> dict:
+        if not self.db_path.exists():
+            return {"status": "pending", "error_code": None}
+        with closing(sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            exists = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                (self.recovery_table,),
+            ).fetchone()
+            if not exists:
+                return {"status": "pending", "error_code": None}
+            row = db.execute(
+                f"SELECT status, error_code FROM {self.recovery_table} "
+                "WHERE patient_id=? AND record_id=? AND representation_id=?",
+                (record.patient_id, record.record_id, record.representation_id),
+            ).fetchone()
+        return {"status": row[0], "error_code": row[1]} if row else {
+            "status": "pending", "error_code": None,
+        }
+
+    def patient_ids(self) -> list[str]:
+        """Return stored scopes for internal recovery; callers still authorize reads."""
+        if not self.db_path.exists():
+            return []
+        with closing(sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            exists = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (self.table,)
+            ).fetchone()
+            if not exists:
+                return []
+            return [row[0] for row in db.execute(
+                f"SELECT DISTINCT patient_id FROM {self.table} ORDER BY patient_id"
+            )]
+
+    def next_recovery_patient_ids(self, limit: int = 1) -> list[str]:
+        if not 1 <= limit <= 10:
+            raise ValueError("Limite de recuperação inválido")
+        patient_ids = self.patient_ids()
+        if not patient_ids:
+            return []
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS protected_recovery_cursor ("
+                "name TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            row = db.execute(
+                "SELECT value FROM protected_recovery_cursor WHERE name='patient_id'"
+            ).fetchone()
+            last = row[0] if row else ""
+            rotated = [item for item in patient_ids if item > last]
+            rotated.extend(item for item in patient_ids if item <= last)
+            selected = rotated[:limit]
+            db.execute(
+                "INSERT INTO protected_recovery_cursor(name, value) VALUES ('patient_id', ?) "
+                "ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+                (selected[-1],),
+            )
+            return selected
+
     def presentation(self, patient_id: str, *, include_report_text: bool = False) -> dict:
         result = {"reports": [], "annotations": []}
         if not self.db_path.exists():

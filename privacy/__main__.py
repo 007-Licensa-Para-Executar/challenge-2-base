@@ -44,6 +44,7 @@ def main(argv=None):
             directory.mkdir(parents=True, exist_ok=True, mode=0o700)
             create_secret(directory / "analysis.token", secrets.token_urlsafe(32))
             create_secret(directory / "identity.token", secrets.token_urlsafe(32))
+            create_secret(directory / "registration.token", secrets.token_urlsafe(32))
             create_secret(directory / "vault.key", Fernet.generate_key().decode("ascii"))
             return 0
         if args.command == "serve":
@@ -59,10 +60,18 @@ def main(argv=None):
                 build_detector(args.model_path),
                 analysis_token=(directory / "analysis.token").read_text(encoding="ascii").strip(),
                 identity_token=(directory / "identity.token").read_text(encoding="ascii").strip(),
+                registration_token=(
+                    (directory / "registration.token").read_text(encoding="ascii").strip()
+                    if (directory / "registration.token").exists() else None
+                ),
             )
             uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
             return 0
-        client = PrivacyClient(directory / "identity.token", f"http://127.0.0.1:{args.port}")
+        token_file = directory / "identity.token"
+        registration_file = directory / "registration.token"
+        if args.command == "register-demo" and registration_file.exists():
+            token_file = registration_file
+        client = PrivacyClient(token_file, f"http://127.0.0.1:{args.port}")
         if args.command == "register-demo":
             mapping = {}
             for alias, name in {

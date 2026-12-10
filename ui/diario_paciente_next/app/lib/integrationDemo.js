@@ -1,4 +1,5 @@
 import { getHostedAccess, hostedModeEnabled } from "./hostedAccess.js";
+import { getHostedIntegrationPatient } from "../api/auth/_database.js";
 
 const patients = {
   patient_ana: { name: "Ana de Exemplo", email: "ana@integration.test" },
@@ -18,7 +19,9 @@ export function localDemo(request) {
 }
 
 export function integrationPatient(id) {
-  if (!Object.hasOwn(patients, id)) return null;
+  if (!Object.hasOwn(patients, id)) {
+    return hostedModeEnabled() ? getHostedIntegrationPatient(id) : null;
+  }
   return {
     id, ...patients[id], isDemo: true, canEditPresentation: true, createdAt: "2026-11-27T00:00:00Z",
     address: "", age: null, treatmentDurationMonths: null, psychiatricTreatment: false,

@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { listarDiarios, obterPacienteLogado } from "../api/auth/_backend";
 import { getPatientProfile } from "../api/auth/_database";
+import { hostedModeEnabled } from "../lib/hostedAccess.js";
 import { integrationEnabled, localDemo, patientAlias } from "../lib/integrationDemo.js";
 import { INTEGRATION_DIARY_LIMIT, legacyDiaryEntry, listProtectedDiaries } from "../lib/patientDiary.js";
 import DiaryWorkspace from "./DiaryWorkspace";
@@ -18,11 +19,12 @@ export default async function DiarioPage() {
   const patient = await obterPacienteLogado(request);
   if (!patient) redirect("/");
 
+  const hosted = hostedModeEnabled();
   const protectedDemo = integrationEnabled();
-  const alias = protectedDemo ? patientAlias(patient.email) : null;
+  const alias = protectedDemo ? (hosted ? patient.id : patientAlias(patient.email)) : null;
   if (protectedDemo && (!localDemo(request) || !alias)) redirect("/");
 
-  const profile = getPatientProfile(patient.id);
+  const profile = hosted ? null : getPatientProfile(patient.id);
   const plainPatient = {
     id: String(patient.id),
     name: String(patient.name),
@@ -48,6 +50,7 @@ export default async function DiarioPage() {
       initialPaciente={plainPatient}
       initialRelatos={entries}
       protectedDemo={protectedDemo}
+      hosted={hosted}
       diaryLimit={protectedDemo ? INTEGRATION_DIARY_LIMIT : 20000}
       historyUnavailable={historyUnavailable}
     />

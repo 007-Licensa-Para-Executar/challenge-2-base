@@ -24,13 +24,23 @@ from .vault import VaultError
 MAX_BODY_BYTES = 256_000
 
 
-def create_app(vault, detector, *, analysis_token: str, identity_token: str):
-    tokens = (analysis_token, identity_token)
+def create_app(
+    vault, detector, *, analysis_token: str, identity_token: str,
+    registration_token: str | None = None,
+):
+    tokens = (analysis_token, identity_token) + (
+        (registration_token,) if registration_token is not None else ()
+    )
     if (
         any(len(t) < 32 or not t.isascii() or not t.isprintable() or " " in t for t in tokens)
-        or secrets.compare_digest(*tokens)
+        or any(
+            secrets.compare_digest(tokens[left], tokens[right])
+            for left in range(len(tokens)) for right in range(left + 1, len(tokens))
+        )
     ):
         raise ValueError("Configure credenciais locais distintas.")
+    # Existing in-process callers keep their prior registration behavior until configured.
+    registration_token = identity_token if registration_token is None else registration_token
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def authorize(header, token):
@@ -120,7 +130,7 @@ def create_app(vault, detector, *, analysis_token: str, identity_token: str):
 
     @app.post("/v1/identity/patients")
     async def register(request: Request, authorization: Annotated[str | None, Header()] = None):
-        authorize(authorization, identity_token)
+        authorize(authorization, registration_token)
         payload = await read_body(request, PatientRegistration)
         try:
             patient_id = await run_in_threadpool(

@@ -11,6 +11,10 @@
   color: var(--cor-texto);
 }
 
+.workspaceSidebarCollapsed {
+  grid-template-columns: 82px minmax(0, 1fr);
+}
+
 .sidebar {
   position: sticky;
   top: 16px;
@@ -25,6 +29,47 @@
   border-radius: 22px;
   background: var(--cor-superficie);
   box-shadow: var(--sombra-cartao);
+}
+
+.sidebarTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sidebarToggle {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+
+.sidebarToggle:hover {
+  border-color: rgba(49, 92, 80, 0.3);
+  background: #f1f5f2;
+  color: var(--cor-primaria);
+}
+
+.sidebarToggle:focus-visible {
+  outline: 3px solid rgba(49, 92, 80, 0.28);
+  outline-offset: 2px;
+}
+
+.sidebarToggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .brand {
@@ -45,16 +90,51 @@
   width: 40px;
   height: 40px;
   place-items: center;
+  overflow: hidden;
   border-radius: 13px;
-  background: var(--cor-primaria);
+  background: #000000;
 }
 
-.brandMark svg {
-  width: 27px;
-  stroke: #ffffff;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+.brandLogo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sidebarCollapsed {
+  align-items: center;
+  padding-right: 9px;
+  padding-left: 9px;
+}
+
+.sidebarCollapsed .sidebarTop {
+  flex-direction: column;
+}
+
+.sidebarCollapsed .sidebarHeading,
+.sidebarCollapsed .searchBox,
+.sidebarCollapsed .patientSummary,
+.sidebarCollapsed .sidebarNote,
+.sidebarCollapsed .emptySearch,
+.sidebarCollapsed .listError {
+  display: none;
+}
+
+.sidebarCollapsed .patientList {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.sidebarCollapsed .patientButton {
+  min-height: 54px;
+  justify-content: center;
+  padding: 5px;
+}
+
+.sidebarCollapsed .patientAvatar {
+  width: 38px;
+  height: 38px;
 }
 
 .sidebarHeading,
@@ -348,6 +428,17 @@
 .sectionNavLinkActive {
   background: #315c50;
   color: #ffffff;
+}
+
+.sectionNavIcon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-right: 7px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 .sectionNavLink:focus-visible,
@@ -1586,6 +1677,27 @@
   line-height: 1.4;
 }
 
+.historyReportLink {
+  min-width: 0;
+  color: var(--cor-primaria);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.historyReportLink:hover {
+  color: #183e32;
+}
+
+.historyReportLink:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid rgba(49, 92, 80, 0.28);
+  outline-offset: 2px;
+}
+
 .historyType {
   flex: 0 0 auto;
   padding: 3px 7px;
@@ -2062,6 +2174,10 @@
     gap: 14px;
   }
 
+  .workspaceSidebarCollapsed {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
   .chartGrid,
   .recordsGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -2082,6 +2198,29 @@
     height: auto;
     max-height: none;
     padding-bottom: 12px;
+  }
+
+  .workspaceSidebarCollapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebarCollapsed .sidebarTop {
+    width: 100%;
+    flex-direction: row;
+  }
+
+  .sidebarCollapsed .patientList {
+    display: flex;
+    width: 100%;
+    max-height: 62px;
+    flex-direction: row;
+    overflow-x: auto;
+    margin: 10px 0 0;
+    padding-bottom: 4px;
+  }
+
+  .sidebarCollapsed .patientList > li {
+    flex: 0 0 auto;
   }
 
   .sidebarHeading {
@@ -2431,9 +2570,9 @@
   right: 0;
   left: auto;
   z-index: 30;
-  width: min(620px, calc(100vw - 32px));
-  max-height: 72vh;
-  padding: 20px;
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(68vh, 620px);
+  padding: 16px;
   overflow-y: auto;
   border: 1px solid rgba(49, 92, 80, 0.15);
   border-radius: 18px;
@@ -2452,13 +2591,13 @@
 .externalSupervisorsHeader h2 {
   margin: 0;
   color: var(--cor-texto);
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .externalSupervisorsHeader p {
   margin: 5px 0 0;
   color: var(--cor-texto-suave);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .externalSupervisorsClose {
@@ -2479,7 +2618,8 @@
 }
 
 .externalSupervisorsPanel .searchBox {
-  margin-top: 16px;
+  min-height: 42px;
+  margin-top: 12px;
 }
 
 .externalSupervisorsCount,
@@ -2500,7 +2640,7 @@
 
 .externalSupervisorCard {
   min-width: 0;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid rgba(49, 92, 80, 0.15);
   border-radius: 14px;
   background: #fbfcfb;
@@ -2509,7 +2649,7 @@
 .externalSupervisorTitle h3 {
   margin: 0;
   color: var(--cor-texto);
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .externalSupervisorCategory {
@@ -2531,7 +2671,7 @@
 }
 
 .externalSupervisorExpertise {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
 }
 
 .externalSupervisorExpertise div + div {
@@ -2555,8 +2695,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid rgba(49, 92, 80, 0.12);
   color: var(--cor-texto-suave);
   font-size: 12px;
@@ -2588,4 +2728,33 @@
   .externalSupervisorExperience {
     align-self: flex-start;
   }
+}
+
+.hostedPatientAccess summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.hostedPatientAccess details + details {
+  margin-top: 12px;
+}
+
+.hostedPatientAccess form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hostedPatientAccess label {
+  display: grid;
+  gap: 4px;
+}
+
+.hostedPatientAccess input {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--cor-secundaria);
+  border-radius: 8px;
 }

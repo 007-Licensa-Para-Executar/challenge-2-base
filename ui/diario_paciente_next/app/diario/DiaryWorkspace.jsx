@@ -1,24 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import {
-  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
   LogOut,
   Send,
-  Sprout,
 } from "lucide-react";
-import DiaryEntryCard from "./DiaryEntryCard";
 import VoiceMicButton from "./VoiceMicButton";
 import PatientSelfProfileEditor from "./PatientSelfProfileEditor";
-import {
-  EMOTIONS_DIVERTIDAMENTE,
-  getEmotionProfile,
-} from "../lib/emotionTaxonomy";
 import styles from "./diary.module.css";
 
 const CALENDAR_CHARACTERS = {
@@ -116,7 +109,7 @@ function groupDominantEmotions(entries, protectedDemo) {
   }));
 }
 
-export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, historyUnavailable }) {
+export default function DiaryWorkspace({ initialPaciente, initialRelatos, protectedDemo, diaryLimit, hosted = false }) {
   const [paciente, setPaciente] = useState(initialPaciente);
   const [relatos, setRelatos] = useState(() =>
     (initialRelatos || []).filter((entry) => String(entry.patient_id) === String(initialPaciente.id)),
@@ -129,7 +122,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
   const [aviso, setAviso] = useState(null);
   const [audioAttachment, setAudioAttachment] = useState(null);
   const [audioBusy, setAudioBusy] = useState(false);
-  const [emotionFilter, setEmotionFilter] = useState("todos");
+  const pendingSaveRef = useRef(null);
 
   const cleanText = [texto.trim(), transcricao.trim()].filter(Boolean).join("\n\n");
   const totalCharacters = protectedDemo ? [...cleanText].length : cleanText.length;
@@ -152,12 +145,17 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
     setSalvando(true);
     setAviso(null);
     try {
+      const signature = `${audioAttachment ? "audio" : "text"}\u0000${cleanText}`;
+      if (!pendingSaveRef.current || pendingSaveRef.current.signature !== signature) {
+        pendingSaveRef.current = { signature, id: crypto.randomUUID() };
+      }
       const res = await fetch("/api/diario", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: cleanText,
           inputType: audioAttachment ? "audio" : "text",
+          ...(protectedDemo && { idempotencyKey: pendingSaveRef.current.id }),
           ...(!protectedDemo && {
             audioName: audioAttachment?.audioName || null,
             audioDuration: audioAttachment?.audioDuration || null,
@@ -175,7 +173,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
       if (data?.entry) {
         setRelatos((previous) => [data.entry, ...previous]);
       }
-      setEmotionFilter("todos");
+      pendingSaveRef.current = null;
       setTexto("");
       setTranscricao("");
       setAudioAttachment(null);
@@ -188,21 +186,6 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
       setSalvando(false);
     }
   }
-
-  const emotionCounts = new Map();
-  if (!protectedDemo) relatos.forEach((entry) => {
-    const profile = getEmotionProfile(entry.primary_emotion);
-    emotionCounts.set(profile.id, (emotionCounts.get(profile.id) || 0) + 1);
-  });
-  const emotionFilters = Object.values(EMOTIONS_DIVERTIDAMENTE).filter(
-    (profile) => (emotionCounts.get(profile.id) || 0) > 0,
-  );
-  const activeFilter = emotionFilter === "todos" || emotionCounts.has(emotionFilter)
-    ? emotionFilter
-    : "todos";
-  const filteredRelatos = activeFilter === "todos"
-    ? relatos
-    : relatos.filter((entry) => getEmotionProfile(entry.primary_emotion).id === activeFilter);
 
   const now = new Date();
   const monthDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -232,19 +215,28 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
     <div className={styles.appShell}>
       <header className={styles.topBar}>
         <div className={styles.topContent}>
-          <a className={styles.brand} href="/" aria-label="Meu Diário, início">
-            <span className={styles.brandMark}><Sprout size={20} aria-hidden="true" /></span>
-            <span>meu diário</span>
+          <a className={styles.brand} href="/" aria-label="Logo 007, início">
+            <span className={styles.brandMark}>
+              <Image className={styles.brandLogo} src="/007-logo.png" alt="" width={36} height={36} />
+            </span>
           </a>
           <div className={styles.userActions}>
-            <PatientSelfProfileEditor
-              patient={paciente}
-              onSave={(profile) => setPaciente((current) => ({ ...current, ...profile }))}
-            />
+            {hosted ? (
+              <span>{paciente.name}</span>
+            ) : (
+              <PatientSelfProfileEditor
+                patient={paciente}
+                onSave={(profile) => setPaciente((current) => ({ ...current, ...profile }))}
+              />
+            )}
             <button
               type="button"
               className={styles.logoutButton}
               onClick={async () => {
+                if (hosted) {
+                  window.location.assign("/cdn-cgi/access/logout");
+                  return;
+                }
                 try {
                   await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
                 } catch {}
@@ -449,88 +441,6 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
           </section>
         </div>
 
-        <section
-          className={[styles.card, styles.historyCard].join(" ")}
-          aria-labelledby="history-title"
-          style={{ marginTop: 20 }}
-        >
-          <div className={styles.historyHeading}>
-            <div className={styles.sectionHeader}>
-              <span className={styles.stepNumber}>03</span>
-              <div>
-                <h2 id="history-title">Seus relatos</h2>
-                {!protectedDemo && <p>Acompanhe seus registros com emoção e sub-emoção.</p>}
-              </div>
-            </div>
-            <span className={styles.entryCount}>
-              {filteredRelatos.length} {filteredRelatos.length === 1 ? "relato" : "relatos"}
-            </span>
-          </div>
-
-          {historyUnavailable && (
-            <p role="alert">Histórico indisponível. Atualize a página para tentar novamente.</p>
-          )}
-          {!protectedDemo && (
-            <div className={styles.filterRow} role="group" aria-label="Filtrar relatos por emoção">
-              <button
-                type="button"
-                className={styles.filterChip}
-                data-active={activeFilter === "todos"}
-                aria-pressed={activeFilter === "todos"}
-                onClick={() => setEmotionFilter("todos")}
-              >
-                <span>Todas</span>
-                <span>{relatos.length}</span>
-              </button>
-              {emotionFilters.map((profile) => {
-                const count = emotionCounts.get(profile.id) || 0;
-                const isSelected = activeFilter === profile.id;
-                return (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    className={styles.filterChip}
-                    data-active={isSelected}
-                    aria-pressed={isSelected}
-                    onClick={() => setEmotionFilter(profile.id)}
-                  >
-                    <span
-                      className={styles.filterDot}
-                      style={{ "--emotion-color": profile.corHex }}
-                      aria-hidden="true"
-                    />
-                    <span>{profile.personagem}</span>
-                    <span>{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {filteredRelatos.length > 0 ? (
-            <div className={styles.entryList} aria-live="polite">
-              {filteredRelatos.map((entry) => (
-                <DiaryEntryCard key={entry.id} entry={entry} protectedDemo={protectedDemo} />
-              ))}
-            </div>
-          ) : !historyUnavailable && (
-            <div className={styles.emptyState}>
-              <span className={styles.emptySymbol} aria-hidden="true">
-                <BookOpen size={22} />
-              </span>
-              <strong>
-                {relatos.length === 0
-                  ? "Nenhum relato salvo ainda"
-                  : "Nenhum relato com essa emoção"}
-              </strong>
-              <p>
-                {relatos.length === 0
-                  ? "Escreva ou grave seu primeiro relato acima."
-                  : "Escolha outro filtro para visualizar seus registros anteriores."}
-              </p>
-            </div>
-          )}
-        </section>
       </main>
     </div>
   );

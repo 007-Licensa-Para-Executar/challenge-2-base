@@ -113,20 +113,16 @@ export default function ReportUpload({
                 <div className={styles.reportDetails}>
                   <strong title={report.fileName}>{report.fileName}</strong>
                   <time dateTime={report.uploadedAt}>Enviado em {formatDate(report.uploadedAt)}</time>
-                  <div className={styles.progressLine}>
-                    <progress
-                      value={report.progress}
-                      max={100}
-                      aria-label={`Progresso do envio de ${report.fileName}: ${report.progress}%`}
-                    />
-                    <span>
-                      {isRemoving
-                        ? "Removendo…"
-                        : report.status === "concluido"
-                          ? `Concluído · ${report.progress}%`
-                          : `Salvando… · ${report.progress}%`}
-                    </span>
-                  </div>
+                  {(isRemoving || isPending) && (
+                    <div className={styles.progressLine}>
+                      <progress
+                        value={report.progress}
+                        max={100}
+                        aria-label={`${isRemoving ? "Remoção" : "Envio"} de ${report.fileName}: ${report.progress}%`}
+                      />
+                      <span>{isRemoving ? "Removendo…" : `Salvando… · ${report.progress}%`}</span>
+                    </div>
+                  )}
                 </div>
                 <button
                   className={styles.removeButton}

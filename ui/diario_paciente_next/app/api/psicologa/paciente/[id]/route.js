@@ -3,6 +3,7 @@ import {
   listarAnotacoesSubtemas,
   listarDiarios,
   listarRelatoriosPaciente,
+  obterArquivoRelatorioPaciente,
   obterPacientePorId,
   removerRelatorioPaciente,
   salvarAnaliseEntrada,
@@ -251,12 +252,11 @@ function demoDashboard(result, patient, days, valence) {
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
-async function extractPdfText(file, fileName) {
-  if (!file || !/\.pdf$/i.test(fileName)) return { extractedText: "", indexingWarning: "" };
+async function extractPdfText(fileBytes, fileName) {
+  if (!fileBytes || !/\.pdf$/i.test(fileName)) return { extractedText: "", indexingWarning: "" };
   let extraction = null;
   let indexingWarning = "";
   try {
-    const fileBytes = Buffer.from(await file.arrayBuffer());
     extraction = await runDashboardCli(
       "extract-report",
       { content_base64: fileBytes.toString("base64") },
@@ -288,6 +288,39 @@ export async function GET(request, context) {
   try {
     const { id } = await context.params;
     const { searchParams } = new URL(request.url);
+    const reportId = searchParams.get("reportId");
+    if (reportId) {
+      const report = obterArquivoRelatorioPaciente(id, reportId);
+      if (!report) {
+        return Response.json({ message: "Relatório não encontrado." }, { status: 404, headers: NO_STORE_HEADERS });
+      }
+      const safeFileName = String(report.fileName)
+        .replaceAll('"', "_")
+        .replaceAll(String.fromCharCode(10), "_")
+        .replaceAll(String.fromCharCode(13), "_");
+      const encodedFileName = encodeURIComponent(safeFileName).replaceAll(String.fromCharCode(39), "%27");
+      const extension = safeFileName.toLowerCase().split(".").pop();
+      const contentType = extension === "pdf"
+        ? "application/pdf"
+        : extension === "txt"
+          ? "text/plain; charset=utf-8"
+          : "application/octet-stream";
+      const contentDisposition = `${extension === "pdf" || extension === "txt" ? "inline" : "attachment"}; filename*=UTF-8''${encodedFileName}`;
+      if (report.fileData) {
+        return new Response(report.fileData, {
+          headers: {
+            ...NO_STORE_HEADERS,
+            "Content-Type": contentType,
+            "Content-Disposition": contentDisposition,
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+      return Response.json(
+        { message: "O arquivo original não está disponível. Reenvie o relatório para visualizá-lo no formato original." },
+        { status: 410, headers: NO_STORE_HEADERS },
+      );
+    }
     const days = searchParams.get("days") || "all";
     const valence = searchParams.get("valence") || "all";
 
@@ -385,7 +418,8 @@ export async function POST(request, context) {
           return Response.json({ message: "O arquivo deve ter no máximo 50 MB." }, { status: 413, headers: NO_STORE_HEADERS });
         }
         const fileName = (uploadedFile?.name || body.fileName).trim();
-        const { extractedText, indexingWarning: warning } = await extractPdfText(uploadedFile, fileName);
+        const fileData = uploadedFile ? Buffer.from(await uploadedFile.arrayBuffer()) : null;
+        const { extractedText, indexingWarning: warning } = await extractPdfText(fileData, fileName);
         integrationBody.fileName = fileName.slice(0, 180);
         integrationBody.fileSize = Math.trunc(fileSize);
         integrationBody.mimeType = uploadedFile?.type || body.mimeType || "";
@@ -501,7 +535,8 @@ export async function POST(request, context) {
 
       const fileName = (uploadedFile?.name || body.fileName).trim();
       const mimeType = uploadedFile?.type || body.mimeType || "";
-      const { extractedText, indexingWarning } = await extractPdfText(uploadedFile, fileName);
+      const fileData = uploadedFile ? Buffer.from(await uploadedFile.arrayBuffer()) : null;
+      const { extractedText, indexingWarning } = await extractPdfText(fileData, fileName);
       const report = salvarRelatorioPaciente({
         patientId: id,
         fileName: fileName.slice(0, 180),
@@ -509,6 +544,7 @@ export async function POST(request, context) {
         mimeType,
         notes: (body.notes || "").slice(0, 1000),
         extractedText,
+        fileData,
       });
       return Response.json(
         { report, ...(indexingWarning ? { warning: indexingWarning } : {}) },

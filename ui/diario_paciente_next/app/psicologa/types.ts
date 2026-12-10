@@ -61,6 +61,7 @@ export interface PatientHistoryItem {
   date: string;
   theme?: DashboardTheme;
   reportId?: string;
+  canOpen?: boolean;
 }
 
 // A origem e a data do cadastro permitem substituir o mock pela API do portal.

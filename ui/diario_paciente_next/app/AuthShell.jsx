@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 // Moldura compartilhada para manter login e cadastro com a mesma identidade visual.
 export default function AuthShell({ eyebrow, title, description, footer, children }) {
@@ -6,13 +7,10 @@ export default function AuthShell({ eyebrow, title, description, footer, childre
     <main className="auth-layout">
       {/* Painel de acolhimento: no celular ele se transforma em um cabeçalho compacto. */}
       <section className="story-panel" aria-label="Um espaço de cuidado">
-        <Link className="brand" href="/" aria-label="Meu Diário, página inicial">
+        <Link className="brand" href="/" aria-label="Logo 007, página inicial">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M16 26V13m0 6c-5.5 0-8-3.5-8-8 5.5 0 8 3.5 8 8Zm0-4c0-5.1 3.1-8 8-8 0 5.6-2.8 8-8 8Z" />
-            </svg>
+            <Image className="brand-logo" src="/007-logo.png" alt="" width={44} height={44} />
           </span>
-          <span className="brand-name">meu diário</span>
         </Link>
 
         <div className="story-copy">

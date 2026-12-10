@@ -11,7 +11,7 @@ import styles from "./impactbench.module.css";
 
 const CADASTRO_SYNC_KEY = "meu-diario:cadastro-atualizado";
 
-export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence }) {
+export default function PsychologistWorkspace({ activeNav, selectedPatientId, days, onDaysChange, analysisRevision, onShowEvidence, hosted = false }) {
   const [patients, setPatients] = useState([]);
   const [valenceFilter, setValenceFilter] = useState("all"); // all | negative | positive
 
@@ -22,7 +22,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [reprocessing, setReprocessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const shouldLoadDashboard = activeNav !== "words";
 
   // Seleção hierárquica ImpactBench (Anel 1 -> Anel 2 -> Ocorrência 4ª coluna)
   const [selectedThemeId, setSelectedThemeId] = useState(null);
@@ -45,14 +44,13 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   }, []);
 
   const loadPatientDetail = useCallback(
-    async (pid, daysVal, valenceVal) => {
-      if (!pid) return;
+    async (pid, daysVal, valenceVal, { background = false } = {}) => {
+      if (!pid || (background && detailAbortRef.current)) return;
       const requestId = ++detailRequestIdRef.current;
       detailAbortRef.current?.abort();
       const controller = new AbortController();
       detailAbortRef.current = controller;
-      setLoadingDetail(true);
-      setErrorMsg("");
+      if (!background) setLoadingDetail(true);
       try {
         const isProtectedDemo = pid === DEMO_PATIENT_ID;
         const params = isProtectedDemo
@@ -63,8 +61,13 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
           : `/api/psicologa/paciente/${encodeURIComponent(pid)}?${params}`;
         const res = await fetch(url, { cache: "no-store", signal: controller.signal });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Falha ao carregar dados do paciente.");
+        if (!res.ok) {
+          const error = new Error(data.message || "Falha ao carregar dados do paciente.");
+          error.status = res.status;
+          throw error;
+        }
         if (controller.signal.aborted || detailRequestIdRef.current !== requestId) return;
+        setErrorMsg("");
         setPatientData(
           isProtectedDemo
             ? protectedAnalysisToDashboard(data, {
@@ -82,11 +85,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
         ) {
           return;
         }
-        setPatientData(null);
-        setErrorMsg(err.message);
+        if (!background) setErrorMsg(err.message);
+        if (!background || err.status === 401 || err.status === 403) setPatientData(null);
       } finally {
-        if (!controller.signal.aborted && detailRequestIdRef.current === requestId) {
-          setLoadingDetail(false);
+        if (detailRequestIdRef.current === requestId) {
+          detailAbortRef.current = null;
+          if (!background) setLoadingDetail(false);
         }
       }
     },
@@ -107,16 +111,20 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   }, [loadPatients]);
 
   useEffect(() => {
-    if (!selectedPatientId || !shouldLoadDashboard) return;
+    if (!selectedPatientId) return;
     setPatientData(null);
     setSelectedThemeId(null);
     setSelectedSubtopicKey(null);
     setSelectedOccurrence(null);
     void loadPatientDetail(selectedPatientId, days, valenceFilter);
+    const interval = hosted ? window.setInterval(() => {
+      if (!document.hidden) void loadPatientDetail(selectedPatientId, days, valenceFilter, { background: true });
+    }, 5000) : null;
     return () => {
+      if (interval !== null) window.clearInterval(interval);
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, shouldLoadDashboard, loadPatientDetail, analysisRevision]);
+  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision, hosted]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);
@@ -124,35 +132,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
 
   const selectedPatientSummary =
     patients.find((p) => p.id === selectedPatientId) || patientData?.patient || null;
-
-  async function handleReprocess(useOllama) {
-    if (!selectedPatientId || selectedPatientSummary?.isDemo) return;
-    setReprocessing(true);
-    setErrorMsg("");
-    try {
-      const res = await fetch(
-        `/api/psicologa/paciente/${encodeURIComponent(selectedPatientId)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "reprocess",
-            useOllama,
-            days,
-            valence: valenceFilter,
-          }),
-        },
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Falha ao reprocessar relatos.");
-      setPatientData(data);
-      void loadPatients();
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setReprocessing(false);
-    }
-  }
 
   async function handleSaveAnnotation({ macroTema, originalName, displayName, clinicalNote }) {
     if (!selectedPatientId) return;
@@ -207,6 +186,35 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     await loadPatientDetail(selectedPatientId, days, valenceFilter);
   }
 
+  async function retryDiaryAnalysis(recordId) {
+    if (reprocessing || !selectedPatientId) return;
+    setReprocessing(true);
+    setErrorMsg("");
+    try {
+      const response = await fetch("/api/psicologa/rag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientId: selectedPatientId,
+          question: `/reprocessar ${recordId}`,
+          recordId,
+          generationMode: "extractive",
+          days,
+          confirmed: true,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== "ok") {
+        throw new Error(data.answer || data.message || "Não foi possível concluir a análise.");
+      }
+      await loadPatientDetail(selectedPatientId, days, valenceFilter);
+    } catch (error) {
+      setErrorMsg(error.message);
+    } finally {
+      setReprocessing(false);
+    }
+  }
+
   function handleSelectTheme(macroId) {
     setSelectedThemeId(macroId);
     setSelectedSubtopicKey(null);
@@ -241,17 +249,6 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
             <option value="30">Últimos 30 dias</option>
           </select>
         </label>
-        {selectedPatientSummary && !selectedPatientSummary.isDemo && (
-          <button
-            type="button"
-            className={styles.reprocessBtn}
-            disabled={reprocessing || (patientData?.totalEntriesAllPeriods || 0) === 0}
-            onClick={() => handleReprocess(true)}
-            title="Executa Rede Neural + Agente 1 via Ollama nos relatos do paciente"
-          >
-            {reprocessing ? "Analisando IA..." : "Reprocessar Agente 1"}
-          </button>
-        )}
         {patientData?.pending > 0 && (
           <span role="status">{patientData.pending} diário(s) sem análise de subtemas</span>
         )}
@@ -266,50 +263,63 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
       )}
 
       <div className={`${styles.exploreLayout} ${styles.workspaceWithCopilot}`}>
-        {activeNav === "explore" && (
-          <div className={styles.exploreContentArea}>
-            <div className={styles.centerColumnWrap}>
-              {loadingDetail && !patientData ? (
-                <div className={styles.loadingStage} role="status">
-                  <div className={styles.spinner} />
-                  <p>Carregando os relatos e as análises salvas…</p>
+        {activeNav === "insight" && (
+          <div className={styles.insightCombinedView}>
+            <div className={styles.insightWheelArea}>
+              <div className={styles.exploreContentArea}>
+                <div className={styles.centerColumnWrap}>
+                  {loadingDetail && !patientData ? (
+                    <div className={styles.loadingStage} role="status">
+                      <div className={styles.spinner} />
+                      <p>Carregando os relatos e as análises salvas…</p>
+                    </div>
+                  ) : (
+                    <ImpactBenchSunburst
+                      geometry={geometry}
+                      selectedThemeId={selectedThemeId}
+                      selectedSubtopicKey={selectedSubtopicKey}
+                      valenceFilter={valenceFilter}
+                      totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
+                      maxSubtemas={24}
+                      isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                      onSelectTheme={handleSelectTheme}
+                      onSelectSubtopic={handleSelectSubtopic}
+                      onResetSelection={handleResetWheelSelection}
+                      onChangeValenceFilter={setValenceFilter}
+                    />
+                  )}
                 </div>
-              ) : (
-                <ImpactBenchSunburst
-                  geometry={geometry}
-                  selectedThemeId={selectedThemeId}
-                  selectedSubtopicKey={selectedSubtopicKey}
-                  valenceFilter={valenceFilter}
-                  totalSubtemas={patientData?.wheel?.total_subtemas_ativos || 0}
-                  maxSubtemas={24}
-                  isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
-                  onSelectTheme={handleSelectTheme}
-                  onSelectSubtopic={handleSelectSubtopic}
-                  onResetSelection={handleResetWheelSelection}
-                  onChangeValenceFilter={setValenceFilter}
-                />
-              )}
+
+                <div className={styles.rightColumnWrap}>
+                  <DrillDownPanel
+                    key={`${selectedPatientId}:${days}:${valenceFilter}`}
+                    patient={selectedPatientSummary}
+                    geometry={geometry}
+                    wheel={patientData?.wheel}
+                    longitudinal={patientData?.longitudinal}
+                    selectedThemeId={selectedThemeId}
+                    selectedSubtopicKey={selectedSubtopicKey}
+                    selectedOccurrence={selectedOccurrence}
+                    isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
+                    onShowEvidence={onShowEvidence}
+                    onSelectTheme={handleSelectTheme}
+                    onSelectSubtopic={handleSelectSubtopic}
+                    onSelectOccurrence={setSelectedOccurrence}
+                    onResetSelection={handleResetWheelSelection}
+                    onSaveAnnotation={handleSaveAnnotation}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className={styles.rightColumnWrap}>
-              <DrillDownPanel
-                key={`${selectedPatientId}:${days}:${valenceFilter}`}
-                patient={selectedPatientSummary}
-                geometry={geometry}
-                wheel={patientData?.wheel}
-                longitudinal={patientData?.longitudinal}
-                selectedThemeId={selectedThemeId}
-                selectedSubtopicKey={selectedSubtopicKey}
-                selectedOccurrence={selectedOccurrence}
-                isDemo={Boolean(selectedPatientSummary?.isDemo && !selectedPatientSummary?.canEditPresentation)}
-                onShowEvidence={onShowEvidence}
-                onSelectTheme={handleSelectTheme}
-                onSelectSubtopic={handleSelectSubtopic}
-                onSelectOccurrence={setSelectedOccurrence}
-                onResetSelection={handleResetWheelSelection}
-                onSaveAnnotation={handleSaveAnnotation}
-              />
-            </div>
+            <section className={styles.insightCloudSection} aria-labelledby="insight-cloud-heading">
+              <header className={styles.insightSectionHeading}>
+                <span>Análise dos relatos</span>
+                <h2 id="insight-cloud-heading">Nuvem de palavras</h2>
+                <p>Os termos mais frequentes nos relatos deste período.</p>
+              </header>
+              <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
+            </section>
           </div>
         )}
 
@@ -324,15 +334,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
               days={days}
               onUploadReport={handleUploadReport}
               onRemoveReport={handleRemoveReport}
+              onRetryAnalysis={hosted ? retryDiaryAnalysis : undefined}
+              reprocessing={reprocessing}
             />
           </section>
         )}
 
-        {activeNav === "words" && (
-          <main className={styles.secondaryMain}>
-            <WordCloudView patient={selectedPatientSummary} days={days} analysisRevision={analysisRevision} />
-          </main>
-        )}
       </div>
     </div>
   );

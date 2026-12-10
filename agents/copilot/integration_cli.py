@@ -28,6 +28,13 @@ from .ingestion import classify_record
 from .integration import IntegratedStore, display_theme, topic_evidence, wheel_output
 from .literature import search_literature
 from .model import OllamaGenerator
+from .natural_routing import (
+    TECHNICAL_GUIDANCE,
+    clean_search_question,
+    is_general_technical_question,
+    mentioned_other_demo_patient,
+    resolve_natural_tool,
+)
 from .privacy_flow import map_patient, protect_diary, protect_query
 from .retriever import Retriever
 from .service import CopilotService
@@ -82,67 +89,8 @@ class Route(BaseModel):
     ]
 
 
-# Remove apenas fórmulas de busca. Perguntas sobre quantidades, datas e fatos
-# seguem inteiras para o gerador quando são encaminhadas a /diarios.
-_LOOKUP_START = (
-    r"^(?:nos diários,?\s+)?(?:o que (?:foi escrito|aparece|está registrado)"
-    r"|(?:busque|procure|encontre|mostre|liste)(?: (?:os|as|nos))?"
-    r" (?:diários|relatos|trechos|registros))\s+"
-    r"(?:nos diários\s+)?sobre\s+"
-)
-_MULTIPLE_ACTIONS = (
-    r"(?:\be\b|[;]|\b(?:depois|também)\b)\s*"
-    r"(?:mostre|liste|conte|busque|procure|reprocesse|limpe|abra)\b"
-)
-_SUMMARY_REQUEST = (
-    r"(?:quais (?:são )?(?:as )?principais queixas|resuma (?:os )?relatos"
-    r"|(?:faça|mostre) (?:um )?resumo (?:dos diários|dos relatos|das queixas))"
-    r"(?: (?:de |da |do )?(?P<name>ana|bruno))?"
-    r"(?: (?:neste|no) período)?"
-)
-
-_ROUTE_PATTERNS = {
-    "resumo": _SUMMARY_REQUEST,
-    "ajuda": r"ajuda|(?:mostre|liste) (?:os )?comandos|(?:quais|que) comandos (?:posso|consigo) usar",
-    "status": (
-        r"(?:status|estado)(?: (?:do|dos|da) (?:ollama|serviços|api))?"
-        r"|(?:como está o status d[oa]|o) (?:ollama|api)(?: está (?:disponível|rodando))?"
-    ),
-    "modelos": (
-        r"(?:quais|liste|mostre) (?:os )?modelos(?: locais)?"
-        r"(?: (?:estão instalados|instalados|disponíveis|do ollama))?"
-    ),
-    "historico": (
-        r"(?:abra|mostre|veja|exiba) (?:o |a )?(?:histórico|linha do tempo)"
-        r"(?: (?:do paciente|deste paciente|dos diários))?"
-    ),
-    "limpar": r"(?:limpe|limpar) (?:a )?(?:conversa|resposta|tela)",
-    "temas": (
-        r"(?:conte|liste|mostre) (?:os )?(?:temas|macrotemas)(?: registrados)?"
-        r"|(?:quais|quantos) (?:temas|macrotemas)(?: foram (?:identificados|registrados))?"
-        r"|(?:mostre|dê) (?:a )?contagem (?:por tema|dos temas)"
-    ),
-    "reprocessar": (
-        r"(?:reprocesse|reprocessar|analise de novo) (?:o )?diário(?: [a-z0-9_-]+)?"
-    ),
-    "literatura": (
-        r"(?:busque|procure|encontre|mostre|liste) (?:na literatura|(?:os )?artigos"
-        r"|(?:as )?publicações|(?:os )?estudos)(?: (?:sobre|de))?\s+.+"
-    ),
-}
-
-
 def _search_question(text, tool):
-    if tool == "diarios":
-        text = re.sub(_LOOKUP_START, "", text, count=1, flags=re.IGNORECASE)
-    elif tool == "literatura":
-        text = re.sub(
-            r"^(?:busque|procure|encontre|mostre|liste) "
-            r"(?:na literatura|(?:os )?artigos|(?:as )?publicações|(?:os )?estudos)"
-            r"\s+(?:(?:sobre|de)\s+)?",
-            "", text, count=1, flags=re.IGNORECASE,
-        )
-    return text
+    return clean_search_question(text, tool)
 
 
 def _ollama_host() -> str:
@@ -157,17 +105,8 @@ def _route(user_text):
     if user_text.startswith("/"):
         command = user_text[1:].split(maxsplit=1)[0] if user_text[1:].strip() else ""
         return command if command in TOOLS else "esclarecer"
-    normalized = " ".join(user_text.casefold().split()).rstrip(".!?")
-    normalized = re.sub(r"^(?:por favor,? |me )", "", normalized, count=1)
-    if re.search(_MULTIPLE_ACTIONS, normalized):
-        return "esclarecer"
-    for tool, pattern in _ROUTE_PATTERNS.items():
-        if tool in {"temas", "historico"}:
-            pattern = f"(?:{pattern})(?: (?:neste|no|deste|do) período)?"
-        if re.fullmatch(pattern, normalized):
-            return tool
-    if re.match(_LOOKUP_START, normalized):
-        return "diarios"
+    if resolved := resolve_natural_tool(user_text):
+        return resolved
     try:
         result = Client(host=_ollama_host(), timeout=15, trust_env=False).chat(
             model=os.getenv("SHELL_ROUTER_MODEL", "qwen3:0.6b"),
@@ -534,27 +473,21 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         }
     if command != "chat":
         raise ValueError("Operação desconhecida")
-    summary = None
-    if explicit_tool is None:
-        requested = set(re.findall(
-            r"\b(?:paciente |(?:diários|relatos|histórico) d[aeo] )(ana|bruno)\b",
-            raw.casefold(),
-        ))
-        summary = re.fullmatch(_SUMMARY_REQUEST, raw.casefold().rstrip(".?!"))
-        if summary and summary["name"]:
-            requested.add(summary["name"])
-        if requested - {alias.removeprefix("patient_")}:
-            return {
-                "status": "clarification",
-                "answer": "Selecione esse paciente no painel antes de consultar os diários.",
-            }
+    if explicit_tool is None and mentioned_other_demo_patient(raw, alias):
+        return {
+            "status": "clarification",
+            "answer": "Selecione esse paciente no painel antes de consultar os diários.",
+        }
     treated = protect_query(Query.model_validate({
         **query.model_dump(), "question": raw,
     }), client, directory)
-    tool = (
-        "diarios" if payload.get("topic") else explicit_tool
-        or ("resumo" if summary else _route(treated.question))
-    )
+    tool = "diarios" if payload.get("topic") else explicit_tool or _route(treated.question)
+    if tool == "esclarecer" and is_general_technical_question(treated.question):
+        return {
+            "status": "clarification",
+            "answer": TECHNICAL_GUIDANCE,
+            "tools": dispatch("tools", {})["tools"],
+        }
     if response := _utility(tool, patient_id, directory):
         return response
     if tool == "literatura":

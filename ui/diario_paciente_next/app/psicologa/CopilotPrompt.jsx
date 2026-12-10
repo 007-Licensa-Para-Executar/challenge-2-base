@@ -11,18 +11,18 @@ function formatDate(value) {
 }
 
 const SERVICE_ERRORS = {
-  service_unavailable: "Ollama local indisponível. Você pode continuar usando Trechos citados.",
-  model_unavailable: "O Qwen configurado está indisponível no Ollama local.",
-  generation_timeout: "O Ollama não respondeu no tempo disponível.",
+  service_unavailable: "O apoio técnico está indisponível neste momento. Você pode continuar usando Trechos citados.",
+  model_unavailable: "O recurso de apoio técnico não está disponível.",
+  generation_timeout: "O serviço de apoio técnico não respondeu no tempo disponível.",
   generation_service_error: "Não foi possível gerar a resposta técnica.",
-  invalid_response: "O modelo não retornou uma resposta utilizável.",
+  invalid_response: "O recurso de apoio técnico não retornou uma resposta utilizável.",
   invalid_question: "Informe uma dúvida técnica de psicologia com até 2.000 caracteres.",
   retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
 };
 
 const RESPONSE_MODES = [
   { id: "extractive", label: "Trechos citados", description: "Exibe trechos dos diários e relatórios." },
-  { id: "ollama", label: "Apoio técnico com Qwen", description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
+  { id: "ollama", label: "Apoio técnico com IA", description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
 ];
 
 const TECHNICAL_SHORTCUTS = [
@@ -58,6 +58,7 @@ export default function CopilotPrompt({
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [responseExpanded, setResponseExpanded] = useState(true);
+  const [panelExpanded, setPanelExpanded] = useState(false);
   const [proposal, setProposal] = useState(null);
   const [error, setError] = useState("");
   const [tools, setTools] = useState([]);
@@ -67,13 +68,20 @@ export default function CopilotPrompt({
   const requestRef = useRef(null);
   const inputRef = useRef(null);
   const responseId = useId();
+  const panelId = useId();
+  const panelResultsId = useId();
 
   useEffect(() => {
     if (!promptSeed) return;
     setQuestion(promptSeed.question);
     setSelectedEvidence(promptSeed.evidence);
+    setPanelExpanded(true);
     onPromptSeedConsumed?.(promptSeed.id);
   }, [promptSeed, onPromptSeedConsumed]);
+
+  useEffect(() => {
+    if (resultsTarget) setPanelExpanded(true);
+  }, [resultsTarget]);
 
   useEffect(() => {
     const catalogueRequest = new AbortController();
@@ -269,10 +277,8 @@ export default function CopilotPrompt({
                     <span>Analisados: {result.analyzed_records} de {result.eligible_records}</span>
                   )}
                   {result.generation_mode && <span>
-                    {result.support_type === "technical_psychology"
-                      ? `Apoio técnico · ${result.model || "Qwen"}`
-                      : result.generation_mode === "ollama"
-                        ? `Ollama · ${result.model || "Qwen"}`
+                    {result.support_type === "technical_psychology" || result.generation_mode === "ollama"
+                      ? "Apoio técnico com IA"
                       : "Trechos citados"}
                   </span>}
                 </div>
@@ -330,32 +336,39 @@ export default function CopilotPrompt({
 
   return (
     <section className={`${styles.secCard} ${styles.copilotDock}`} aria-label="Copiloto">
-      {resultsTarget ? createPortal(
-        <section className={styles.secCard}>
-          <div className={styles.secCardHead}>
-            <div>
-              <span className={styles.provenanceTag}>
-                {mode === "ollama" ? "APOIO TÉCNICO" : "COPILOTO RAG"}
-              </span>
-              <h2>{mode === "ollama"
-                ? "Apoio técnico em psicologia"
-                : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
-              {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
+      <button
+        className={[styles.copilotLauncher, panelExpanded ? styles.copilotLauncherExpanded : ""].filter(Boolean).join(" ")}
+        type="button"
+        aria-label={panelExpanded ? "Recolher painel do copiloto" : "Expandir painel do copiloto"}
+        title={panelExpanded ? "Recolher copiloto" : "Abrir copiloto"}
+        aria-expanded={panelExpanded}
+        aria-controls={resultsTarget ? `${panelId} ${panelResultsId}` : panelId}
+        onClick={() => setPanelExpanded((expanded) => !expanded)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.3A7.5 7.5 0 1 1 20 11.5Z" />
+          <path d="M9 11.5h.01M12.5 11.5h.01M16 11.5h.01" />
+        </svg>
+        <span>Copiloto</span>
+        <svg className={styles.copilotLauncherChevron} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d={panelExpanded ? "m6 14 6-6 6 6" : "m6 9 6 6 6-6"} />
+        </svg>
+      </button>
+
+      <div id={panelId} className={styles.copilotPanelBody} hidden={!panelExpanded}>
+        {resultsTarget ? createPortal(
+          <section id={panelResultsId} className={styles.secCard} hidden={!panelExpanded} aria-label="Respostas do copiloto">
+            <div className={styles.secCardHead}>
+              <div>
+                <span className={styles.provenanceTag}>
+                  {mode === "ollama" ? "APOIO TÉCNICO" : "COPILOTO RAG"}
+                </span>
+                <h2>{mode === "ollama"
+                  ? "Apoio técnico em psicologia"
+                  : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
+                {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
+              </div>
             </div>
-          </div>
-          <div className={styles.ragQuickChips}>
-            {visibleShortcuts.map(({ label, prompt }) => (
-              <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {responses}
-        </section>, resultsTarget,
-      ) : (
-        <>
-          {responses}
-          {!integrated && visibleShortcuts.length > 0 && (
             <div className={styles.ragQuickChips}>
               {visibleShortcuts.map(({ label, prompt }) => (
                 <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
@@ -363,85 +376,96 @@ export default function CopilotPrompt({
                 </button>
               ))}
             </div>
-          )}
-        </>
-      )}
-      <div className={styles.copilotControls}>
-        <strong>{mode === "ollama"
-          ? "Apoio técnico geral em psicologia"
-          : patient ? `Copiloto · ${patient.name}` : "Selecione um paciente para usar o copiloto"}</strong>
-        {showPeriod && mode !== "ollama" && <label>
-          Período{" "}
-          <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
-            <option value="all">Todo o histórico</option>
-            <option value="7">Últimos 7 dias</option>
-            <option value="14">Últimos 14 dias</option>
-            <option value="30">Últimos 30 dias</option>
-          </select>
-        </label>}
-        <fieldset className={styles.copilotModeField}>
-          <legend>Modo de resposta</legend>
-          <div className={styles.copilotModes}>
-            {RESPONSE_MODES.map(({ id, label, description }) => (
-              <label key={id} title={description} className={styles.copilotModeOption}>
-                <input type="radio" name={`generation-${responseId}`} value={id}
-                  checked={mode === id} onChange={() => changeResponseMode(id)} />
-                <span><span aria-hidden="true">✓</span>{label}</span>
-              </label>
+            {responses}
+          </section>, resultsTarget,
+        ) : (
+          <>
+            {responses}
+            {!integrated && visibleShortcuts.length > 0 && (
+              <div className={styles.ragQuickChips}>
+                {visibleShortcuts.map(({ label, prompt }) => (
+                  <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        <div className={styles.copilotControls}>
+          {showPeriod && mode !== "ollama" && <label>
+            Período{" "}
+            <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
+              <option value="all">Todo o histórico</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="14">Últimos 14 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+          </label>}
+          <fieldset className={styles.copilotModeField}>
+            <legend>Modo de resposta</legend>
+            <div className={styles.copilotModes}>
+              {RESPONSE_MODES.map(({ id, label, description }) => (
+                <label key={id} title={description} className={styles.copilotModeOption}>
+                  <input type="radio" name={`generation-${responseId}`} value={id}
+                    checked={mode === id} onChange={() => changeResponseMode(id)} />
+                  <span><span aria-hidden="true">✓</span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        {slashMenu && (
+          <div className={styles.ragQuickChips} id={suggestionsId} role="listbox"
+            aria-label="Ferramentas do copiloto">
+            {suggestions.map(({ command, description }, index) => (
+              <button key={command} id={`${suggestionsId}-${index}`} type="button" title={description}
+                role="option" tabIndex={-1} aria-selected={activeSuggestion === index}
+                onClick={() => completeCommand(command)}>
+                {command}
+              </button>
             ))}
           </div>
-        </fieldset>
-      </div>
-      {slashMenu && (
-        <div className={styles.ragQuickChips} id={suggestionsId} role="listbox"
-          aria-label="Ferramentas do copiloto">
-          {suggestions.map(({ command, description }, index) => (
-            <button key={command} id={`${suggestionsId}-${index}`} type="button" title={description}
-              role="option" tabIndex={-1} aria-selected={activeSuggestion === index}
-              onClick={() => completeCommand(command)}>
-              {command}
-            </button>
-          ))}
-        </div>
-      )}
-      <form className={styles.ragFormLarge} onSubmit={(event) => {
-        event.preventDefault();
-        if (incompleteCommand) return;
-        void submit(question);
-      }}>
-        <input
-          ref={inputRef}
-          role="combobox"
-          aria-label={mode === "ollama" ? "Dúvida técnica sobre psicologia" : "Mensagem ao copiloto"}
-          aria-autocomplete="list"
-          aria-expanded={slashMenu}
-          aria-controls={slashMenu ? suggestionsId : undefined}
-          aria-activedescendant={slashMenu && activeSuggestion >= 0
-            ? `${suggestionsId}-${activeSuggestion}` : undefined}
-          value={question}
-          onKeyDown={handlePromptKey}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-            setActiveSuggestion(-1);
-            setSuggestionsDismissed(false);
-          }}
-          placeholder={mode === "ollama"
-            ? "Faça uma pergunta técnica geral sobre psicologia…"
-            : integrated
-              ? "Escreva uma pergunta ou digite / para ver as ferramentas"
-              : "Pergunte sobre diários e relatórios pós-consulta…"}
-          disabled={!canSubmit}
-        />
-        <button type="submit"
-          disabled={!canSubmit || loading || !question.trim() || incompleteCommand}>
-          {loading ? "Consultando…" : "Enviar"}
-        </button>
-        {loading && (
-          <button type="button" className={styles.ragCancelButton} onClick={cancelRequest}>
-            Cancelar
-          </button>
         )}
-      </form>
+        <form className={styles.ragFormLarge} onSubmit={(event) => {
+          event.preventDefault();
+          if (incompleteCommand) return;
+          void submit(question);
+        }}>
+          <input
+            ref={inputRef}
+            role="combobox"
+            aria-label={mode === "ollama" ? "Dúvida técnica sobre psicologia" : "Mensagem ao copiloto"}
+            aria-autocomplete="list"
+            aria-expanded={slashMenu}
+            aria-controls={slashMenu ? suggestionsId : undefined}
+            aria-activedescendant={slashMenu && activeSuggestion >= 0
+              ? `${suggestionsId}-${activeSuggestion}` : undefined}
+            value={question}
+            onKeyDown={handlePromptKey}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+              setActiveSuggestion(-1);
+              setSuggestionsDismissed(false);
+            }}
+            placeholder={mode === "ollama"
+              ? "Faça uma pergunta técnica geral sobre psicologia…"
+              : integrated
+                ? "Escreva uma pergunta ou digite / para ver as ferramentas"
+                : "Pergunte sobre diários e relatórios pós-consulta…"}
+            disabled={!canSubmit}
+          />
+          <button type="submit"
+            disabled={!canSubmit || loading || !question.trim() || incompleteCommand}>
+            {loading ? "Consultando…" : "Enviar"}
+          </button>
+          {loading && (
+            <button type="button" className={styles.ragCancelButton} onClick={cancelRequest}>
+              Cancelar
+            </button>
+          )}
+        </form>
+      </div>
     </section>
   );
 }

@@ -124,7 +124,7 @@ export async function POST(request) {
     if (generationMode === "ollama") {
       if (selectedEvidence !== undefined) {
         return Response.json(
-          { message: "O apoio técnico do Qwen não recebe trechos de pacientes." },
+          { message: "O apoio técnico com IA não recebe trechos de pacientes." },
           { status: 400, headers: noStore },
         );
       }
@@ -286,7 +286,7 @@ export async function POST(request) {
   } catch (error) {
     if (requestGenerationMode === "ollama") {
       return Response.json(
-        { message: "O apoio técnico com Qwen está indisponível." },
+        { message: "O apoio técnico com IA está indisponível." },
         { status: 503, headers: noStore },
       );
     }

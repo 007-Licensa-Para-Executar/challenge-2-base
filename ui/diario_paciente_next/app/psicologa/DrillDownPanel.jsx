@@ -449,10 +449,6 @@ export default function DrillDownPanel({
                   {selectedOccurrence.entry.character} · {selectedOccurrence.entry.sub_emotion_name}
                 </strong>
               </div>
-              <div>
-                <span>Polaridade (NLP)</span>
-                <strong>{Number(selectedOccurrence.entry.polarity_score ?? 0).toFixed(2)}</strong>
-              </div>
             </div>
 
             <div className={styles.fullEntryBox}>

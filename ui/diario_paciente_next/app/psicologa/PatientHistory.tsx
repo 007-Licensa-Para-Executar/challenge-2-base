@@ -5,6 +5,7 @@ import type { HistoryType, PatientHistoryItem } from "./types";
 import styles from "./patient-management.module.css";
 
 interface PatientHistoryProps {
+  patientId: string;
   history: PatientHistoryItem[];
 }
 
@@ -34,7 +35,7 @@ function formatDate(date: string) {
 }
 
 // O filtro altera apenas a visualização; todos os registros permanecem no histórico.
-export default function PatientHistory({ history }: PatientHistoryProps) {
+export default function PatientHistory({ patientId, history }: PatientHistoryProps) {
   const [filter, setFilter] = useState<HistoryFilter>("todos");
   const visibleHistory = history
     .filter((item) => filter === "todos" || item.type === filter)
@@ -66,21 +67,38 @@ export default function PatientHistory({ history }: PatientHistoryProps) {
 
       {visibleHistory.length > 0 ? (
         <ol className={styles.historyList} aria-live="polite">
-          {visibleHistory.map((item) => (
-            <li className={styles.historyItem} key={item.id}>
-              <span className={`${styles.historyMarker} ${styles[`marker_${item.type}`]}`} aria-hidden="true">
-                {item.type === "relatorio" ? "R" : item.type === "diario" ? "D" : "C"}
-              </span>
-              <div className={styles.historyCopy}>
-                <div className={styles.historyTitleRow}>
-                  <strong>{item.title}</strong>
-                  <span className={styles.historyType}>{typeLabels[item.type]}</span>
+          {visibleHistory.map((item) => {
+            const opensInBrowser = /\.(pdf|txt)$/i.test(item.title);
+            return (
+              <li className={styles.historyItem} key={item.id}>
+                <span className={`${styles.historyMarker} ${styles[`marker_${item.type}`]}`} aria-hidden="true">
+                  {item.type === "relatorio" ? "R" : item.type === "diario" ? "D" : "C"}
+                </span>
+                <div className={styles.historyCopy}>
+                  <div className={styles.historyTitleRow}>
+                    {item.type === "relatorio" && item.reportId && item.canOpen ? (
+                      <a
+                        className={styles.historyReportLink}
+                        href={"/api/psicologa/paciente/" + encodeURIComponent(patientId) + "?reportId=" + encodeURIComponent(item.reportId)}
+                        target={opensInBrowser ? "_blank" : undefined}
+                        rel={opensInBrowser ? "noopener noreferrer" : undefined}
+                        title={opensInBrowser ? item.title : `Baixar ${item.title} no formato original`}
+                      >
+                        {item.title}
+                      </a>
+                    ) : (
+                      <strong>{item.title}</strong>
+                    )}
+                    <span className={styles.historyType} title={item.type === "relatorio" && !item.canOpen ? "O original não está armazenado. Reenvie o arquivo para manter a visualização original." : undefined}>
+                      {item.type === "relatorio" && !item.canOpen ? "Original indisponível" : typeLabels[item.type]}
+                    </span>
+                  </div>
+                  <p>{item.description}</p>
+                  <time dateTime={item.date}>{formatDate(item.date)}</time>
                 </div>
-                <p>{item.description}</p>
-                <time dateTime={item.date}>{formatDate(item.date)}</time>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p className={styles.emptyCard}>

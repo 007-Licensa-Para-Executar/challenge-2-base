@@ -82,7 +82,11 @@ export default function ImpactBenchSunburst({
         </div>
 
         <label className={styles.filterPillWrap}>
-          <span className={styles.filterIcon} aria-hidden="true">⌄</span>
+          <span className={styles.filterIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 5h16l-6.5 7.4v5.2L10.5 19v-6.6L4 5Z" />
+            </svg>
+          </span>
           <select
             aria-label="Filtrar valência emocional da roda"
             className={styles.filterSelect}
@@ -306,20 +310,14 @@ export default function ImpactBenchSunburst({
             onClick={() => hasSelection && onResetSelection()}
           >
             <circle cx="0" cy="0" r="98" fill="#ffffff" />
-            <g stroke="#374151" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.88">
-              <circle cx="0" cy="2" r="78" strokeWidth="1.6" />
-              <rect x="-64" y="-44" width="128" height="124" strokeWidth="1.2" opacity="0.55" />
-              {/* Cabeça */}
-              <circle cx="0" cy="-42" r="10.5" fill="#4b5563" stroke="none" />
-              {/* Braços abertos (pose horizontal + pose elevada) */}
-              <path d="M-64 -26 L64 -26" strokeWidth="4.2" stroke="#4b5563" />
-              <path d="M-54 -56 L0 -25 L54 -56" strokeWidth="3.2" stroke="#6b7280" />
-              {/* Tronco */}
-              <path d="M-14 -28 L14 -28 L10 18 L-10 18 Z" fill="#4b5563" stroke="none" />
-              {/* Pernas (vertical + afastada) */}
-              <path d="M-6 18 L-9 78 M6 18 L9 78" strokeWidth="4.4" stroke="#4b5563" />
-              <path d="M-5 18 L-34 72 M5 18 L34 72" strokeWidth="3.2" stroke="#6b7280" />
-            </g>
+            <image
+              href="/vitruvian-man.webp"
+              x="-96"
+              y="-96"
+              width="192"
+              height="192"
+              preserveAspectRatio="xMidYMid meet"
+            />
           </g>
           <circle
             className="center-circle"

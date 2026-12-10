@@ -1,16 +1,19 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { PortalPatient } from "./types";
 import styles from "./patient-management.module.css";
 
 interface PatientListProps {
   patients: PortalPatient[];
   selectedPatientId: string;
+  collapsed: boolean;
   searchTerm: string;
   isLoading: boolean;
   loadError: string;
   onRetry: () => void;
   onSearchChange: (value: string) => void;
   onSelectPatient: (patientId: string) => void;
+  onToggleCollapsed: () => void;
   hosted?: boolean;
 }
 
@@ -18,12 +21,14 @@ interface PatientListProps {
 export default function PatientList({
   patients,
   selectedPatientId,
+  collapsed,
   searchTerm,
   isLoading,
   loadError,
   onRetry,
   onSearchChange,
   onSelectPatient,
+  onToggleCollapsed,
   hosted = false,
 }: PatientListProps) {
   const visiblePatients = patients.filter((patient) => {
@@ -35,15 +40,31 @@ export default function PatientList({
   });
 
   return (
-    <aside className={styles.sidebar} aria-label="Pacientes cadastrados no portal">
-      <Link className={styles.brand} href="/" aria-label="Meu Diário, tela de acesso">
-        <span className={styles.brandMark} aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
-            <path d="M16 26V13m0 6c-5.5 0-8-3.5-8-8 5.5 0 8 3.5 8 8Zm0-4c0-5.1 3.1-8 8-8 0 5.6-2.8 8-8 8Z" />
+    <aside
+      className={[styles.sidebar, collapsed ? styles.sidebarCollapsed : ""].filter(Boolean).join(" ")}
+      aria-label="Pacientes cadastrados no portal"
+    >
+      <div className={styles.sidebarTop}>
+        <Link className={styles.brand} href="/" aria-label="Logo 007, tela de acesso">
+          <span className={styles.brandMark} aria-hidden="true">
+            <Image className={styles.brandLogo} src="/007-logo.png" alt="" width={40} height={40} />
+          </span>
+        </Link>
+        <button
+          className={styles.sidebarToggle}
+          type="button"
+          aria-label={collapsed ? "Expandir lista de pacientes" : "Recolher lista de pacientes"}
+          aria-controls="patient-list-items"
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expandir lista" : "Recolher lista"}
+          onClick={onToggleCollapsed}
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d={collapsed ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
+            <path d="M20 4v16" />
           </svg>
-        </span>
-        <span>meu diário</span>
-      </Link>
+        </button>
+      </div>
 
       <div className={styles.sidebarHeading}>
         <div>
@@ -70,7 +91,7 @@ export default function PatientList({
         />
       </label>
 
-      <ul className={styles.patientList}>
+      <ul className={styles.patientList} id="patient-list-items">
         {visiblePatients.map((patient) => {
           const isSelected = patient.id === selectedPatientId;
           const isLinked = patient.linkStatus === "vinculado";
@@ -83,9 +104,11 @@ export default function PatientList({
             <li key={patient.id}>
               <button
                 type="button"
-                className={`${styles.patientButton} ${isSelected ? styles.patientSelected : ""}`}
+                className={[styles.patientButton, isSelected ? styles.patientSelected : ""].filter(Boolean).join(" ")}
                 onClick={() => onSelectPatient(patient.id)}
                 aria-pressed={isSelected}
+                aria-label={collapsed ? patient.fullName : undefined}
+                title={collapsed ? patient.fullName : undefined}
               >
                 <span className={styles.patientAvatar} aria-hidden="true">
                   {patient.initials}

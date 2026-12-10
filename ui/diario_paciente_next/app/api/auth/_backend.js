@@ -329,7 +329,8 @@ export function salvarAnaliseEntrada(
 export function listarRelatoriosPaciente(patientId) {
   return getAuthDatabase()
     .prepare(
-      `SELECT id, patient_id, file_name, file_size, mime_type, notes, uploaded_at
+      `SELECT id, patient_id, file_name, file_size, mime_type, notes, uploaded_at,
+              length(file_data) > 0 AS has_file
        FROM clinical_reports WHERE patient_id = ? ORDER BY uploaded_at DESC`,
     )
     .all(patientId)
@@ -340,6 +341,7 @@ export function listarRelatoriosPaciente(patientId) {
       fileSize: Number(row.file_size || 0),
       mimeType: row.mime_type || "application/octet-stream",
       notes: row.notes || "",
+      hasFile: Boolean(row.has_file),
       uploadedAt: new Date(row.uploaded_at).toISOString(),
       status: "concluido",
       progress: 100,
@@ -371,19 +373,21 @@ export function salvarRelatorioPaciente({
   mimeType = "",
   notes = "",
   extractedText = "",
+  fileData = null,
 }) {
   const id = `relatorio-${randomUUID()}`;
   const agora = Date.now();
   const parsedSize = Number(fileSize);
   const safeFileSize = Number.isFinite(parsedSize) && parsedSize >= 0 ? Math.trunc(parsedSize) : 0;
   const safeExtractedText = typeof extractedText === "string" ? extractedText.trim().slice(0, 500000) : "";
+  const safeFileData = fileData && fileData.byteLength ? fileData : null;
   getAuthDatabase()
     .prepare(
       `INSERT INTO clinical_reports (
-         id, patient_id, file_name, file_size, mime_type, notes, extracted_text, uploaded_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         id, patient_id, file_name, file_size, mime_type, notes, extracted_text, file_data, uploaded_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, patientId, fileName, safeFileSize, mimeType || null, notes || null, safeExtractedText, agora);
+    .run(id, patientId, fileName, safeFileSize, mimeType || null, notes || null, safeExtractedText, safeFileData, agora);
   return {
     id,
     patientId,
@@ -391,9 +395,25 @@ export function salvarRelatorioPaciente({
     fileSize: safeFileSize,
     mimeType: mimeType || "application/octet-stream",
     notes: notes || "",
+    hasFile: Boolean(safeFileData),
+    hasExtractedText: Boolean(safeExtractedText),
     uploadedAt: new Date(agora).toISOString(),
     status: "concluido",
     progress: 100,
+  };
+}
+
+export function obterArquivoRelatorioPaciente(patientId, reportId) {
+  const report = getAuthDatabase().prepare(
+    `SELECT id, file_name, mime_type, file_data
+     FROM clinical_reports WHERE id = ? AND patient_id = ?`,
+  ).get(reportId, patientId);
+  if (!report) return null;
+  return {
+    id: report.id,
+    fileName: report.file_name,
+    mimeType: report.mime_type || "application/octet-stream",
+    fileData: report.file_data ? new Uint8Array(report.file_data) : null,
   };
 }
 

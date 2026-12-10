@@ -9,7 +9,7 @@ import {
 } from "../../../../../lib/demoPatient.js";
 import { integrationEnabled, integrationPatient, localDemo } from "../../../../../lib/integrationDemo.js";
 import { listProtectedDiaries } from "../../../../../lib/patientDiary.js";
-import { protectedAnalysisToDashboard } from "../../../../../psicologa/protectedWheelData.js";
+import { protectedAnalysisToDashboard } from "../../../../../lib/domain/protectedWheelData.js";
 import { requirePsicologaAuth } from "../../../_auth.js";
 
 export const runtime = "nodejs";

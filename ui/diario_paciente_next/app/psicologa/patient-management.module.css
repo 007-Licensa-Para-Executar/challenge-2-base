@@ -231,9 +231,15 @@
   display: grid;
   gap: 6px;
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   margin: 14px -4px 0;
   padding: 0 4px 10px;
   list-style: none;
+}
+
+.patientList::-webkit-scrollbar {
+  display: none;
 }
 
 .patientButton {

@@ -77,7 +77,8 @@ function groupDominantEmotions(entries, protectedDemo) {
       : getCalendarCharacter(entry.primary_emotion, entry.sub_emotion_name);
     const emotionKey = protectedDemo ? "relato" : character.id;
     const key = dateKey(date);
-    const candidates = days.get(key) || new Map();
+    const day = days.get(key) || { candidates: new Map(), characters: [] };
+    const candidates = day.candidates;
     const candidate = candidates.get(emotionKey) || {
       label: protectedDemo ? "Dia com registro" : character.label,
       image: character?.image || null,
@@ -92,10 +93,12 @@ function groupDominantEmotions(entries, protectedDemo) {
     candidate.confidenceTotal += Number(entry.confidence) || 0;
     candidate.latestAt = Math.max(candidate.latestAt, date.getTime());
     candidates.set(emotionKey, candidate);
-    days.set(key, candidates);
+    if (character) day.characters.push({ ...character, entryId: entry.id });
+    days.set(key, day);
   });
 
-  return new Map(Array.from(days, ([key, candidates]) => {
+  return new Map(Array.from(days, ([key, day]) => {
+    const { candidates, characters } = day;
     const dominant = Array.from(candidates.values()).sort((a, b) =>
       b.count - a.count ||
       (b.confidenceTotal / b.count) - (a.confidenceTotal / a.count) ||
@@ -104,6 +107,7 @@ function groupDominantEmotions(entries, protectedDemo) {
 
     return [key, {
       ...dominant,
+      characters,
       totalEntries: Array.from(candidates.values()).reduce((sum, item) => sum + item.count, 0),
     }];
   }));
@@ -358,7 +362,7 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                       />
                     </button>
                   </h2>
-                  <p>{protectedDemo ? "Veja os dias em que você enviou relatos." : "Um personagem mostra a emoção predominante de cada dia."}</p>
+                  <p>{protectedDemo ? "Veja os dias em que você enviou relatos." : "Os personagens mostram as emoções registradas em cada dia."}</p>
                 </div>
               </div>
               <div className={styles.calendarActions}>
@@ -396,8 +400,11 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                   const key = dateKey(date);
                   const isToday = key === todayKey;
                   const label = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long" }).format(date);
+                  const emotionLabels = emotion?.characters?.length
+                    ? [...new Set(emotion.characters.map((character) => character.label))].join(", ")
+                    : emotion?.label;
                   const ariaLabel = emotion
-                    ? `${label}: ${emotion.label}, ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}`
+                    ? `${label}: ${emotionLabels}, ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}`
                     : `${label}: sem relatos`;
 
                   return (
@@ -412,18 +419,29 @@ export default function DiaryWorkspace({ initialPaciente, initialRelatos, protec
                       style={emotion ? { "--emotion-color": emotion.color, "--emotion-soft": emotion.softColor } : undefined}
                       role="group"
                       aria-label={ariaLabel}
-                      title={emotion ? `${emotion.label} · ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}` : undefined}
+                      title={emotion ? `${emotionLabels} · ${emotion.totalEntries} ${emotion.totalEntries === 1 ? "relato" : "relatos"}` : undefined}
                     >
                       <span className={styles.calendarDayNumber}>{date.getDate()}</span>
-                      {emotion?.image && !protectedDemo && (
-                        <Image
-                          src={emotion.image}
-                          alt=""
-                          width={384}
-                          height={384}
-                          sizes="30px"
-                          className={styles.calendarCharacter}
-                        />
+                      {emotion?.characters?.length > 0 && !protectedDemo && (
+                        <div
+                          className={[
+                            styles.calendarCharacters,
+                            emotion.characters.length === 1 && styles.calendarCharactersSingle,
+                          ].filter(Boolean).join(" ")}
+                          aria-hidden="true"
+                        >
+                          {emotion.characters.map((character, index) => (
+                            <Image
+                              key={character.entryId || `${character.id}-${index}`}
+                              src={character.image}
+                              alt=""
+                              width={384}
+                              height={384}
+                              sizes="20px"
+                              className={styles.calendarCharacter}
+                            />
+                          ))}
+                        </div>
                       )}
                     </div>
                   );

@@ -510,12 +510,27 @@
   font-weight: 800;
 }
 
+.calendarCharacters {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
 .calendarCharacter {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
   object-fit: contain;
+}
+
+.calendarCharactersSingle .calendarCharacter {
+  width: 30px;
+  height: 30px;
 }
 
 .calendarLegend {
@@ -1158,7 +1173,8 @@
   .calendarWeekday { font-size: 9px; }
   .calendarDay { min-height: 50px; gap: 3px; padding: 4px 1px; border-radius: 9px; }
   .calendarDayNumber { font-size: 9px; }
-  .calendarCharacter { width: 25px; height: 25px; }
+  .calendarCharacter { width: 15px; height: 15px; }
+  .calendarCharactersSingle .calendarCharacter { width: 25px; height: 25px; }
   .calendarLegend { font-size: 10px; }
   .diaryTextarea { min-height: 178px; padding: 14px; font-size: 14px; }
   .editorMeta { align-items: flex-start; font-size: 10px; }

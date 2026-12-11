@@ -276,6 +276,10 @@
   font-size: 13px;
 }
 
+.patientAvatarImage {
+  object-fit: cover;
+}
+
 .patientSummary {
   display: grid;
   min-width: 0;

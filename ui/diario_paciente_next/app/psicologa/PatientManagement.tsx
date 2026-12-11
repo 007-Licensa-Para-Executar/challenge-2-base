@@ -66,6 +66,7 @@ function isPortalPatientRecord(value: unknown): value is PortalPatientRecord {
     typeof record.createdAt === "string" &&
     !Number.isNaN(Date.parse(record.createdAt)) &&
     typeof record.address === "string" &&
+    (record.photoUrl === undefined || record.photoUrl === null || typeof record.photoUrl === "string") &&
     (record.isDemo === undefined || typeof record.isDemo === "boolean") &&
     (record.age === null ||
       (typeof record.age === "number" && Number.isSafeInteger(record.age) && record.age >= 0)) &&
@@ -90,6 +91,7 @@ function toPortalPatient(record: PortalPatientRecord): PortalPatient {
     portalUserId: record.id,
     fullName: record.name,
     email: record.email,
+    photoUrl: record.photoUrl || null,
     address: record.address,
     age: record.age,
     treatmentDurationMonths: record.treatmentDurationMonths,

@@ -693,7 +693,7 @@ export default function PatientManagement({ initialSection, integrated, hosted =
         <header className={styles.pageHeader}>
           <div className={styles.pageHeaderTop}>
             <div>
-              <p className={styles.eyebrow}>MEU DIÁRIO · PAINEL PROFISSIONAL</p>
+              <p className={styles.eyebrow}>007 | Psicologia </p>
               <h1>Painel profissional</h1>
               <p>Acompanhe pacientes, temas e relatórios em um só lugar.</p>
             </div>

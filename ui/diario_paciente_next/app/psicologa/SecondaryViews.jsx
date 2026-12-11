@@ -224,7 +224,27 @@ export function TimelineAndReportsView({
 }
 
 const EMPTY_WORDS = [];
-const WORD_CLOUD_COLORS = ["#111111", "#292929", "#424242", "#5b5b5b", "#747474"];
+const WORD_CLOUD_COLORS = [
+  "#e11d48", // rosa/vermelho vibrante
+  "#ea580c", // laranja
+  "#d97706", // âmbar
+  "#16a34a", // verde
+  "#0284c7", // azul
+  "#db2777", // magenta
+  "#7c3aed", // roxo
+  "#dc2626", // vermelho
+  "#0d9488", // teal
+];
+
+function isInsideHeadSilhouette(nx, ny) {
+  // Crânio principal (elipse superior)
+  const cranium = ((nx + 0.05) / 0.86) ** 2 + ((ny + 0.14) / 0.72) ** 2 <= 1;
+  // Rosto / mandíbula voltada para a direita
+  const face = nx >= 0.05 && nx <= 0.88 && ny >= -0.22 && ny <= 0.44 && (nx - 0.05) * 0.65 + (ny + 0.1) * 0.35 <= 0.68;
+  // Pescoço na base
+  const neck = nx >= -0.34 && nx <= 0.16 && ny > 0.42 && ny <= 0.88;
+  return cranium || face || neck;
+}
 
 function createSeededRandom(words) {
   let seed = 2166136261;
@@ -304,7 +324,7 @@ export function WordCloudView({ patient, days, analysisRevision }) {
         size: Math.round(16 + frequency * 14),
       };
     });
-    const targetWordCount = Math.min(sourceWords.length * 4, 96);
+    const targetWordCount = Math.min(sourceWords.length * 6, 150);
     const layoutWords = sourceWords.map((word, index) => ({ ...word, key: `${index}-0` }));
     for (let copy = 1; layoutWords.length < targetWordCount; copy += 1) {
       sourceWords.forEach((word, index) => {
@@ -323,7 +343,7 @@ export function WordCloudView({ patient, days, analysisRevision }) {
       const size = Math.floor(bounds.width);
       if (!size) return;
       container.style.height = `${size}px`;
-      const circleRadius = size / 2 - 4;
+      const halfSize = size / 2 - 4;
 
       layout?.stop();
       layout = cloud()
@@ -332,7 +352,7 @@ export function WordCloudView({ patient, days, analysisRevision }) {
         .font("Arial")
         .fontWeight("bold")
         .fontSize((word) => word.size)
-        .padding(1)
+        .padding(0.5)
         .rotate((word, index) => (index % 5 === 2 && word.text.length <= 18 ? 90 : 0))
         .spiral("archimedean")
         .random(createSeededRandom(layoutWords))
@@ -340,9 +360,9 @@ export function WordCloudView({ patient, days, analysisRevision }) {
         .on("end", (placed) => {
           if (active) {
             setPlacedWords(placed.filter((word) => {
-              const farthestX = Math.abs(word.x) + Math.max(Math.abs(word.x0), Math.abs(word.x1));
-              const farthestY = Math.abs(word.y) + Math.max(Math.abs(word.y0), Math.abs(word.y1));
-              return Math.hypot(farthestX, farthestY) <= circleRadius;
+              const nx = word.x / halfSize;
+              const ny = word.y / halfSize;
+              return isInsideHeadSilhouette(nx, ny);
             }));
           }
         });

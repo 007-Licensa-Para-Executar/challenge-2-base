@@ -1548,27 +1548,25 @@
 .secCard.wordCloudCard {
   display: grid;
   place-items: center;
-  width: min(100%, 520px);
+  width: min(100%, 540px);
   aspect-ratio: 1;
   margin: 0 auto;
   gap: 0;
-  padding: 18px;
-  border: 1px solid #e5e7eb;
-  border-radius: 50%;
-  background: #ffffff;
+  padding: 12px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .wordCloud {
   position: relative;
-  width: min(100%, 480px);
+  width: min(100%, 500px);
   height: auto;
   aspect-ratio: 1;
   margin: 0 auto;
   padding: 0;
-  border-radius: 50%;
-  clip-path: circle(50% at 50% 50%);
-  background: #f0f1eb;
-  overflow: hidden;
+  background: transparent;
+  overflow: visible;
 }
 
 .wordCloudWord {

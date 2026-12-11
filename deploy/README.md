@@ -53,6 +53,16 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - **Volume SQLite:** `diario_sqlite:/data` persiste `AUTH_DATABASE_PATH=/data/auth.sqlite`.
 - **Cache HuggingFace opcional:** o cache já vem embarcado em `/opt/hf-cache`; para sobrescrever com um volume externo pré-populado, descomente o mount em `deploy/docker-compose.yml` (`HF_HOST_CACHE`).
 
+### Retenção de imagens da VM hospedada
+
+`azure-image-retention.sh` lista por padrão imagens GHCR hospedadas sem uso,
+sem removê-las. A promoção aplica a limpeza sob o lock de produção antes do
+pull e preserva a imagem ativa, a imagem de rollback registrada e as imagens
+referenciadas por containers. Depois de uma promoção saudável, o script é
+instalado na VM como `/usr/local/sbin/diario-image-retention`. A configuração
+manual do timer diário, executado após revisão prévia do dry-run, está em
+`azure-production.md`.
+
 ## Persistência e Backup do SQLite
 
 O banco usa `PRAGMA journal_mode = WAL` e `PRAGMA foreign_keys = ON`.

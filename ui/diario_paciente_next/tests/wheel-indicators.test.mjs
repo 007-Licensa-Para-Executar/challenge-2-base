@@ -25,7 +25,7 @@ function assertExperimental(status) {
 test("polaridade -0.30 com VADER neutro e sem risco não vira alerta clínico", () => {
   const status = getValenceStatus(-0.3, false);
   assert.equal(status.key, "negative");
-  assert.equal(status.label, "Polaridade negativa estimada");
+  assert.equal(status.label, "Negativa (est.)");
   assert.equal(status.badgeClass, "badgeModerate");
   assertExperimental(status);
   const note = lexicalDivergenceNote(-0.3, { nlp_score: 0, nlp_polaridade: "NEUTRO" });
@@ -37,14 +37,14 @@ test("polaridade -0.30 com VADER neutro e sem risco não vira alerta clínico", 
 test("polaridade -0.29 sem risco permanece neutra ou mista", () => {
   const status = getValenceStatus(-0.29, false);
   assert.equal(status.key, "mixed");
-  assert.equal(status.label, "Polaridade neutra ou mista");
+  assert.equal(status.label, "Neutra / mista");
   assert.equal(lexicalDivergenceNote(-0.29, { nlp_score: 0, nlp_polaridade: "NEUTRO" }), "");
 });
 
 test("risco textual pede revisão e não usa a polaridade como diagnóstico", () => {
   const status = getValenceStatus(-0.7, true);
   assert.equal(status.key, "review");
-  assert.equal(status.label, "Indício textual — revisar");
+  assert.equal(status.label, "Revisar");
   assert.equal(status.badgeClass, "badgeCritical");
   assert.match(status.description, /não é diagnóstico/i);
   assert.equal(status.label.includes("Atenção clínica"), false);
@@ -53,7 +53,7 @@ test("risco textual pede revisão e não usa a polaridade como diagnóstico", ()
 test("polaridade 0.85 com VADER neutro mostra divergência e não diz bem-estar", () => {
   const status = getValenceStatus(0.85, false);
   assert.equal(status.key, "positive");
-  assert.equal(status.label, "Polaridade positiva estimada");
+  assert.equal(status.label, "Positiva (est.)");
   const note = lexicalDivergenceNote(0.85, { nlp_score: 0, nlp_polaridade: "NEUTRO" });
   assert.match(note, /0\.85/);
   assert.match(note, /NEUTRO/);
@@ -125,7 +125,7 @@ test("a geometria do tema usa os mesmos cortes e preserva a navegação", () => 
   assert.equal(geometry.ring1[0].counts.review, 0);
   assert.equal(geometry.ring2[0].label, "desempenho");
   assert.equal(geometry.ring2[0].occurrences[0].primarySpan.quote_text, "para a prova");
-  assert.equal(getValenceStatus(geometry.ring2[0].polarity, false).label, "Polaridade negativa estimada");
+  assert.equal(getValenceStatus(geometry.ring2[0].polarity, false).label, "Negativa (est.)");
 });
 
 test("os rótulos visíveis não chamam polaridade experimental de alerta clínico", () => {

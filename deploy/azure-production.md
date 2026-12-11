@@ -63,8 +63,43 @@ VM checks that the running container image ID matches the pulled digest and
 that `/api/health` responds on loopback port `3001`. If a check fails,
 Compose is restarted with the prior image from the private config and health
 is checked again. On success, only `DIARY_IMAGE` is updated in the private
-config so a later VM restart uses the promoted digest. The Cloudflare tunnel
-container is not restarted.
+config so a later VM restart uses the promoted digest. The last known-good
+digest is then atomically written to
+`/srv/diario-hosted-demo/rollback-image`; failed promotions do not replace it.
+The image retention helper is transferred as a base64 parameter and staged as
+a temporary executable before the pull. While holding the same production
+flock, promotion runs retention with `--apply --candidate <digest>
+--already-locked --require-space` before pulling. It removes unused hosted
+GHCR images, preserves the configured and recorded rollback images and all
+container-referenced images, and requires 8 GiB free on Docker's data
+filesystem. Pull errors are reported by category without printing registry
+output that could contain sensitive details. The Cloudflare tunnel container
+is not restarted.
+
+## Daily image retention
+
+Promotion installs the reviewed helper at
+`/usr/local/sbin/diario-image-retention` after a healthy deployment. The
+systemd units are deliberately installed and enabled separately. Before
+enabling the timer, run the helper in its default dry-run mode and review its
+image list. The scheduled service applies cleanup and acquires the same
+production flock as promotion, so it cannot race a deploy.
+
+On the VM, review a dry-run, then install and start the daily cleanup timer:
+
+```bash
+cd /opt/diario-hosted-demo/app
+/usr/local/sbin/diario-image-retention
+install -o root -g root -m 0644 deploy/diario-image-retention.service /etc/systemd/system/
+install -o root -g root -m 0644 deploy/diario-image-retention.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now diario-image-retention.timer
+systemctl list-timers diario-image-retention.timer
+```
+
+Review each run with `journalctl -u diario-image-retention.service`. The
+service removes images only after the dry-run has been reviewed. The helper
+acquires the production lock for manual runs as well.
 
 This backup is on the same VM disk as the database. Copy verified backups to
 the organization's protected backup destination as a separate operational

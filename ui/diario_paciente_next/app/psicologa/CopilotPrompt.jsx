@@ -23,11 +23,6 @@ const RESPONSE_MODES = [
   { id: "ollama", label: TECHNICAL_MODE_LABEL, description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
 ];
 
-const TECHNICAL_SHORTCUTS = [
-  { label: "Abordagens psicológicas", prompt: "Quais são os princípios centrais da terapia cognitivo-comportamental?" },
-  { label: "Avaliação psicológica", prompt: "Qual é a diferença entre avaliação psicológica e testagem psicológica?" },
-];
-
 const DEMO_SHORTCUTS = {
   patient_ana: [
     { label: "O que Ana relatou sobre os avós?", prompt: "/diarios avós" },
@@ -341,7 +336,7 @@ export default function CopilotPrompt({
     { label: "Ver contagem por tema", prompt: "/temas" },
   ] : (days === "all" ? (LEGACY_SHORTCUTS[patient?.id] ?? [])
     .map((label) => ({ label, prompt: label })) : []);
-  const visibleShortcuts = mode === "ollama" ? TECHNICAL_SHORTCUTS : shortcuts;
+  const visibleShortcuts = mode === "ollama" ? [] : shortcuts;
 
   return (
     <section className={`${styles.secCard} ${styles.copilotDock}`} aria-label="Copiloto">
@@ -378,13 +373,15 @@ export default function CopilotPrompt({
                 {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
               </div>
             </div>
-            <div className={styles.ragQuickChips}>
-              {visibleShortcuts.map(({ label, prompt }) => (
-                <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            {visibleShortcuts.length > 0 && (
+              <div className={styles.ragQuickChips}>
+                {visibleShortcuts.map(({ label, prompt }) => (
+                  <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {responses}
           </section>, resultsTarget,
         ) : (

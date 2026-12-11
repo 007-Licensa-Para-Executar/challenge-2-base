@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily hosted demo image retention
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=diario-image-retention.service
+
+[Install]
+WantedBy=timers.target

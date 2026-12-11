@@ -33,6 +33,7 @@ export interface PortalPatientRecord {
   age: number | null;
   treatmentDurationMonths: number | null;
   psychiatricTreatment: boolean;
+  photoUrl?: string | null;
   isDemo?: boolean;
 }
 
@@ -70,6 +71,7 @@ export interface PortalPatient {
   portalUserId: string;
   fullName: string;
   email: string;
+  photoUrl?: string | null;
   address: string;
   age: number | null;
   treatmentDurationMonths: number | null;

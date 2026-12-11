@@ -238,7 +238,8 @@ export function getAuthDatabase() {
 export function listarPacientesDoPortal() {
   const db = getAuthDatabase();
   const patients = db.prepare(
-    `SELECT id, name, email, created_at, address, age, treatment_duration_months, psychiatric_treatment
+    `SELECT id, name, email, created_at, address, age, treatment_duration_months, psychiatric_treatment,
+            photo IS NOT NULL AS has_photo, profile_photo_updated_at
      FROM patients ORDER BY created_at DESC`,
   ).all();
   const stats = db.prepare(`
@@ -358,6 +359,9 @@ function toPortalPatientRecord(patient) {
     age: patient.age,
     treatmentDurationMonths: patient.treatment_duration_months,
     psychiatricTreatment: Boolean(patient.psychiatric_treatment),
+    photoUrl: patient.has_photo
+      ? `/api/psicologa/paciente/${encodeURIComponent(patient.id)}/foto?v=${patient.profile_photo_updated_at || 0}`
+      : null,
   };
 }
 

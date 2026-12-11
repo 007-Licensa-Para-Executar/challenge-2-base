@@ -110,9 +110,20 @@ export default function PatientList({
                 aria-label={collapsed ? patient.fullName : undefined}
                 title={collapsed ? patient.fullName : undefined}
               >
-                <span className={styles.patientAvatar} aria-hidden="true">
-                  {patient.initials}
-                </span>
+                {patient.photoUrl ? (
+                  <img
+                    className={`${styles.patientAvatar} ${styles.patientAvatarImage}`}
+                    src={patient.photoUrl}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span className={styles.patientAvatar} aria-hidden="true">
+                    {patient.initials}
+                  </span>
+                )}
                 <span className={styles.patientSummary}>
                   <span className={styles.patientName}>{patient.fullName}</span>
                   <span className={`${styles.linkStatus} ${!hosted && patient.isDemo ? styles.demoCaseStatus : isLinked || hasHostedPortal ? styles.linked : styles.pending}`}>

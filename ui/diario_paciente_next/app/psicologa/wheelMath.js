@@ -197,7 +197,7 @@ export function getValenceStatus(polarity, isRisk = false) {
   if (isRisk) {
     return {
       key: "review",
-      label: "Indício textual — revisar",
+      label: "Revisar",
       badgeClass: "badgeCritical",
       dotColor: "#b91c1c",
       description:
@@ -208,7 +208,7 @@ export function getValenceStatus(polarity, isRisk = false) {
   if (isNegativePolarity(p)) {
     return {
       key: "negative",
-      label: "Polaridade negativa estimada",
+      label: "Negativa (est.)",
       badgeClass: "badgeModerate",
       dotColor: "#b45309",
       description: EXPERIMENTAL_DISCLAIMER,
@@ -217,7 +217,7 @@ export function getValenceStatus(polarity, isRisk = false) {
   if (isPositivePolarity(p)) {
     return {
       key: "positive",
-      label: "Polaridade positiva estimada",
+      label: "Positiva (est.)",
       badgeClass: "badgePositive",
       dotColor: "#15803d",
       description: EXPERIMENTAL_DISCLAIMER,
@@ -225,7 +225,7 @@ export function getValenceStatus(polarity, isRisk = false) {
   }
   return {
     key: "mixed",
-    label: "Polaridade neutra ou mista",
+    label: "Neutra / mista",
     badgeClass: "badgeNeutral",
     dotColor: "#64748b",
     description: EXPERIMENTAL_DISCLAIMER,

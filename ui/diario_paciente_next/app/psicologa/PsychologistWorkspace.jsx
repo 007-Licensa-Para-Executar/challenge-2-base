@@ -45,13 +45,13 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
   }, []);
 
   const loadPatientDetail = useCallback(
-    async (pid, daysVal, valenceVal, { background = false } = {}) => {
-      if (!pid || (background && detailAbortRef.current)) return;
+    async (pid, daysVal, valenceVal) => {
+      if (!pid) return;
       const requestId = ++detailRequestIdRef.current;
       detailAbortRef.current?.abort();
       const controller = new AbortController();
       detailAbortRef.current = controller;
-      if (!background) setLoadingDetail(true);
+      setLoadingDetail(true);
       try {
         const isProtectedDemo = pid === DEMO_PATIENT_ID;
         const params = isProtectedDemo
@@ -86,12 +86,12 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
         ) {
           return;
         }
-        if (!background) setErrorMsg(err.message);
-        if (!background || err.status === 401 || err.status === 403) setPatientData(null);
+        setErrorMsg(err.message);
+        setPatientData(null);
       } finally {
         if (detailRequestIdRef.current === requestId) {
           detailAbortRef.current = null;
-          if (!background) setLoadingDetail(false);
+          setLoadingDetail(false);
         }
       }
     },
@@ -103,10 +103,8 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     const onStorage = (e) => {
       if (e.key === CADASTRO_SYNC_KEY) void loadPatients();
     };
-    const interval = window.setInterval(() => void loadPatients(), 15000);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.clearInterval(interval);
       window.removeEventListener("storage", onStorage);
     };
   }, [loadPatients]);
@@ -118,14 +116,10 @@ export default function PsychologistWorkspace({ activeNav, selectedPatientId, da
     setSelectedSubtopicKey(null);
     setSelectedOccurrence(null);
     void loadPatientDetail(selectedPatientId, days, valenceFilter);
-    const interval = hosted ? window.setInterval(() => {
-      if (!document.hidden) void loadPatientDetail(selectedPatientId, days, valenceFilter, { background: true });
-    }, 5000) : null;
     return () => {
-      if (interval !== null) window.clearInterval(interval);
       detailAbortRef.current?.abort();
     };
-  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision, hosted]);
+  }, [selectedPatientId, days, valenceFilter, loadPatientDetail, analysisRevision]);
 
   const geometry = useMemo(() => {
     return buildSunburstGeometry(patientData?.wheel, patientData?.entries || []);

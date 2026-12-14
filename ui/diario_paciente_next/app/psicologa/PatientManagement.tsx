@@ -457,20 +457,13 @@ export default function PatientManagement({ initialSection, integrated, hosted =
     const handleStorage = (event: StorageEvent) => {
       if (event.key === patientUpdateKey) refreshNow();
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") refreshNow();
-    };
 
     void refreshPatients(true);
-    const interval = window.setInterval(refreshNow, 5000);
     window.addEventListener("storage", handleStorage);
-    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       isMounted = false;
-      window.clearInterval(interval);
       window.removeEventListener("storage", handleStorage);
-      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [retryCount]);
 

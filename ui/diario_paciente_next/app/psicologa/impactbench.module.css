@@ -2015,8 +2015,72 @@
   padding-block: 6px;
 }
 
-.copilotArchive > details {
-  border-top: 1px solid #d7e2dd;
+.savedAnswerLayout {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.72fr) minmax(0, 1.5fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.savedAnswerList {
+  display: grid;
+  gap: 5px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.savedAnswerItem {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #d7e2dd;
+  border-radius: 9px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.savedAnswerItem strong {
+  color: var(--cor-primaria);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.savedAnswerItem span {
+  color: var(--cor-texto-secundario, #61716a);
+  font-size: 0.78rem;
+}
+
+.savedAnswerItem[aria-current="true"] {
+  border-color: var(--cor-primaria);
+  background: color-mix(in srgb, var(--cor-primaria) 7%, var(--cor-superficie));
+}
+
+.savedAnswerItem:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--cor-primaria) 36%, transparent);
+  outline-offset: 1px;
+}
+
+.savedAnswerReading {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d7e2dd;
+  border-radius: 10px;
+  background: var(--cor-superficie);
+}
+
+@media (max-width: 700px) {
+  .savedAnswerLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .savedAnswerList {
+    max-height: 190px;
+  }
 }
 
 .copilotToggle {

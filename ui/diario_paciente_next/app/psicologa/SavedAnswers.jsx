@@ -11,6 +11,23 @@ export default function SavedAnswers({ mode, patientId, latestResult, renderAnsw
   const [pages, setPages] = useState([]);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+
+  const items = pages.flatMap(({ items: pageItems }) => pageItems);
+  const selected = items.find(({ id }) => id === selectedId) || items[0] || null;
+
+  function titleFor(result) {
+    const quote = result?.sources?.[0]?.quote_text || result?.sources?.[0]?.quote
+      || result?.evidence?.[0]?.quote_text || result?.evidence?.[0]?.quote;
+    const raw = typeof quote === "string" && quote.trim()
+      ? quote
+      : typeof result?.answer === "string" ? result.answer : "";
+    const answer = raw.replace(/\s+/g, " ").replace(/^Trechos recuperados\s*\([^)]*\):\s*/i, "")
+      .replace(/^\[[^\]]+\]\s*/, "").trim();
+    if (!answer) return "Resposta salva";
+    const sentence = answer.split(/(?<=[.!?])\s/)[0] || answer;
+    return sentence.length > 72 ? `${sentence.slice(0, 69).trimEnd()}…` : sentence;
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -44,17 +61,23 @@ export default function SavedAnswers({ mode, patientId, latestResult, renderAnsw
       {loading && <p role="status">Carregando respostas…</p>}
       {error && <p role="alert">Histórico indisponível. Reabra para tentar novamente.</p>}
       {!loading && !error && pages.length > 0 && !pages[0].items.length && <p>Nenhuma resposta salva.</p>}
-      {pages.flatMap(({ items }) => items).map(({ id, createdAt, days, result }) => (
-        <details key={id}>
-          <summary>
-            {dateTime.format(createdAt)}
-            {mode === "extractive" && ` · ${days === "all" ? "Todo o histórico" : `Últimos ${days} dias`}`}
-            {" · "}{result.answer.trim().replace(/\s+/g, " ").slice(0, 90)}
-            {result.answer.length > 90 ? "…" : ""}
-          </summary>
-          {renderAnswer(result)}
-        </details>
-      ))}
+      {items.length > 0 && (
+        <div className={styles.savedAnswerLayout}>
+          <nav className={styles.savedAnswerList} aria-label="Respostas salvas">
+            {items.map(({ id, createdAt, days, result }) => (
+              <button key={id} type="button" className={styles.savedAnswerItem}
+                aria-current={(selected?.id ?? selectedId) === id ? "true" : undefined}
+                onClick={() => setSelectedId(id)}>
+                <strong>{titleFor(result)}</strong>
+                <span>{dateTime.format(createdAt)}{mode === "extractive" && ` · ${days === "all" ? "Todo o histórico" : `Últimos ${days} dias`}`}</span>
+              </button>
+            ))}
+          </nav>
+          <article className={styles.savedAnswerReading} aria-label="Resposta selecionada">
+            {selected && renderAnswer(selected.result)}
+          </article>
+        </div>
+      )}
       {!loading && !error && pages.at(-1)?.nextBefore && (
         <div className={styles.copilotResponseBar}>
           <button type="button" onClick={() => setBefore(pages.at(-1).nextBefore)}>Ver respostas mais antigas</button>

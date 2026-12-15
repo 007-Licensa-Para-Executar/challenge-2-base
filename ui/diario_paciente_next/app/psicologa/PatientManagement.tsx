@@ -218,6 +218,9 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   const [patients, setPatients] = useState<PortalPatient[]>([]);
   const [psychologistProfile, setPsychologistProfile] = useState(defaultPsychologistProfile);
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const router = useRouter();
   const [generationMode, setGenerationMode] = useState("extractive");
@@ -254,6 +257,27 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   const selectedPatient = patients.find((patient) => patient.id === selectedPatientId) ?? null;
   const selectedIsDemo = selectedPatient?.isDemo === true;
   activePatientIdRef.current = selectedPatientId;
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountMenuRef.current?.contains(event.target)) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsAccountMenuOpen(false);
+        accountMenuTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isAccountMenuOpen]);
 
   useEffect(() => {
     setActiveSection(normalizeSection(initialSection));
@@ -696,21 +720,15 @@ export default function PatientManagement({ initialSection, integrated, hosted =
               <p>Acompanhe pacientes, temas e relatórios em um só lugar.</p>
             </div>
             <div className={styles.pageHeaderActions}>
-              {selectedPatient ? (
-                <ExternalSupervisors
-                  key={selectedPatient.id}
-                  patientId={selectedPatient.id}
-                  patientName={selectedPatient.fullName}
-                />
-              ) : null}
-              <div className={`${styles.professionalBadge} ${isProfileEditorOpen ? styles.professionalBadgeActive : ""}`}>
+              <div ref={accountMenuRef} className={`${styles.professionalBadge} ${isAccountMenuOpen ? styles.professionalBadgeActive : ""}`}>
                 <button
+                  ref={accountMenuTriggerRef}
                   className={styles.professionalProfileButton}
                   type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={isProfileEditorOpen}
-                  aria-label={`Editar perfil de ${psychologistProfile.name}`}
-                  onClick={() => setIsProfileEditorOpen(true)}
+                  aria-expanded={isAccountMenuOpen}
+                  aria-controls="professional-account-menu"
+                  aria-label={`Abrir menu de ${psychologistProfile.name}`}
+                  onClick={() => setIsAccountMenuOpen((open) => !open)}
                 >
                   {psychologistProfile.photoUrl ? (
                     <img className={styles.professionalAvatar} src={psychologistProfile.photoUrl} alt="" />
@@ -724,6 +742,16 @@ export default function PatientManagement({ initialSection, integrated, hosted =
                     <small>{psychologistProfile.profession || "Profissional"}</small>
                   </span>
                 </button>
+                {isAccountMenuOpen && (
+                  <div className={styles.professionalMenu} id="professional-account-menu" aria-label="Menu do perfil profissional">
+                    <button className={styles.professionalMenuItem} type="button" onClick={() => { setIsAccountMenuOpen(false); setIsProfileEditorOpen(true); }}>
+                      Editar perfil
+                    </button>
+                    {selectedPatient ? (
+                      <ExternalSupervisors key={selectedPatient.id} patientId={selectedPatient.id} patientName={selectedPatient.fullName} />
+                    ) : null}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -745,6 +773,7 @@ export default function PatientManagement({ initialSection, integrated, hosted =
           open={isProfileEditorOpen}
           profile={psychologistProfile}
           onClose={() => setIsProfileEditorOpen(false)}
+          onAfterClose={() => accountMenuTriggerRef.current?.focus()}
           onSave={setPsychologistProfile}
         />
 

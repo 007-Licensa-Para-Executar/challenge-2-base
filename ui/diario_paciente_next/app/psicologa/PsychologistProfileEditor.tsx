@@ -55,10 +55,11 @@ type Props = {
   open: boolean;
   profile: PsychologistProfile;
   onClose: () => void;
+  onAfterClose: () => void;
   onSave: (profile: PsychologistProfile) => void;
 };
 
-export default function PsychologistProfileEditor({ open, profile, onClose, onSave }: Props) {
+export default function PsychologistProfileEditor({ open, profile, onClose, onAfterClose, onSave }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [values, setValues] = useState<ProfileForm>(() => toForm(profile));
   const [photo, setPhoto] = useState<File | null>(null);
@@ -167,6 +168,7 @@ export default function PsychologistProfileEditor({ open, profile, onClose, onSa
       ref={dialogRef}
       className={styles.profileDialog}
       aria-labelledby="psychologist-profile-title"
+      onClose={onAfterClose}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

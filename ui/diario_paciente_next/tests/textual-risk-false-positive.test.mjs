@@ -55,7 +55,7 @@ test("indicação explícita de risco com presente preserva alerta", () => {
   };
   assert.equal(textHasRiskEvidence(entry.text), true);
   assert.equal(entryHasTextualRisk(entry), true);
-  assert.equal(getValenceStatus(-0.7, true).label, "Indício textual — revisar");
+  assert.equal(getValenceStatus(-0.7, true).label, "Revisar");
 });
 
 test("contrato presente / nao_identificado / indeterminado / ausente", () => {

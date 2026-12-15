@@ -99,6 +99,7 @@ export default function PatientList({
           const status = hosted
             ? patient.id.startsWith("patient_") ? "Cadastro inicial" : hasHostedPortal ? "E-mail vinculado" : "Aguardando e-mail"
             : patient.isDemo ? "Caso fictício · demonstração" : isLinked ? "Vinculado" : "Aguardando vínculo";
+          const showStatus = hosted || patient.isDemo || isLinked;
 
           return (
             <li key={patient.id}>
@@ -126,10 +127,12 @@ export default function PatientList({
                 )}
                 <span className={styles.patientSummary}>
                   <span className={styles.patientName}>{patient.fullName}</span>
-                  <span className={`${styles.linkStatus} ${!hosted && patient.isDemo ? styles.demoCaseStatus : isLinked || hasHostedPortal ? styles.linked : styles.pending}`}>
-                    <span className={styles.statusDot} aria-hidden="true" />
-                    {status}
-                  </span>
+                  {showStatus && (
+                    <span className={`${styles.linkStatus} ${!hosted && patient.isDemo ? styles.demoCaseStatus : isLinked || hasHostedPortal ? styles.linked : styles.pending}`}>
+                      <span className={styles.statusDot} aria-hidden="true" />
+                      {status}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

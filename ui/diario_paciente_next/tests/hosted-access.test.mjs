@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GET as listPatients, POST as managePatients } from "../app/api/psicologa/pacientes/route.js";
 import { POST as askCopilot } from "../app/api/psicologa/rag/route.js";
+import { archiveCopilotAnswer } from "../app/api/psicologa/rag/_history.js";
+import { GET as copilotHistory } from "../app/api/psicologa/rag/history/route.js";
 import { hostedPatient } from "../app/lib/integrationDemo.js";
 import { requirePsicologaAuth } from "../app/api/psicologa/_auth.js";
 import { checkHostedOrigin, getHostedAccess } from "../app/lib/hostedAccess.js";
@@ -43,6 +45,7 @@ test.before(() => {
   process.env.CF_ACCESS_AUD = "test-aud";
   process.env.DIARY_HOSTED_ACCESS_USERS = JSON.stringify({
     "psych@example.test": { role: "professional", patientIds: ["patient_ana"] },
+    "other-psych@example.test": { role: "professional", patientIds: ["patient_ana"] },
     "patient@example.test": { role: "patient", patientIds: ["patient_ana"] },
   });
   globalThis.fetch = async () => Response.json({ keys: [{ ...jwk, kid: "unit-key", alg: "RS256", use: "sig" }] });
@@ -83,6 +86,27 @@ test("lists only assigned patients and rejects another patient's Copilot query",
     body: JSON.stringify({ patientId: "patient_bruno", question: "Mostre os relatos." }),
   });
   assert.equal((await askCopilot(query)).status, 403);
+});
+
+test("archives completed Copilot responses by professional, patient and mode", async () => {
+  const query = (email, mode, patientId) => new Request(
+    `https://app.test/api/psicologa/rag/history?mode=${mode}&patientId=${patientId}`,
+    { headers: { "cf-access-jwt-assertion": token(email) } },
+  );
+  const result = { status: "ok", answer: "Resposta com evidência", question: "Texto original", evidence: [{ record_id: "record-a" }] };
+  const scope = { mode: "extractive", patientId: "patient_ana", days: 30 };
+  await archiveCopilotAnswer(request(token()), { ...scope, result });
+  await archiveCopilotAnswer(request(token()), { ...scope, result: { ...result, status: "confirmation" } });
+  const response = await copilotHistory(query("psych@example.test", "extractive", "patient_ana"));
+  const { items } = await response.json();
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].result.question, undefined);
+  assert.deepEqual(items[0].result.evidence, result.evidence);
+  assert.equal((await (await copilotHistory(query("other-psych@example.test", "extractive", "patient_ana"))).json()).items.length, 0);
+  assert.equal((await (await copilotHistory(query("psych@example.test", "ollama", ""))).json()).items.length, 0);
+  assert.equal((await copilotHistory(query("psych@example.test", "extractive", "patient_bruno"))).status, 403);
+  assert.equal((await copilotHistory(query("patient@example.test", "extractive", "patient_ana"))).status, 403);
 });
 
 test("persists hosted registry records and links or revokes patient portal access", async () => {

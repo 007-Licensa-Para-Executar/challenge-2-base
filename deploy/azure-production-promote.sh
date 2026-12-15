@@ -34,6 +34,9 @@ privacy_sources_replaced=false
 candidate_container=
 candidate_dir=
 candidate_started=false
+retention_stage=
+pull_log=
+compose_tmp=
 phase=preflight
 DOCKER_CONFIG=$(mktemp -d)
 export DOCKER_CONFIG
@@ -47,6 +50,9 @@ restore_previous() {
   if [ "$code" -ne 0 ]; then printf "Production phase failed: %s\n" "$phase" >&2; fi
   if [ -n "$candidate_container" ]; then docker rm -f "$candidate_container" >/dev/null 2>&1 || true; fi
   if [ -n "$candidate_dir" ]; then rm -rf "$candidate_dir"; fi
+  if [ -n "$retention_stage" ]; then rm -f "$retention_stage"; fi
+  if [ -n "$pull_log" ]; then rm -f "$pull_log"; fi
+  if [ -n "$compose_tmp" ]; then rm -f "$compose_tmp"; fi
   docker logout ghcr.io >/dev/null 2>&1 || true
   rmdir "$DOCKER_CONFIG" 2>/dev/null || true
   if [ "$code" -ne 0 ] && [ "$compose_replaced" = true ] && [ -f "$compose_backup" ]; then
@@ -173,16 +179,49 @@ grep -Fq '/srv/diario-hosted-demo/vault/registration.token:/app/data/privacy/reg
 docker compose --env-file "$config" -f "$compose_tmp" config --quiet >/dev/null
 services=$(docker compose --env-file "$config" -f "$compose_tmp" config --services | LC_ALL=C sort)
 [ "$services" = $'cloudflared\ndiario-hosted-demo' ] || die 'Candidate Compose file changes the hosted service set.'
+
+phase=retention
+# Stage the reviewed retention tool before pulling, but do not let a transfer
+# failure leave a partial executable on the VM.
+retention_stage=$(mktemp /run/diario-image-retention.XXXXXX)
+chmod 0700 "$retention_stage"
+printf '%s' "$PRODUCTION_RETENTION_B64" | base64 -d > "$retention_stage"
+bash -n "$retention_stage"
+printf '%s' "$token" | docker login ghcr.io --username "$user" --password-stdin >/dev/null
+unset token
+
+# Reclaim only images outside the current and recorded rollback set before
+# pulling, so the rollback image remains available throughout the deployment.
+bash "$retention_stage" --apply --candidate "$image" --already-locked --require-space
+
+phase=image
+pull_log=$(mktemp)
+if ! docker pull "$image" >"$pull_log" 2>&1; then
+  if grep -Eqi 'no space left|disk quota|out of space' "$pull_log"; then
+    echo 'Image pull failed: VM disk space is insufficient.' >&2
+  elif grep -Eqi 'unauthorized|denied|authentication required|requested access' "$pull_log"; then
+    echo 'Image pull failed: GHCR authentication or package access was rejected.' >&2
+  elif grep -Eqi 'manifest unknown|not found|no matching manifest' "$pull_log"; then
+    echo 'Image pull failed: the requested image digest or platform was not found.' >&2
+  elif grep -Eqi 'timeout|TLS handshake|i/o timeout|temporary failure|connection refused|network is unreachable' "$pull_log"; then
+    echo 'Image pull failed: registry or network connection failed.' >&2
+  else
+    echo 'Image pull failed: Docker reported an unclassified registry error.' >&2
+  fi
+  rm -f "$pull_log"
+  die 'Image pull did not complete; private registry output was withheld.'
+fi
+rm -f "$pull_log"
+docker logout ghcr.io >/dev/null
+
+phase=compose
+# Replace the live Compose file only after retention passed and the candidate
+# image pull completed successfully.
 install -o root -g root -m 0644 "$compose_tmp" "${compose}.new"
 mv "${compose}.new" "$compose"
 rm -f "$compose_tmp"
+compose_tmp=
 compose_replaced=true
-
-phase=image
-printf '%s' "$token" | docker login ghcr.io --username "$user" --password-stdin >/dev/null
-unset token
-docker pull "$image" >/dev/null
-docker logout ghcr.io >/dev/null
 
 phase=privacy
 # Extract only the tested privacy server and CLI modules from the immutable
@@ -267,6 +306,12 @@ for _ in $(seq 1 24); do
 done
 [ "$healthy" = true ] || die 'Production candidate failed digest or health verification.'
 
+# Ensure future retention runs have the reviewed helper before changing live
+# restart configuration.
+install -o root -g root -m 0750 "$retention_stage" /usr/local/sbin/diario-image-retention
+rm -f "$retention_stage"
+retention_stage=
+
 phase=config
 # Persist only DIARY_IMAGE in the protected private config for host restarts.
 tmp=$(mktemp "${config}.XXXXXX")
@@ -290,6 +335,13 @@ os.chmod(target, 0o600)
 os.replace(target, source)
 PY
 chown root:root "$config"
+# Keep the last known-good immutable image available for the next retention
+# pass. Replace the marker atomically only after health and config persistence.
+rollback_tmp=$(mktemp /srv/diario-hosted-demo/rollback-image.XXXXXX)
+printf '%s\n' "$previous_image" > "$rollback_tmp"
+chown root:root "$rollback_tmp"
+chmod 0600 "$rollback_tmp"
+mv -f "$rollback_tmp" /srv/diario-hosted-demo/rollback-image
 candidate_started=false
 echo 'Production image promoted; SQLite volume and private registration token were preserved.'
 REMOTE
@@ -297,6 +349,7 @@ REMOTE
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 compose_b64=$(base64 < "$SCRIPT_DIR/hosted-demo-compose.yml" | tr -d '\n')
+retention_b64=$(base64 < "$SCRIPT_DIR/azure-image-retention.sh" | tr -d '\n')
 run_name="production-${GITHUB_RUN_ID:-manual}-${GITHUB_RUN_ATTEMPT:-1}"
 cleanup() {
   az vm run-command delete --resource-group "$RESOURCE_GROUP" --vm-name "$VM_NAME" --name "$run_name" --yes >/dev/null 2>&1 || true
@@ -309,7 +362,7 @@ az vm run-command create \
   --location "$AZURE_LOCATION" \
   --run-command-name "$run_name" \
   --script "$script" \
-  --parameters "PRODUCTION_IMAGE=$IMAGE" "PRODUCTION_COMPOSE_B64=$compose_b64" \
+  --parameters "PRODUCTION_IMAGE=$IMAGE" "PRODUCTION_COMPOSE_B64=$compose_b64" "PRODUCTION_RETENTION_B64=$retention_b64" \
   --protected-parameters "PRODUCTION_GHCR_USER=$GHCR_USER" "PRODUCTION_GHCR_TOKEN=$GHCR_TOKEN" \
   --timeout-in-seconds 900 \
   --output none
@@ -319,7 +372,7 @@ result=$(az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" \
 if [[ "$result" != 0 ]]; then
   az vm run-command show -g "$RESOURCE_GROUP" --vm-name "$VM_NAME" \
     --run-command-name "$run_name" --expand instanceView --query instanceView.error -o tsv \
-    | grep -E '^Production phase failed: (preflight|backup|compose|image|privacy|app|config)$' || true
+    | grep -E '^Production phase failed: (preflight|backup|compose|retention|image|privacy|app|config)$|^Image pull failed: (VM disk space is insufficient|GHCR authentication or package access was rejected|the requested image digest or platform was not found|registry or network connection failed|Docker reported an unclassified registry error)\.$|^At least 8 GiB free Docker data space is required\.$' || true
   echo "Production promotion failed with remote exit code ${result:-unknown}." >&2
   exit 1
 fi

@@ -102,11 +102,14 @@ docker compose --env-file /etc/diario-hosted-demo.env \
   -f deploy/hosted-demo-compose.yml ps
 ```
 
-For Qwen, use the reverse SSH tunnel in [the staging guide](azure-staging.md).
-The hosted runtime uses port 11435 for both the case pipeline and technical
-support. Verify the technical question mode and diary retrieval separately.
-The endpoint for technical questions does not accept diary evidence. Test
-that closing the tunnel still leaves cited passages available.
+Run Ollama on a team machine with `ollama pull qwen3:4b-instruct`, then connect
+it to production using the reverse SSH tunnel in [the staging guide](azure-staging.md).
+The machine, Ollama, and the tunnel must be available for the Qwen mode.
+The hosted runtime reaches Ollama at `127.0.0.1:11435` and selects
+`qwen3:4b-instruct` for general technical support. To select a different
+local model, set `PSYCHOLOGY_SUPPORT_MODEL` in the private Compose env file.
+The endpoint for technical questions accepts only the question.
+Verify that cited passages remain available when the tunnel is closed.
 
 Confirm port 3001 and 8001 are not listening on a public interface and that
 unauthenticated requests to the public hostname are denied by Access. Stop

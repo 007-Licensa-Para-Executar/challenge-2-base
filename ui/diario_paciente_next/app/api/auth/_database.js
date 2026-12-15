@@ -91,6 +91,16 @@ export function getAuthDatabase() {
       patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS copilot_answers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner TEXT NOT NULL,
+      patient_id TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      days TEXT NOT NULL,
+      result_json TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS copilot_answers_scope ON copilot_answers(owner, patient_id, mode, id);
     CREATE TABLE IF NOT EXISTS hosted_patients (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,

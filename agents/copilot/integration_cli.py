@@ -487,6 +487,7 @@ def dispatch(command, payload, *, directory=DEMO_DIR):
         return {
             "status": "clarification",
             "answer": TECHNICAL_GUIDANCE,
+            "suggested_mode": "ollama",
             "tools": dispatch("tools", {})["tools"],
         }
     if response := _utility(tool, patient_id, directory):

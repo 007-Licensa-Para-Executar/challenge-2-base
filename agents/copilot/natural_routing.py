@@ -6,8 +6,7 @@ import re
 import unicodedata
 
 TECHNICAL_GUIDANCE = (
-    "Esta pergunta parece ser de apoio técnico geral em psicologia, não uma busca nos diários. "
-    "Selecione o modo Apoio técnico com IA para dúvidas conceituais."
+    "Para responder a esta dúvida geral de psicologia, use Apoio técnico com IA."
 )
 
 _DEMO_PATIENT_NAMES = ("ana", "bruno")
@@ -47,6 +46,10 @@ _DIARY_PATTERNS = (
 
 _SUMMARY_PATTERN = (
     r"(?:quais (?:sao )?(?:as )?principais queixas"
+    r"|quais (?:sao )?(?:as )?(?:queixas|reclamacoes|dificuldades) (?:sao )?mais recorrentes"
+    r"|o que (?:mais )?(?:incomoda|preocupa) (?:o paciente|a pessoa)"
+    r"|quais (?:sao )?(?:os |as )?principais (?:problemas|dificuldades|preocupacoes)"
+    r"|quais (?:sao )?(?:os )?(?:principais )?pontos de dor(?: recentes)?"
     r"|(?:resuma|resumir) (?:os )?(?:diarios|relatos|registros)"
     r"|(?:faca|faz|mostre|gere|de) (?:um )?resumo (?:dos diarios|dos relatos|das queixas|dos registros|do paciente|deste paciente)"
     r"|resumo (?:dos diarios|dos relatos|das queixas|dos registros))"
@@ -56,7 +59,8 @@ _SUMMARY_PATTERN = (
 
 _ROUTE_PATTERNS = {
     "resumo": _SUMMARY_PATTERN,
-    "ajuda": r"ajuda|(?:mostre|liste) (?:os )?comandos|(?:quais|que) comandos (?:posso|consigo) usar",
+    "ajuda": (r"ajuda|(?:mostre|liste) (?:os )?comandos|(?:quais|que) comandos (?:posso|consigo) usar"
+              r"|o que (?:voce )?(?:pode|consigo) fazer|como (?:voce )?pode ajudar"),
     "status": (
         r"(?:status|estado)(?: (?:do|dos|da) (?:ollama|servicos|api))?"
         r"|(?:como esta o status d[oa]|o) (?:ollama|api)(?: esta (?:disponivel|rodando))?"
@@ -77,6 +81,8 @@ _ROUTE_PATTERNS = {
         r"(?: (?:foram )?(?:identificados|registrados)"
         r"| (?:aparecem|existem|ha|estao)(?: nos diarios| nos relatos| nos registros)?)?"
         r"|(?:mostre|de) (?:a )?contagem (?:por tema|dos temas)"
+        r"|quais (?:assuntos|temas) (?:aparecem|se repetem|surgem) (?:com mais frequencia|mais)"
+        r"|o que (?:mais )?se repete (?:nos diarios|nos relatos|nos registros)"
     ),
     "reprocessar": (
         r"(?:reprocesse|reprocessar|analise de novo) (?:o )?diario(?: [a-z0-9_-]+)?"

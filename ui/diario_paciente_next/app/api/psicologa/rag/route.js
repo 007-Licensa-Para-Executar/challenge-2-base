@@ -10,6 +10,7 @@ import { DEMO_PATIENT_ID, getDemoPatientEntries, isDemoPatientId } from "../../.
 import { buildDiaryRagSourceTitle } from "../../../psicologa/copilotContextSeed.js";
 import { normalizeDiaryRagResult } from "../../../psicologa/ragResultNormalize.js";
 import { requirePsicologaAuth } from "../_auth.js";
+import { archiveCopilotAnswer } from "./_history.js";
 
 export const runtime = "nodejs";
 
@@ -82,6 +83,27 @@ function reportTimestamp(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function unindexedReportsMessage(reports, { hasSearchableEntries }) {
+  const names = reports.map((report) =>
+    `“${String(report.fileName || "Relatório").replace(/[\r\n\t]+/g, " ").slice(0, 120)}”`,
+  );
+  const visibleNames = names.slice(0, 3);
+  if (names.length > visibleNames.length) {
+    visibleNames.push(`e mais ${names.length - visibleNames.length}`);
+  }
+  const nameList = visibleNames.join(", ");
+  const skipped = reports.length === 1
+    ? `O anexo ${nameList} está sem texto indexado e foi ignorado na busca.`
+    : `Os anexos sem texto indexado (${nameList}) foram ignorados na busca.`;
+  const searchScope = hasSearchableEntries
+    ? "Os demais registros com texto disponível foram incluídos na busca."
+    : "Nenhum outro registro com texto pesquisável foi encontrado neste período.";
+  const nextStep = reports.length === 1
+    ? "Para incluí-lo, reenvie como PDF com texto selecionável; PDFs digitalizados precisam de OCR."
+    : "Para incluí-los, reenvie como PDFs com texto selecionável; PDFs digitalizados precisam de OCR.";
+  return `${skipped} ${searchScope} ${nextStep}`;
+}
+
 export async function POST(request) {
   const authError = await requirePsicologaAuth(request);
   if (authError) return authError;
@@ -135,6 +157,7 @@ export async function POST(request) {
         { question },
         150000,
       );
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId: "", days: "all", result });
       return Response.json(result, { headers: noStore });
     }
 
@@ -177,6 +200,7 @@ export async function POST(request) {
         },
         generationMode === "ollama" ? 150000 : 45000,
       );
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId, days, result });
       return Response.json(result, { headers: noStore });
     }
 
@@ -191,6 +215,7 @@ export async function POST(request) {
         start_char: body.startChar, end_char: body.endChar,
         confirmed: body.confirmed === true,
       });
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId, days, result });
       return Response.json(result, { headers: NO_STORE_HEADERS });
     }
 
@@ -223,9 +248,9 @@ export async function POST(request) {
     const reportsInPeriod = (report) => cutoff === null || reportTimestamp(report.uploadedAt) >= cutoff;
     const reportTextsInPeriod = reportTexts.filter(reportsInPeriod);
     const indexedReportIds = new Set(reportTextsInPeriod.map((report) => report.id));
-    const unindexedReportCount = reports.filter(
+    const unindexedReports = reports.filter(
       (report) => reportsInPeriod(report) && !indexedReportIds.has(report.id),
-    ).length;
+    );
     const reportEntries = reportTextsInPeriod
       .flatMap((report) =>
         splitReportText(String(report.text || "")).map((text, index) => ({
@@ -253,14 +278,13 @@ export async function POST(request) {
     ];
 
     if (entries.length === 0) {
-      const hasUnindexedReports = reports.some(reportsInPeriod);
       return Response.json(
         {
           status: "insufficient_evidence",
           patient_id: patientId,
           question,
-          answer: hasUnindexedReports
-            ? "Há relatórios anexados neste período, mas nenhum tem texto disponível para busca. Reenvie PDFs com texto selecionável para indexá-los."
+          answer: unindexedReports.length > 0
+            ? unindexedReportsMessage(unindexedReports, { hasSearchableEntries: false })
             : "Não há registros no período selecionado para embasar uma resposta.",
           evidence: [],
           eligible_records: 0,
@@ -283,10 +307,8 @@ export async function POST(request) {
       generationMode === "ollama" ? 150000 : 25000,
     );
 
-    const warnings = unindexedReportCount > 0
-      ? [unindexedReportCount === 1
-        ? "Há 1 relatório anexado sem texto indexado. Reenvie o PDF com texto selecionável para consultar seu conteúdo."
-        : `Há ${unindexedReportCount} relatórios anexados sem texto indexado. Reenvie os PDFs com texto selecionável para consultar seu conteúdo.`]
+    const warnings = unindexedReports.length > 0
+      ? [unindexedReportsMessage(unindexedReports, { hasSearchableEntries: true })]
       : [];
     return Response.json({ ...normalizeDiaryRagResult(result), warnings }, { headers: noStore });
   } catch (error) {

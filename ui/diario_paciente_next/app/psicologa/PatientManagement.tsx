@@ -34,9 +34,10 @@ const sections = [
   { id: "gestao", label: "Gestão de pacientes" },
   { id: "insight", label: "Insight" },
   { id: "timeline", label: "Linha do Tempo & Relatórios" },
+  { id: "rag", label: "Copiloto" },
 ] as const;
-type SectionId = (typeof sections)[number]["id"] | "rag";
-const sectionIds = new Set<string>([...sections.map((section) => section.id), "explorar", "palavras", "rag"]);
+type SectionId = (typeof sections)[number]["id"];
+const sectionIds = new Set<string>([...sections.map((section) => section.id), "explorar", "palavras"]);
 
 function normalizeSection(section?: string): SectionId {
   if (section === "explorar" || section === "palavras") return "insight";
@@ -236,6 +237,9 @@ export default function PatientManagement({
   const [patients, setPatients] = useState<PortalPatient[]>([]);
   const [psychologistProfile, setPsychologistProfile] = useState(defaultPsychologistProfile);
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const router = useRouter();
   const [generationMode, setGenerationMode] = useState("extractive");
@@ -243,6 +247,7 @@ export default function PatientManagement({
   const [analysisRevision, setAnalysisRevision] = useState(0);
   const copilot = useRef<{ showEvidence(occurrence: unknown): void } | null>(null);
   const [chatResults, setChatResults] = useState<HTMLElement | null>(null);
+  const contentScroll = useRef<HTMLDivElement>(null);
   const preferredPatientFromUrl = String(initialPatientId || "").trim();
   const [selectedPatientId, setSelectedPatientId] = useState(preferredPatientFromUrl);
   const [searchTerm, setSearchTerm] = useState("");
@@ -281,6 +286,27 @@ export default function PatientManagement({
   }, [initialPatientId]);
 
   useEffect(() => {
+    if (!isAccountMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountMenuRef.current?.contains(event.target)) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsAccountMenuOpen(false);
+        accountMenuTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isAccountMenuOpen]);
+
+  useEffect(() => {
     setActiveSection(normalizeSection(initialSection));
   }, [initialSection]);
 
@@ -291,6 +317,11 @@ export default function PatientManagement({
       setSelectedPatientId((current) => (current === fromUrl ? current : fromUrl));
     }
   }, [initialPatientId, patients]);
+
+  useEffect(() => {
+    if (contentScroll.current) contentScroll.current.scrollTop = 0;
+  }, [activeSection, selectedPatientId]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -498,20 +529,13 @@ export default function PatientManagement({
     const handleStorage = (event: StorageEvent) => {
       if (event.key === patientUpdateKey) refreshNow();
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") refreshNow();
-    };
 
     void refreshPatients(true);
-    const interval = window.setInterval(refreshNow, 5000);
     window.addEventListener("storage", handleStorage);
-    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       isMounted = false;
-      window.clearInterval(interval);
       window.removeEventListener("storage", handleStorage);
-      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [retryCount]);
 
@@ -772,42 +796,20 @@ export default function PatientManagement({
         <header className={styles.pageHeader}>
           <div className={styles.pageHeaderTop}>
             <div>
-              <p className={styles.eyebrow}>MEU DIÁRIO · PAINEL PROFISSIONAL</p>
+              <p className={styles.eyebrow}>007 | Psicologia </p>
               <h1>Painel profissional</h1>
               <p>Acompanhe pacientes, temas e relatórios em um só lugar.</p>
             </div>
             <div className={styles.pageHeaderActions}>
-              {selectedPatient ? (
-                <ExternalSupervisors
-                  key={selectedPatient.id}
-                  patientId={selectedPatient.id}
-                  patientName={selectedPatient.fullName}
-                />
-              ) : null}
-              <CopilotPrompt
-                key={`copilot:${selectedPatientId}:${days}`}
-                ref={copilot}
-                integrated={integrated}
-                patient={selectedPatient ? { id: selectedPatient.id, name: selectedPatient.fullName } : null}
-                days={days}
-                onDaysChange={setDays}
-                showPeriod={activeSection === "gestao" || activeSection === "rag"}
-                mode={generationMode}
-                onModeChange={setGenerationMode}
-                resultsTarget={activeSection === "rag" ? chatResults : null}
-                promptSeed={chatPromptSeed}
-                onPromptSeedConsumed={clearChatPromptSeed}
-                onOpenHistory={() => navigateSection("timeline")}
-                onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
-              />
-              <div className={`${styles.professionalBadge} ${isProfileEditorOpen ? styles.professionalBadgeActive : ""}`}>
+              <div ref={accountMenuRef} className={`${styles.professionalBadge} ${isAccountMenuOpen ? styles.professionalBadgeActive : ""}`}>
                 <button
+                  ref={accountMenuTriggerRef}
                   className={styles.professionalProfileButton}
                   type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={isProfileEditorOpen}
-                  aria-label={`Editar perfil de ${psychologistProfile.name}`}
-                  onClick={() => setIsProfileEditorOpen(true)}
+                  aria-expanded={isAccountMenuOpen}
+                  aria-controls="professional-account-menu"
+                  aria-label={`Abrir menu de ${psychologistProfile.name}`}
+                  onClick={() => setIsAccountMenuOpen((open) => !open)}
                 >
                   {psychologistProfile.photoUrl ? (
                     <img className={styles.professionalAvatar} src={psychologistProfile.photoUrl} alt="" />
@@ -821,6 +823,16 @@ export default function PatientManagement({
                     <small>{psychologistProfile.profession || "Profissional"}</small>
                   </span>
                 </button>
+                {isAccountMenuOpen && (
+                  <div className={styles.professionalMenu} id="professional-account-menu" aria-label="Menu do perfil profissional">
+                    <button className={styles.professionalMenuItem} type="button" onClick={() => { setIsAccountMenuOpen(false); setIsProfileEditorOpen(true); }}>
+                      Editar perfil
+                    </button>
+                    {selectedPatient ? (
+                      <ExternalSupervisors key={selectedPatient.id} patientId={selectedPatient.id} patientName={selectedPatient.fullName} />
+                    ) : null}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -847,95 +859,114 @@ export default function PatientManagement({
           open={isProfileEditorOpen}
           profile={psychologistProfile}
           onClose={() => setIsProfileEditorOpen(false)}
+          onAfterClose={() => accountMenuTriggerRef.current?.focus()}
           onSave={setPsychologistProfile}
         />
 
-        {hosted && activeSection === "gestao" && (
-          <HostedPatientAccess
-            patient={selectedPatient}
-            onChange={(patientId) => {
-              if (patientId) handlePatientSelect(patientId);
-              setRetryCount((count) => count + 1);
-            }}
-          />
-        )}
+        <div className={styles.contentScroll} ref={contentScroll} role="region" aria-label="Área do painel" tabIndex={0}>
+          {hosted && activeSection === "gestao" && (
+            <HostedPatientAccess
+              patient={selectedPatient}
+              onChange={(patientId) => {
+                if (patientId) handlePatientSelect(patientId);
+                setRetryCount((count) => count + 1);
+              }}
+            />
+          )}
 
-        {activeSection === "gestao" &&
-        selectedPatient?.isDemo &&
-        selectedPatient.id === DEMO_PATIENT_ID ? (
-          <ProtectedAnalysisPanel
-            key={`${selectedPatient.id}-${analysisPeriod}`}
-            patientId={selectedPatient.id}
-            days={analysisPeriod}
-            onDaysChange={handleAnalysisPeriodChange}
-            onAskAboutEvidence={handleAskAboutEvidence}
-          />
-        ) : activeSection === "gestao" && hosted && selectedPatient ? (
-          <section className={`${styles.card} ${styles.noPatient}`}>
-            <h2>Diários de {selectedPatient.fullName}</h2>
-            <p>Veja os diários recebidos e acompanhe o andamento da análise na linha do tempo.</p>
-            <Link href={buildPsicologaHref("timeline", selectedPatientId)}>Abrir linha do tempo</Link>
-          </section>
-        ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
-          <section className={`${styles.card} ${styles.noPatient}`}>
-            <h2>Caso fictício de demonstração</h2>
-            <p>
-              Os diários sintéticos estão disponíveis em Insight e Linha do Tempo &amp; Relatórios.
-              Eles ficam separados do cadastro e dos registros reais do paciente.
-            </p>
-          </section>
-        ) : activeSection === "gestao" && selectedPatient ? (
-          <>
-            <div className={styles.recordsGrid}>
-              <ReportUpload
-                key={selectedPatient.id}
-                reports={selectedPatient.reports}
-                isLoading={detailLoadingPatientId === selectedPatient.id}
-                isUploading={uploadingPatientId === selectedPatient.id}
-                removingReportIds={removingReportIds}
-                serverError={reportError || detailError}
-                onUpload={handleReportUpload}
-                onRemove={handleReportRemove}
-              />
-              <PatientHistory patientId={selectedPatient.id} history={selectedPatient.history} />
-            </div>
-          </>
-        ) : activeSection === "gestao" ? (
-          <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
-            <h2>{isLoading ? "Carregando pacientes" : "Nenhum paciente cadastrado"}</h2>
-            <p>
-              {isLoading
-                ? "Buscando os cadastros criados pelo portal."
-                : hosted ? "Use Novo paciente para criar o primeiro cadastro." : "Quando alguém criar um acesso em /cadastro, o cadastro aparecerá nesta lista."}
-            </p>
-          </section>
-        ) : selectedPatient && activeSection === "rag" ? (
-          <section className={styles.copilotPage} ref={setChatResults} aria-label="Respostas do copiloto" />
-        ) : selectedPatient ? (
-          <PsychologistWorkspace
-            key={`workspace:${selectedPatient.id}:${days}`}
-            activeNav={activeSection === "timeline" ? "timeline" : "insight"}
-            selectedPatientId={selectedPatient.id}
-            days={days}
-            onDaysChange={setDays}
-            analysisRevision={analysisRevision}
-            hosted={hosted}
-            onShowEvidence={(occurrence: unknown) => copilot.current?.showEvidence(occurrence)}
-            onAskCopilot={handleAskCopilotFromInsight}
-            onAskLiteratureAboutTheme={handleAskLiteratureFromMacro}
-            onRequestInsight={() => navigateSection("insight")}
-          />
-        ) : (
-          <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
-            <h2>{isLoading ? "Carregando pacientes" : "Selecione um paciente"}</h2>
-            <p>
-              {isLoading
-                ? "Buscando os cadastros criados pelo portal."
-                : "Cadastre um paciente para explorar o Insight, a linha do tempo e os relatórios."}
-            </p>
-          </section>
-        )}
+          {activeSection === "gestao" &&
+          selectedPatient?.isDemo &&
+          selectedPatient.id === DEMO_PATIENT_ID ? (
+            <ProtectedAnalysisPanel
+              key={`${selectedPatient.id}-${analysisPeriod}`}
+              patientId={selectedPatient.id}
+              days={analysisPeriod}
+              onDaysChange={handleAnalysisPeriodChange}
+              onAskAboutEvidence={handleAskAboutEvidence}
+            />
+          ) : activeSection === "gestao" && hosted && selectedPatient ? (
+            <section className={`${styles.card} ${styles.noPatient}`}>
+              <h2>Diários de {selectedPatient.fullName}</h2>
+              <p>Veja os diários recebidos e acompanhe o andamento da análise na linha do tempo.</p>
+              <Link href={buildPsicologaHref("timeline", selectedPatientId)}>Abrir linha do tempo</Link>
+            </section>
+          ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
+            <section className={`${styles.card} ${styles.noPatient}`}>
+              <h2>Caso fictício de demonstração</h2>
+              <p>
+                Os diários sintéticos estão disponíveis em Insight e Linha do Tempo &amp; Relatórios.
+                Eles ficam separados do cadastro e dos registros reais do paciente.
+              </p>
+            </section>
+          ) : activeSection === "gestao" && selectedPatient ? (
+            <>
+              <div className={styles.recordsGrid}>
+                <ReportUpload
+                  key={selectedPatient.id}
+                  reports={selectedPatient.reports}
+                  isLoading={detailLoadingPatientId === selectedPatient.id}
+                  isUploading={uploadingPatientId === selectedPatient.id}
+                  removingReportIds={removingReportIds}
+                  serverError={reportError || detailError}
+                  onUpload={handleReportUpload}
+                  onRemove={handleReportRemove}
+                />
+                <PatientHistory patientId={selectedPatient.id} history={selectedPatient.history} />
+              </div>
+            </>
+          ) : activeSection === "gestao" ? (
+            <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
+              <h2>{isLoading ? "Carregando pacientes" : "Nenhum paciente cadastrado"}</h2>
+              <p>
+                {isLoading
+                  ? "Buscando os cadastros criados pelo portal."
+                  : hosted ? "Use Novo paciente para criar o primeiro cadastro." : "Quando alguém criar um acesso em /cadastro, o cadastro aparecerá nesta lista."}
+              </p>
+            </section>
+          ) : activeSection === "rag" ? null : selectedPatient ? (
+            <PsychologistWorkspace
+              key={`workspace:${selectedPatient.id}:${days}`}
+              activeNav={activeSection === "timeline" ? "timeline" : "insight"}
+              selectedPatientId={selectedPatient.id}
+              days={days}
+              onDaysChange={setDays}
+              analysisRevision={analysisRevision}
+              hosted={hosted}
+              onShowEvidence={(occurrence: unknown) => copilot.current?.showEvidence(occurrence)}
+              onAskCopilot={handleAskCopilotFromInsight}
+              onAskLiteratureAboutTheme={handleAskLiteratureFromMacro}
+              onRequestInsight={() => navigateSection("insight")}
+            />
+          ) : (
+            <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
+              <h2>{isLoading ? "Carregando pacientes" : "Selecione um paciente"}</h2>
+              <p>
+                {isLoading
+                  ? "Buscando os cadastros criados pelo portal."
+                  : "Cadastre um paciente para explorar o Insight, a linha do tempo e os relatórios."}
+              </p>
+            </section>
+          )}
+          <div ref={setChatResults} />
+        </div>
 
+        <CopilotPrompt
+          key={`copilot:${selectedPatientId}:${days}`}
+          ref={copilot}
+          integrated={integrated}
+          patient={selectedPatient ? { id: selectedPatient.id, name: selectedPatient.fullName } : null}
+          days={days}
+          onDaysChange={setDays}
+          showPeriod={activeSection === "gestao" || activeSection === "rag"}
+          mode={generationMode}
+          onModeChange={setGenerationMode}
+          resultsTarget={chatResults}
+          showShortcuts={activeSection === "rag"}
+          promptSeed={chatPromptSeed}
+          onPromptSeedConsumed={clearChatPromptSeed}
+          onOpenHistory={() => navigateSection("timeline")}
+          onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
+        />
       </main>
     </div>
   );

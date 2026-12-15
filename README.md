@@ -7,6 +7,56 @@ Para demonstrar a API HTTP interna antes da classificação e da consulta, siga 
 veja o [guia de integração](docs/contrato-integracao-agentes.md#demonstração-local) e o
 [roteiro de demonstração](docs/roteiro-teste-copiloto.txt).
 
+## Arquitetura dos agentes e da rede neural
+
+O `AgentOrchestrator` usa um grafo LangGraph para rotear cada operação a um dos
+dois caminhos: processar um diário com o Agente 1 ou responder uma consulta com o
+Agente 2. A classificação temática é feita pela rede SBERT + MLP antes da extração;
+o resultado da classificação e o texto tratado são fornecidos ao caminho do Agente 1.
+
+```mermaid
+flowchart TD
+    P["Paciente / diário"] --> PRIV["API de privacidade<br/>pseudonimiza e produz texto tratado"]
+    PRIV --> INPUT["Representação tratada<br/>+ paciente, data e proveniência"]
+
+    subgraph CLASS["Classificação temática"]
+        INPUT --> EMB["SBERT<br/>embedding semântico de 384 dimensões"]
+        EMB --> MLP["MLP PyTorch<br/>384 → 128 → 64 → 6"]
+        MLP --> DIST["Macrotema, confiança<br/>e distribuição dos temas"]
+    end
+
+    subgraph GRAPH["AgentOrchestrator — grafo LangGraph"]
+        START(["START"]) --> ROUTER{"operation"}
+        ROUTER -->|"process_entry"| A1TOOL["Nó agent1_tool<br/>Agent1Service → Ollama → valida evidências"]
+        ROUTER -->|"answer"| A2TOOL["Nó agent2_tool<br/>CopilotService → recuperação e resposta"]
+    end
+
+    DIST -->|"macrotema + confiança"| A1TOOL
+    INPUT -->|"registro tratado"| A1TOOL
+    A1TOOL --> STORE[("ProtectedDiaryStore<br/>diários e análises vinculados")]
+    STORE --> WHEEL["Roda de Bem-Estar<br/>macrotemas e subtemas"]
+    STORE --> HISTORY["Histórico longitudinal"]
+    WHEEL --> UI["Painel da psicóloga"]
+    HISTORY --> UI
+    STORE -->|"consulta por paciente e período"| A2TOOL
+    QUERY["Pergunta tratada<br/>+ paciente e período"] --> A2TOOL
+    A2TOOL --> MODE{"Modo de resposta"}
+    MODE -->|"extractive"| EXTRACT["Trechos recuperados<br/>com fontes"]
+    MODE -->|"ollama"| LLM2["Geração local<br/>apoiada nas evidências"]
+    LLM2 --> CHECK["Validação de citações<br/>e guardrails"]
+    EXTRACT --> ANSWER["Resposta + referências"]
+    CHECK --> ANSWER
+    ANSWER --> UI
+    ANSWER --> END2(["END"])
+    STORE --> END1(["END"])
+```
+
+O grafo LangGraph roteia para um agente por operação; o Agente 2 não é uma etapa
+automática após o Agente 1. RNN, LSTM e GRU não fazem parte do classificador ativo.
+Consulte o [fluxo da rede neural](docs/neural-network-flow.md), o
+[fluxo do Agente 1](docs/agente-1-flow.md) e o
+[contrato de integração dos agentes](docs/contrato-integracao-agentes.md).
+
 ## Demonstração de pesquisa: rede + RAG no shell
 
 Na pasta do repositório, no macOS/Linux ou no **CMD do Windows**:

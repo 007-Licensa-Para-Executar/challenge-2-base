@@ -67,11 +67,12 @@ test("the technical mode is labeled as general AI support", () => {
 
 test("an explicit record question about the selected patient does not go to the model", () => {
   assert.equal(asksSelectedPatientRecords("quando ana falou sobre trabalho", "Ana de Exemplo"), true);
+  assert.equal(asksSelectedPatientRecords("Quais são os pontos de dor recentes da Ana?", "Ana de Exemplo"), true);
   assert.equal(asksSelectedPatientRecords("/diarios trabalho", "Ana de Exemplo"), true);
   assert.equal(
     asksSelectedPatientRecords("Qual é a diferença entre avaliação psicológica e testagem psicológica?", "Ana de Exemplo"),
     false,
   );
   assert.equal(asksSelectedPatientRecords("O que é transferência no caso de Ana?", "Ana de Exemplo"), false);
-  assert.equal(PATIENT_RECORDS_MESSAGE.includes("Trechos citados"), true);
+  assert.equal(PATIENT_RECORDS_MESSAGE.includes("Diário"), true);
 });

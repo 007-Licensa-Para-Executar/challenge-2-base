@@ -35,11 +35,12 @@ export function asksSelectedPatientRecords(question, patientName) {
 
 export function technicalRequestBody({ prompt, generationMode, patient, days, confirmed, evidence }) {
   if (generationMode === "ollama") return { question: prompt, generationMode };
+  if (generationMode === "literature") return null;
   return {
     patientId: patient.id,
     question: prompt,
     days,
-    generationMode,
+    generationMode: "extractive",
     confirmed,
     ...evidence,
   };
@@ -47,6 +48,14 @@ export function technicalRequestBody({ prompt, generationMode, patient, days, co
 
 export function visibleCopilotAnswer(result) {
   if (!result) return "";
+  if (result.generation_mode === "combined") return result.answer || "";
+  if (result.generation_mode === "literature") {
+    if (result.status === "evidence" && result.sources?.length) {
+      const count = result.sources.length;
+      return `${count} ${count === 1 ? "trecho científico" : "trechos científicos"}.`;
+    }
+    return result.answer_extractive || result.answer || "Não foram encontrados trechos suficientes na literatura.";
+  }
   if (result.generation_mode === "extractive" && result.evidence?.length) {
     const count = result.evidence.length;
     return `${count} ${count === 1 ? "trecho encontrado" : "trechos encontrados"}.`;
@@ -55,9 +64,10 @@ export function visibleCopilotAnswer(result) {
 }
 
 export function responseStatusLabel(status) {
-  if (status === "ok") return "Concluído";
+  if (status === "ok" || status === "evidence") return "Concluído";
   if (status === "insufficient_evidence") return "Evidência insuficiente";
   if (status === "invalid_response") return "Resposta indisponível";
   if (status === "records_not_consulted") return "Sem consulta de relatos";
+  if (status === "configuration_error") return "Literatura não configurada";
   return status || "";
 }

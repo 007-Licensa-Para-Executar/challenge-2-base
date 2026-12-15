@@ -1,6 +1,10 @@
 // Paciente sintético de demonstração para explorar a Roda ImpactBench completa (24 subtemas max).
 // Nunca é misturado aos cadastros reais do banco SQLite.
 
+import {
+  countPatientCareIndicators,
+  entryFromDiaryRow,
+} from "./domain/clinicalIndicators.js";
 import { DEMO_PATIENT_ID } from "./demoPatientConstants.js";
 
 export { DEMO_PATIENT_ID };
@@ -372,6 +376,9 @@ export function getDemoPatientSummary(patientId = DEMO_PATIENT_ID) {
     else if (item.polarity <= -0.15) negative += 1;
     else neutral += 1;
   }
+  const care = countPatientCareIndicators(
+    getDemoPatientEntries(patientId).map((row) => entryFromDiaryRow(row)),
+  );
   const latestDaysAgo = Math.min(...specs.map((item) => item.daysAgo));
   const oldestDaysAgo = Math.max(...specs.map((item) => item.daysAgo));
   const isBrunoDemo = patientId === DEMO_BRUNO_PATIENT_ID;
@@ -383,7 +390,11 @@ export function getDemoPatientSummary(patientId = DEMO_PATIENT_ID) {
     email: isBrunoDemo ? "bruno.demo@sintetico.local" : "clara.demo@sintetico.local",
     createdAt: new Date(daysAgoMs(isBrunoDemo ? oldestDaysAgo + 1 : 21)).toISOString(),
     entryCount: specs.length,
+    // LEGADO (demo lista): contagem de specs.risk; manter valor histórico.
     riskCount,
+    emotionCareCount: care.emotionCareCount,
+    textualRiskCount: care.textualRiskCount,
+    negativePolarityCount: care.negativePolarityCount,
     valenceBreakdown: { positive, neutral, negative },
     lastEntryAt: new Date(daysAgoMs(latestDaysAgo)).toISOString(),
     isDemo: true,

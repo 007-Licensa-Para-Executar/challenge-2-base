@@ -282,11 +282,16 @@ def train_theme_classifier(
     hidden_dim2: int = 64,
     lr_scheduler: Literal["none", "cosine", "plateau"] = "cosine",
     early_stopping_patience: int = 15,
+    pre_splits: tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]
+    | None = None,
 ) -> dict[str, Any]:
     """Select both neural checkpoints on validation; inspect test only afterwards.
 
     Legacy calls infer known template families and exact duplicates. External
     paraphrases require explicit source-family groups from the caller.
+
+    If ``pre_splits`` is provided (train, validation, test rows with ``id``),
+    the internal stratified split is skipped and those partitions are used.
     """
     n = len(texts)
     if n != len(labels) or not n or epochs < 1 or batch_size < 1:
@@ -321,7 +326,31 @@ def train_theme_classifier(
     ]
     if len({row["id"] for row in rows}) != n:
         raise ValueError("Record IDs must be unique")
-    splits = stratified_split_dataset(rows, random_state=random_state)
+    if pre_splits is not None:
+        id_to_index = {row["id"]: row["row_index"] for row in rows}
+        mapped_splits: list[list[dict[str, Any]]] = []
+        seen: set[str] = set()
+        for part_name, part in zip(("train", "validation", "test"), pre_splits, strict=True):
+            if not part:
+                raise ValueError(f"Pre-split {part_name} is empty")
+            mapped: list[dict[str, Any]] = []
+            for item in part:
+                record_id = str(item["id"])
+                if record_id not in id_to_index:
+                    raise ValueError(f"Pre-split id not in corpus: {record_id}")
+                if record_id in seen:
+                    raise ValueError(f"Pre-split id repeated across splits: {record_id}")
+                seen.add(record_id)
+                mapped.append(rows[id_to_index[record_id]])
+            mapped_splits.append(mapped)
+        if len(seen) != n:
+            raise ValueError("Pre-splits must cover each corpus id exactly once")
+        train_rows, val_rows, test_rows = mapped_splits
+    else:
+        train_rows, val_rows, test_rows = stratified_split_dataset(
+            rows, random_state=random_state
+        )
+    splits = (train_rows, val_rows, test_rows)
     indexes = [[row["row_index"] for row in split] for split in splits]
     y_train, y_val, y_test = [np.asarray(labels)[idx] for idx in indexes]
 
@@ -760,12 +789,32 @@ def main() -> None:
     parser.add_argument("--patience", type=int, default=15)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dist-dir", default="dist")
+    parser.add_argument(
+        "--pre-split-dir",
+        default=None,
+        help="Directory with train.json/validation.json/test.json (skips internal split)",
+    )
     parser.add_argument("--experiment-name", default="Theme_MLP_Preliminary")
     args = parser.parse_args()
+    dist_path = Path(args.dist_dir).resolve()
+    root_dist = Path(__file__).resolve().parent.parent / "dist"
+    if args.pre_split_dir and dist_path == root_dist.resolve():
+        raise SystemExit(
+            "Recusado: treino com --pre-split-dir não pode sobrescrever dist/ da v1. "
+            "Use --dist-dir dist/theme-v2/none ou dist/theme-v2/balanced."
+        )
     rows = load_dataset_rows(args.data_path)
     if not args.no_boundary:
         seen_ids = {r["id"] for r in rows}
         rows.extend(r for r in get_boundary_rows() if r["id"] not in seen_ids)
+    pre_splits = None
+    if args.pre_split_dir:
+        split_dir = Path(args.pre_split_dir)
+        pre_splits = (
+            json.loads((split_dir / "train.json").read_text(encoding="utf-8")),
+            json.loads((split_dir / "validation.json").read_text(encoding="utf-8")),
+            json.loads((split_dir / "test.json").read_text(encoding="utf-8")),
+        )
     result = train_theme_classifier(
         [r["texto"] for r in rows],
         [THEME_TO_IDX[r["macro_tema"]] for r in rows],
@@ -795,6 +844,7 @@ def main() -> None:
         dist_dir=args.dist_dir,
         groups=[r.get("group_id") or infer_template_group(r["texto"]) for r in rows],
         record_ids=[r.get("id", f"row_{i}") for i, r in enumerate(rows)],
+        pre_splits=pre_splits,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

@@ -11,6 +11,15 @@ import {
   technicalRequestBody,
   visibleCopilotAnswer,
 } from "./technicalSupport.js";
+import {
+  PORTAL_EXTRACTIVE_SHORTCUTS,
+  classifyDiaryEvidenceKind,
+  evidenceKindLabel,
+} from "./copilotContextSeed.js";
+import {
+  literatureRequestBody,
+  mergeCombinedCopilotResult,
+} from "./copilotCombinedEvidence.js";
 
 function formatDate(value) {
   const date = new Date(Number(value) || value);
@@ -18,9 +27,27 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(date);
 }
 
+function literatureHref(source) {
+  if (source?.doi) return `https://doi.org/${source.doi}`;
+  if (!source?.source_url) return null;
+  try {
+    const { protocol } = new URL(source.source_url);
+    return protocol === "https:" || protocol === "http:" ? source.source_url : null;
+  } catch {
+    return null;
+  }
+}
+
 const RESPONSE_MODES = [
-  { id: "extractive", label: "Trechos citados", description: "Exibe trechos dos diários e relatórios." },
+  { id: "extractive", label: "Diário", description: "Trechos citados dos diários e relatórios do paciente." },
+  { id: "literature", label: "Literatura", description: "Trechos de documentos científicos autorizados (sem dados do paciente)." },
+  { id: "combined", label: "Diário + Literatura", description: "Consulta ambos e mantém as fontes separadas." },
   { id: "ollama", label: TECHNICAL_MODE_LABEL, description: "Responde dúvidas gerais de psicologia sem consultar dados do paciente." },
+];
+
+const LITERATURE_SHORTCUTS = [
+  { label: "Agentes conversacionais", prompt: "O que o texto diz sobre agentes conversacionais e bem-estar?" },
+  { label: "Privacidade e saúde mental", prompt: "O que a demonstração registra sobre privacidade e saúde mental?" },
 ];
 
 const TECHNICAL_SHORTCUTS = [
@@ -71,10 +98,36 @@ export default function CopilotPrompt({
 
   useEffect(() => {
     if (!promptSeed) return;
-    setQuestion(promptSeed.question);
-    setSelectedEvidence(promptSeed.evidence);
+    const questionText = String(promptSeed.question || "").trim();
+    const seededEvidence = promptSeed.evidence || null;
+    const shouldAutoSubmit = promptSeed.autoSubmit !== false;
+    const seedId = promptSeed.id;
+    setQuestion(questionText);
+    setSelectedEvidence(seededEvidence);
     setPanelExpanded(true);
-    onPromptSeedConsumed?.(promptSeed.id);
+    setError("");
+    setResult(null);
+    setProposal(null);
+    const seedMode = ["extractive", "literature", "combined", "ollama"].includes(promptSeed.mode)
+      ? promptSeed.mode
+      : "extractive";
+    if (!questionText || !shouldAutoSubmit) {
+      onPromptSeedConsumed?.(seedId);
+      return undefined;
+    }
+    // Consume only when the one-shot fires. Clearing the seed inside this effect
+    // used to cancel the timer via cleanup (deps change) and leave only the draft.
+    // Keeping the seed until fire also survives remount when activeSection → rag.
+    const timer = setTimeout(() => {
+      onPromptSeedConsumed?.(seedId);
+      void submit(questionText, {
+        generationMode: seedMode,
+        evidence: seededEvidence ? { selectedEvidence: seededEvidence } : {},
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+    // submit is stable enough for seed-driven one-shot; intentional deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptSeed, onPromptSeedConsumed]);
 
   useEffect(() => {
@@ -103,8 +156,12 @@ export default function CopilotPrompt({
 
   async function submit(text, { confirmed = false, evidence, generationMode = mode } = {}) {
     const prompt = text.trim();
-    if (!prompt || (generationMode !== "ollama" && !patient?.id)) return;
-    if (generationMode === "ollama" && asksSelectedPatientRecords(prompt, patient?.name)) {
+    const needsPatient = generationMode === "extractive" || generationMode === "combined";
+    if (!prompt || (needsPatient && !patient?.id)) return;
+    if (
+      (generationMode === "ollama" || generationMode === "literature") &&
+      asksSelectedPatientRecords(prompt, patient?.name)
+    ) {
       requestRef.current?.abort();
       requestRef.current = null;
       setQuestion("");
@@ -114,13 +171,14 @@ export default function CopilotPrompt({
       setResult({
         status: "records_not_consulted",
         answer: PATIENT_RECORDS_MESSAGE,
-        generation_mode: "ollama",
-        support_type: "technical_psychology",
+        generation_mode: generationMode,
+        support_type: generationMode === "literature" ? "literature_rag" : "technical_psychology",
         evidence: [],
+        sources: [],
       });
       return;
     }
-    const requestEvidence = generationMode === "ollama"
+    const requestEvidence = generationMode === "ollama" || generationMode === "literature"
       ? {}
       : evidence ?? (selectedEvidence ? { selectedEvidence } : {});
     setSelectedEvidence(null);
@@ -135,6 +193,54 @@ export default function CopilotPrompt({
     setError("");
     setLoading(true);
     try {
+      if (generationMode === "literature" || generationMode === "combined") {
+        const litPromise = fetch("/api/psicologa/literatura", {
+          method: "POST",
+          signal: request.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(literatureRequestBody(prompt)),
+        }).then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || "Falha ao consultar a literatura.");
+          return data;
+        });
+
+        if (generationMode === "literature") {
+          const lit = await litPromise;
+          if (request.signal.aborted) return;
+          setResponseExpanded(true);
+          setResult({ ...lit, generation_mode: "literature", support_type: "literature_rag" });
+          return;
+        }
+
+        const diaryBody = technicalRequestBody({
+          prompt, generationMode: "extractive", patient, days, confirmed, evidence: requestEvidence,
+        });
+        const [diaryResponse, lit] = await Promise.all([
+          fetch("/api/psicologa/rag", {
+            method: "POST",
+            signal: request.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(diaryBody),
+          }).then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Falha ao consultar o copiloto.");
+            return data;
+          }),
+          litPromise.catch((err) => ({
+            status: "error",
+            evidence_sufficient: false,
+            sources: [],
+            answer_extractive: err.message,
+            error_code: "literature_request_failed",
+          })),
+        ]);
+        if (request.signal.aborted) return;
+        setResponseExpanded(true);
+        setResult(mergeCombinedCopilotResult(diaryResponse, lit));
+        return;
+      }
+
       const requestBody = technicalRequestBody({
         prompt, generationMode, patient, days, confirmed, evidence: requestEvidence,
       });
@@ -213,8 +319,8 @@ export default function CopilotPrompt({
     onModeChange(nextMode);
   }
 
-  const canSubmit = mode === "ollama" || Boolean(patient);
-  const commandPrefix = mode !== "ollama" && question.startsWith("/") && !/\s/.test(question);
+  const canSubmit = mode === "ollama" || mode === "literature" || Boolean(patient);
+  const commandPrefix = mode === "extractive" && question.startsWith("/") && !/\s/.test(question);
   const suggestions = commandPrefix
     ? tools.filter(({ command }) => command.startsWith(question.toLowerCase()))
     : [];
@@ -290,7 +396,11 @@ export default function CopilotPrompt({
                   {result.generation_mode && <span>
                     {result.support_type === "technical_psychology" || result.generation_mode === "ollama"
                       ? TECHNICAL_MODE_LABEL
-                      : "Trechos citados"}
+                      : result.generation_mode === "literature"
+                        ? "Literatura"
+                        : result.generation_mode === "combined"
+                          ? "Diário + Literatura"
+                          : "Diário"}
                   </span>}
                 </div>
                 {result.warnings?.map((warning) => (
@@ -307,26 +417,128 @@ export default function CopilotPrompt({
                     <li key={command}><code>{command}</code> · {description}</li>
                   ))}</ul>
                 )}
-                {result.sources?.map((source) => (
-                  <article key={source.chunk_id} className={styles.ragEvCard}>
-                    <blockquote>{source.quote_text}</blockquote>
-                    <a href={source.source_url} target="_blank" rel="noreferrer">{source.title}</a>
-                  </article>
-                ))}
-                {mode !== "ollama" && result.evidence?.length > 0 && (
-                  <div className={styles.ragEvidenceCards}>
-                    {result.evidence.map((ev) => (
-                      <article key={ev.chunk_id} className={styles.ragEvCard}>
-                        <blockquote>“{ev.quote}”</blockquote>
-                        <footer>
-                          <span>{ev.source_title}</span>
-                          <time>{formatDate(ev.recorded_at)}</time>
-                          {ev.representation_id && <span>Diário {ev.record_id} · trecho {ev.start_char}–{ev.end_char}</span>}
-                          {!ev.entry_id && <span>Relevância {Number(ev.score).toFixed(2)}</span>}
-                        </footer>
-                      </article>
-                    ))}
-                  </div>
+                {result.generation_mode === "combined" ? (
+                  <>
+                    <h3 className={styles.ragEvidenceHeading}>Evidências dos relatos</h3>
+                    {result.diary?.sufficient ? (
+                      <div className={styles.ragEvidenceCards}>
+                        {result.diary.evidence.map((ev) => (
+                          <article key={ev.source_id} className={styles.ragEvCard}>
+                            <span className={styles.provenanceTag}>
+                              {evidenceKindLabel(ev.evidence_kind)}
+                            </span>
+                            <blockquote>“{ev.quote}”</blockquote>
+                            <footer>
+                              <span>{ev.source_title}</span>
+                              {ev.recorded_at != null && <time>{formatDate(ev.recorded_at)}</time>}
+                              {ev.location && <span>{ev.location}</span>}
+                            </footer>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={styles.ragWarning} role="status">
+                        {evidenceKindLabel("insufficient_evidence")} nos relatos.
+                      </p>
+                    )}
+                    <h3 className={styles.ragEvidenceHeading}>Evidências científicas</h3>
+                    {result.literature?.sufficient ? (
+                      <div className={styles.ragEvidenceCards}>
+                        {result.literature.evidence.map((source) => {
+                          const href = literatureHref(source);
+                          return (
+                            <article key={source.source_id} className={styles.ragEvCard}>
+                              <span className={styles.provenanceTag}>
+                                {evidenceKindLabel("literature")}
+                              </span>
+                              <blockquote>“{source.quote}”</blockquote>
+                              <footer>
+                                {href
+                                  ? <a href={href} target="_blank" rel="noreferrer">{source.source_title}</a>
+                                  : <span>{source.source_title}</span>}
+                                {source.bibliographic && <span>{source.bibliographic}</span>}
+                                {source.location && <span>{source.location}</span>}
+                              </footer>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className={styles.ragWarning} role="status">
+                        {evidenceKindLabel("insufficient_evidence")} na literatura.
+                      </p>
+                    )}
+                    {result.literature?.limitations?.length > 0 && (
+                      <ul className={styles.ragEvidenceList}>
+                        {result.literature.limitations.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {result.generation_mode === "literature" && result.sources?.length > 0 && (
+                      <div className={styles.ragEvidenceCards}>
+                        {result.sources.map((source) => {
+                          const href = literatureHref(source);
+                          return (
+                            <article key={source.chunk_id} className={styles.ragEvCard}>
+                              <span className={styles.provenanceTag}>
+                                {evidenceKindLabel("literature")}
+                              </span>
+                              <blockquote>“{source.quote_text}”</blockquote>
+                              <footer>
+                                {href
+                                  ? <a href={href} target="_blank" rel="noreferrer">{source.title}</a>
+                                  : <span>{source.title}</span>}
+                                {Array.isArray(source.authors) && source.authors.length > 0 && (
+                                  <span>{source.authors.join(", ")}</span>
+                                )}
+                                {source.year != null && <span>{source.year}</span>}
+                                {Number.isInteger(source.start_char) && (
+                                  <span>caracteres {source.start_char}–{source.end_char}</span>
+                                )}
+                              </footer>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {mode !== "ollama" && mode !== "literature" && result.status === "insufficient_evidence" && (
+                      <p className={styles.ragWarning} role="status">
+                        {evidenceKindLabel("insufficient_evidence")}: não há trechos recuperados suficientes
+                        para fundamentar uma resposta factual.
+                      </p>
+                    )}
+                    {mode === "literature" && result.status === "insufficient_evidence" && (
+                      <p className={styles.ragWarning} role="status">
+                        {evidenceKindLabel("insufficient_evidence")} na literatura autorizada.
+                      </p>
+                    )}
+                    {mode !== "ollama" && mode !== "literature" && result.status === "ok" && !(result.evidence?.length > 0) && (
+                      <p className={styles.ragWarning} role="status">
+                        Resposta sem fontes verificáveis anexadas. O texto acima não deve ser tratado como citação
+                        de um relato específico.
+                      </p>
+                    )}
+                    {mode !== "ollama" && mode !== "literature" && result.evidence?.length > 0 && (
+                      <div className={styles.ragEvidenceCards}>
+                        {result.evidence.map((ev) => (
+                          <article key={ev.chunk_id} className={styles.ragEvCard}>
+                            <span className={styles.provenanceTag}>
+                              {evidenceKindLabel(classifyDiaryEvidenceKind(ev))}
+                            </span>
+                            <blockquote>“{ev.quote}”</blockquote>
+                            <footer>
+                              <span>{ev.source_title}</span>
+                              <time>{formatDate(ev.recorded_at)}</time>
+                              {ev.representation_id && <span>Diário {ev.record_id} · trecho {ev.start_char}–{ev.end_char}</span>}
+                              {!ev.entry_id && <span>Relevância {Number(ev.score).toFixed(2)}</span>}
+                            </footer>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -339,9 +551,16 @@ export default function CopilotPrompt({
       ? DEMO_SHORTCUTS[patient.id] : []),
     { label: "Quais são os assuntos principais?", prompt: "/resumo" },
     { label: "Ver contagem por tema", prompt: "/temas" },
-  ] : (days === "all" ? (LEGACY_SHORTCUTS[patient?.id] ?? [])
-    .map((label) => ({ label, prompt: label })) : []);
-  const visibleShortcuts = mode === "ollama" ? TECHNICAL_SHORTCUTS : shortcuts;
+  ] : [
+    ...PORTAL_EXTRACTIVE_SHORTCUTS,
+    ...((days === "all" ? (LEGACY_SHORTCUTS[patient?.id] ?? []) : [])
+      .map((label) => ({ label, prompt: label }))),
+  ];
+  const visibleShortcuts = mode === "ollama"
+    ? TECHNICAL_SHORTCUTS
+    : mode === "literature"
+      ? LITERATURE_SHORTCUTS
+      : shortcuts;
 
   return (
     <section className={`${styles.secCard} ${styles.copilotDock}`} aria-label="Copiloto">
@@ -374,8 +593,17 @@ export default function CopilotPrompt({
                 </span>
                 <h2>{mode === "ollama"
                   ? "Apoio técnico em psicologia"
-                  : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
-                {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
+                  : mode === "literature"
+                    ? "Consulta à literatura científica"
+                    : mode === "combined"
+                      ? `Diário + literatura · ${patient?.name || "paciente"}`
+                      : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
+                {(mode === "ollama" || mode === "literature") && (
+                  <p>Perguntas temáticas; não inclua informações identificáveis de pacientes.</p>
+                )}
+                {mode === "combined" && (
+                  <p>Relatos e literatura ficam em grupos separados; sem síntese clínica automática.</p>
+                )}
               </div>
             </div>
             <div className={styles.ragQuickChips}>
@@ -402,7 +630,7 @@ export default function CopilotPrompt({
           </>
         )}
         <div className={styles.copilotControls}>
-          {showPeriod && mode !== "ollama" && <label>
+          {showPeriod && mode !== "ollama" && mode !== "literature" && <label>
             Período{" "}
             <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
               <option value="all">Todo o histórico</option>
@@ -444,7 +672,11 @@ export default function CopilotPrompt({
           <input
             ref={inputRef}
             role="combobox"
-            aria-label={mode === "ollama" ? "Dúvida técnica sobre psicologia" : "Mensagem ao copiloto"}
+            aria-label={mode === "ollama"
+              ? "Dúvida técnica sobre psicologia"
+              : mode === "literature"
+                ? "Pergunta sobre literatura científica"
+                : "Mensagem ao copiloto"}
             aria-autocomplete="list"
             aria-expanded={slashMenu}
             aria-controls={slashMenu ? suggestionsId : undefined}
@@ -459,9 +691,13 @@ export default function CopilotPrompt({
             }}
             placeholder={mode === "ollama"
               ? "Faça uma pergunta técnica geral sobre psicologia…"
-              : integrated
-                ? "Escreva uma pergunta ou digite / para ver as ferramentas"
-                : "Pergunte sobre diários e relatórios pós-consulta…"}
+              : mode === "literature"
+                ? "Pergunte sobre a literatura científica autorizada…"
+                : mode === "combined"
+                  ? "Pergunte sobre relatos e literatura (fontes separadas)…"
+                  : integrated
+                    ? "Escreva uma pergunta ou digite / para ver as ferramentas"
+                    : "Pergunte sobre diários e relatórios pós-consulta…"}
             disabled={!canSubmit}
           />
           <button type="submit"

@@ -1,0 +1,54 @@
+{
+  "port": 3011,
+  "dist": ".next-emotion-v2-trial",
+  "db": "data/auth-emotion-v2-trial.sqlite",
+  "node": "22.24.0",
+  "health": {
+    "theme": "theme-v2-balanced",
+    "emotion": "baseline-tfidf",
+    "heuristicProfile": "revised_r134",
+    "r5": "original"
+  },
+  "patients": {
+    "A": "e493195c-432c-4758-a4a3-03b54ab4d594",
+    "B": "ac43ee76-0d1a-4bcb-913b-6062e9bb5abd"
+  },
+  "cases": {
+    "A_occurrence_insight_to_copilot": {
+      "status": "ok",
+      "n_evidence": 1,
+      "browser_autoSubmit": true,
+      "sample_title": "Diário do paciente · tema estimado: desempenho · emoção estimada: neutro · polaridade estimada: 0.00",
+      "sample_quote": "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reunião de resultados.",
+      "entry_id": "4af3737f-9e24-4284-a51f-59e805a34403"
+    },
+    "B_work_theme": {
+      "status": "ok",
+      "n_evidence": 1,
+      "note": "Shortcut Dificuldades no trabalho on patient A recovers the work diary; on B returns insufficient (see D).",
+      "sample_quote": "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reunião de resultados."
+    },
+    "C_insufficient_antarctica": {
+      "status": "insufficient_evidence",
+      "n_evidence": 0,
+      "answer_head": "Não foram encontrados trechos suficientes para responder.",
+      "browser": true
+    },
+    "D_isolation": {
+      "work_on_A": { "status": "ok", "n": 1 },
+      "work_on_B": { "status": "insufficient_evidence", "n": 0 },
+      "family_on_B": { "status": "ok", "n": 1, "has_family": true },
+      "family_on_A": { "status": "insufficient_evidence", "n": 0 }
+    }
+  },
+  "minimal_fix": {
+    "file": "ui/diario_paciente_next/app/psicologa/CopilotPrompt.jsx",
+    "issue": "onPromptSeedConsumed inside useEffect cancelled the autoSubmit timer via cleanup",
+    "fix": "consume seed only when the one-shot timer fires (survives remount / seed-null race)"
+  },
+  "tests": {
+    "copilot-context-seed": "5/5 pass",
+    "sqlite-api-contracts-and-domain-batch": "31/31 pass"
+  },
+  "verdict": "PASS"
+}

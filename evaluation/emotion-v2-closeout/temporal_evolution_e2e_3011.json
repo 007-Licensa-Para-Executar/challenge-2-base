@@ -1,0 +1,39 @@
+{
+  "port": 3011,
+  "flow": "temporal_evolution_themes_emotions",
+  "patient": "Piloto R134 Ficticio",
+  "patient_id": "daec20cf-a510-4d4f-8836-7d74715f9194",
+  "entries": 40,
+  "calendar_days_in_trial_data": 1,
+  "note": "Pilot fictional diaries share one created_at day; multi-date/empty-bucket covered by unit tests.",
+  "ui": {
+    "section": "Linha do Tempo & Relatórios",
+    "panel": "Temas e emoções estimadas no tempo",
+    "grain_week_month": true,
+    "period_select": "sem 14/12/2026 (40)",
+    "emotions_legend": ["neutro 10", "medo 8", "tristeza 8", "raiva 5", "alegria 4", "nojinho 4"],
+    "macros_legend": ["fisico 11", "outros 11", "vinculos 7", "desempenho 5", "rupturas 4", "autopercepcao 2"],
+    "disclaimer_computational": true,
+    "drilldown": {
+      "opened": true,
+      "theme": "Saúde, Sono e Rotina",
+      "subtopic": "Saúde, corpo e sono",
+      "quote_prefix": "Às vezes penso que não aguento mais"
+    }
+  },
+  "tests": {
+    "temporal-aggregation": "7/7"
+  },
+  "files": [
+    "ui/diario_paciente_next/app/psicologa/temporalAggregation.js",
+    "ui/diario_paciente_next/app/psicologa/temporalEntryFocus.js",
+    "ui/diario_paciente_next/app/psicologa/TemporalEvolutionPanel.jsx",
+    "ui/diario_paciente_next/app/psicologa/SecondaryViews.jsx",
+    "ui/diario_paciente_next/app/psicologa/PsychologistWorkspace.jsx",
+    "ui/diario_paciente_next/app/psicologa/PatientManagement.tsx",
+    "ui/diario_paciente_next/app/psicologa/impactbench.module.css",
+    "ui/diario_paciente_next/tests/temporal-aggregation.test.mjs",
+    "evaluation/emotion-v2-closeout/TEMPORAL_EVOLUTION.md"
+  ],
+  "verdict": "PASS"
+}

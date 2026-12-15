@@ -12,7 +12,7 @@ import {
 } from "../../../auth/_backend.js";
 import { runDashboardCli, runIntegration } from "../../../../lib/dashboardBridge.js";
 import {
-  entryHasTextualRisk,
+  countPatientCareIndicators,
   isNegativePolarity,
   isPositivePolarity,
 } from "../../../../lib/domain/clinicalIndicators.js";
@@ -24,7 +24,11 @@ import {
 import { requirePsicologaAuth } from "../../_auth.js";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
-const CURRENT_THEME_ANALYSIS = "theme_mlp_primary_v1";
+/** Aceita prefixo atual (`theme_mlp:…`) e legado (`theme_mlp_primary_v1…`). */
+function hasCurrentThemeAnalysis(source) {
+  const value = String(source || "");
+  return value.startsWith("theme_mlp:") || value.startsWith("theme_mlp_primary_v1");
+}
 const MAX_REPORT_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export const runtime = "nodejs";
@@ -58,6 +62,10 @@ function filterByValence(entries, valence) {
 function enrichEntry(row) {
   const agent1 = parseJsonSafe(row.agent1_json, null);
   const themeScores = parseJsonSafe(row.theme_scores_json, null);
+  const emotionProvenance =
+    row.emotion_provenance && typeof row.emotion_provenance === "object"
+      ? row.emotion_provenance
+      : parseJsonSafe(row.emotion_provenance_json, null);
   return {
     id: String(row.id),
     patient_id: String(row.patient_id),
@@ -80,6 +88,7 @@ function enrichEntry(row) {
     theme_scores: themeScores,
     polarity_score: row.polarity_score ?? agent1?.score_polaridade ?? 0,
     analysis_source: row.analysis_source || null,
+    emotion_provenance: emotionProvenance,
     agent1,
   };
 }
@@ -126,7 +135,7 @@ async function buildPatientDashboardPayload(
       : rawEntries.filter((row) =>
           !row.agent1_json ||
           !row.theme_macro ||
-          !String(row.analysis_source || "").startsWith(CURRENT_THEME_ANALYSIS),
+          !hasCurrentThemeAnalysis(row.analysis_source),
         );
 
     if (needsAnalysis.length > 0) {
@@ -215,7 +224,9 @@ async function buildPatientDashboardPayload(
   const positive = filteredCurrent.filter((e) => isPositivePolarity(e.polarity_score)).length;
   const negative = filteredCurrent.filter((e) => isNegativePolarity(e.polarity_score)).length;
   const neutral = Math.max(0, filteredCurrent.length - positive - negative);
-  const riskCount = filteredCurrent.filter(entryHasTextualRisk).length;
+  const care = countPatientCareIndicators(filteredCurrent);
+  // LEGADO (detalhe): confirmação textual via entryHasTextualRisk. Semântica ≠ lista riskCount.
+  const riskCount = care.textualRiskCount;
   const avgPolarity = filteredCurrent.length > 0
     ? Number(
         (
@@ -240,6 +251,9 @@ async function buildPatientDashboardPayload(
       neutral,
       negative,
       riskCount,
+      emotionCareCount: care.emotionCareCount,
+      textualRiskCount: care.textualRiskCount,
+      negativePolarityCount: care.negativePolarityCount,
       avgPolarity,
     },
   };

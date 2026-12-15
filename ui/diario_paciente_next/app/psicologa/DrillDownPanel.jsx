@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  entryHasRiskUncertainty,
   entryHasTextualRisk,
   getValenceStatus,
   lexicalDivergenceNote,
@@ -33,6 +34,141 @@ function formatSentiment(value) {
     nao_identificado: "Não identificado",
   };
   return labels[value] || "Não identificado";
+}
+
+const EMOTION_LABELS_PT = {
+  alegria: "Alegria",
+  tristeza: "Tristeza",
+  raiva: "Raiva",
+  medo: "Medo",
+  nojo: "Nojo",
+  nojinho: "Nojinho",
+  surpresa: "Surpresa",
+  neutro: "Neutro",
+};
+
+const MODEL_SOURCE_LABELS = {
+  baseline_tfidf: "TF-IDF treinado",
+  contingency: "Contingência (14 frases)",
+  legacy_dist: "Modelo legado",
+  injected: "Pipeline injetado",
+  heuristic_fallback: "Fallback local",
+  unknown: "Origem desconhecida",
+};
+
+const RULE_LABELS = {
+  R1_hostility: "R1 — hostilidade",
+  R2_positive_polarity_veto: "R2 — veto de polaridade positiva",
+  R3_grief: "R3 — luto/perda",
+  R4_disgust: "R4 — aversão/nojo",
+  R5_assessment_anxiety: "R5 — ansiedade avaliativa",
+  R6_dejection: "R6 — desânimo",
+  R7_negative_polarity_veto: "R7 — veto de polaridade negativa",
+};
+
+function formatEmotionLabel(value) {
+  const key = String(value || "").toLowerCase();
+  return EMOTION_LABELS_PT[key] || (key ? key : "—");
+}
+
+function formatConfidencePct(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return `${Math.round(Math.max(0, Math.min(1, n)) * 100)}%`;
+}
+
+function EmotionProvenanceBlock({ provenance }) {
+  if (!provenance || Number(provenance.schema_version) !== 1) {
+    return (
+      <div className={styles.emotionProvenanceBox}>
+        <span className={styles.provenanceTag}>CLASSIFICAÇÃO EMOCIONAL</span>
+        <p className={styles.emotionProvenanceLegacy}>
+          Origem detalhada da classificação não registrada.
+        </p>
+      </div>
+    );
+  }
+
+  const modelLabel =
+    MODEL_SOURCE_LABELS[provenance.model_source] ||
+    provenance.model_source ||
+    "Origem desconhecida";
+  const heuristics = provenance.heuristics || {};
+  const applied = Boolean(heuristics.applied);
+  const confChanged = Boolean(heuristics.confidence_changed);
+  const finalNote = confChanged
+    ? "confiança ajustada pela regra (não é certeza estatística da rede)"
+    : "confiança da rede";
+
+  return (
+    <div className={styles.emotionProvenanceBox}>
+      <span className={styles.provenanceTag}>CLASSIFICAÇÃO EMOCIONAL</span>
+      <dl className={styles.emotionProvenanceList}>
+        <div>
+          <dt>Modelo</dt>
+          <dd>{modelLabel}</dd>
+        </div>
+        {provenance.heuristic_profile ? (
+          <div>
+            <dt>Perfil heurístico</dt>
+            <dd>{String(provenance.heuristic_profile)}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Previsão da rede</dt>
+          <dd>
+            {formatEmotionLabel(provenance.raw?.emotion)} — confiança{" "}
+            {formatConfidencePct(provenance.raw?.confidence)}
+          </dd>
+        </div>
+        {applied ? (
+          <>
+            <div>
+              <dt>Classificação final</dt>
+              <dd>
+                {formatEmotionLabel(provenance.final?.emotion)} — {finalNote}{" "}
+                ({formatConfidencePct(provenance.final?.confidence)})
+              </dd>
+            </div>
+            <div>
+              <dt>Intervenção</dt>
+              <dd>
+                {RULE_LABELS[heuristics.rule_id] || heuristics.rule_id || "Regra heurística"}
+                {heuristics.rule_variant ? ` · ${heuristics.rule_variant}` : ""}
+                {heuristics.label_changed ? " · rótulo alterado" : " · rótulo preservado"}
+              </dd>
+            </div>
+          </>
+        ) : (
+          <div>
+            <dt>Classificação do modelo</dt>
+            <dd>
+              {formatEmotionLabel(provenance.final?.emotion || provenance.raw?.emotion)} — confiança{" "}
+              {formatConfidencePct(provenance.final?.confidence ?? provenance.raw?.confidence)}
+              {" "}(sem intervenção heurística)
+            </dd>
+          </div>
+        )}
+        {provenance.sub_emotion?.source && (
+          <div>
+            <dt>Sub-sentimento</dt>
+            <dd>
+              origem:{" "}
+              {provenance.sub_emotion.source === "ollama"
+                ? "refinado pelo Ollama"
+                : provenance.sub_emotion.source === "keyword_match"
+                  ? "correspondência lexical"
+                  : "padrão da emoção"}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <p className={styles.emotionProvenanceDisclaimer}>
+        Estimativa experimental. Heurística não é diagnóstico. Polaridade e indício textual de risco
+        são canais separados.
+      </p>
+    </div>
+  );
 }
 
 function renderHighlightedText(text, span) {
@@ -75,7 +211,10 @@ export default function DrillDownPanel({
   selectedSubtopicKey,
   selectedOccurrence,
   isDemo,
+  days,
   onShowEvidence,
+  onAskCopilot,
+  onAskLiteratureAboutTheme,
   onSelectTheme,
   onSelectSubtopic,
   onSelectOccurrence,
@@ -267,6 +406,18 @@ export default function DrillDownPanel({
                     </>
                   )}
                 </div>
+                {typeof onAskLiteratureAboutTheme === "function" && (
+                  <div className={styles.ragQuickChips}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAskLiteratureAboutTheme(activeMacro.id, { label: activeMacro.label })
+                      }
+                    >
+                      Pesquisar literatura sobre este tema
+                    </button>
+                  </div>
+                )}
               </div>
 
               <p className={styles.groupHeading}>Sub-temas ({activeMacro.subtemas.length})</p>
@@ -440,6 +591,16 @@ export default function DrillDownPanel({
                 </p>
               </div>
             )}
+            {!entryHasTextualRisk(selectedOccurrence.entry) &&
+              entryHasRiskUncertainty(selectedOccurrence.entry) && (
+              <div className={styles.riskBanner} role="status">
+                <strong>Indício textual indeterminado</strong>
+                <p>
+                  O Agente 1 não confirmou nem descartou indício textual de risco neste relato.
+                  Trate como incerteza — não como risco confirmado.
+                </p>
+              </div>
+            )}
 
             <div className={styles.evidenceMetaGrid}>
               <div>
@@ -462,6 +623,8 @@ export default function DrillDownPanel({
                 </strong>
               </div>
             </div>
+
+            <EmotionProvenanceBlock provenance={selectedOccurrence.entry.emotion_provenance} />
 
             <div className={styles.fullEntryBox}>
               <div className={styles.fullEntryTop}>
@@ -507,12 +670,28 @@ export default function DrillDownPanel({
               </div>
             )}
 
-            {selectedOccurrence.entry.representation_id && selectedOccurrence.entry.agent1?.entry_id &&
-              selectedOccurrence.primarySpan && (
+            {selectedOccurrence.primarySpan?.quote_text && (
               <div className={styles.ragQuickChips}>
-                <button type="button" onClick={() => onShowEvidence(selectedOccurrence)}>
-                  Mostrar trecho selecionado
-                </button>
+                {selectedOccurrence.entry.representation_id &&
+                  selectedOccurrence.entry.agent1?.entry_id &&
+                  typeof onShowEvidence === "function" && (
+                  <button type="button" onClick={() => onShowEvidence(selectedOccurrence)}>
+                    Mostrar trecho selecionado
+                  </button>
+                )}
+                {typeof onAskCopilot === "function" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAskCopilot(selectedOccurrence, {
+                        days,
+                        macroLabel: activeMacro?.label || selectedOccurrence.entry.theme_macro,
+                      })
+                    }
+                  >
+                    Perguntar ao copiloto
+                  </button>
+                )}
               </div>
             )}
           </div>

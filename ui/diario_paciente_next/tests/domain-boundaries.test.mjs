@@ -93,10 +93,12 @@ test("entryHasTextualRisk e countValences caracterizam risco textual e entradas 
   assert.equal(entryHasTextualRisk(undefined), false);
   assert.equal(entryHasTextualRisk({}), false);
   assert.equal(entryHasTextualRisk({ is_risk_emotion: false }), false);
-  assert.equal(entryHasTextualRisk({ is_risk_emotion: true }), true);
+  // Categoria emocional sozinha NÃO é indício textual confirmado
+  assert.equal(entryHasTextualRisk({ is_risk_emotion: true }), false);
+  // presente sem evidência no texto (legado) → não confirma
   assert.equal(
     entryHasTextualRisk({ agent1: { indicio_textual_risco: "presente" } }),
-    true,
+    false,
   );
   assert.equal(
     entryHasTextualRisk({ agent1: { indicio_textual_risco: "nao_identificado" } }),
@@ -104,6 +106,7 @@ test("entryHasTextualRisk e countValences caracterizam risco textual e entradas 
   );
   assert.equal(
     entryHasTextualRisk({
+      text: "Não aguento mais e quero acabar com tudo.",
       is_risk_emotion: false,
       agent1: { indicio_textual_risco: "presente" },
     }),
@@ -113,7 +116,11 @@ test("entryHasTextualRisk e countValences caracterizam risco textual e entradas 
   const counts = countValences([
     null,
     { polarity_score: -0.3, is_risk_emotion: false },
-    { polarity_score: -0.29, agent1: { indicio_textual_risco: "presente" } },
+    {
+      polarity_score: -0.29,
+      text: "Não aguento mais.",
+      agent1: { indicio_textual_risco: "presente" },
+    },
     { polarity_score: 0.2, is_risk_emotion: false },
     {},
   ]);

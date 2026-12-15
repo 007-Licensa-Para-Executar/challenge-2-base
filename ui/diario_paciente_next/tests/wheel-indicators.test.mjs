@@ -77,11 +77,24 @@ test("contadores separam polaridade e indício textual", () => {
   const counts = countValences([
     { polarity_score: -0.3, agent1: { indicio_textual_risco: "nao_identificado" } },
     { polarity_score: -0.29 },
+    // is_risk_emotion sozinho NÃO conta como indício textual
     { polarity_score: -0.7, is_risk_emotion: true },
+    // presente legado sem evidência no texto NÃO conta
+    {
+      polarity_score: -0.7,
+      text: "Hoje organizei meus arquivos e arrumei minha mesa.",
+      agent1: { indicio_textual_risco: "presente" },
+    },
+    // presente + evidência textual conta
+    {
+      polarity_score: -0.7,
+      text: "Não aguento mais e quero acabar com tudo.",
+      agent1: { indicio_textual_risco: "presente" },
+    },
     { polarity_score: 0.85, agent1: { validation: { nlp_score: 0, nlp_polaridade: "NEUTRO" } } },
     { polarity_score: 0 },
   ]);
-  assert.deepEqual(counts, { positive: 1, neutral: 2, negative: 2, review: 1 });
+  assert.deepEqual(counts, { positive: 1, neutral: 2, negative: 4, review: 1 });
 });
 
 test("a cor do arco continua sendo escala de polaridade", () => {
@@ -90,6 +103,16 @@ test("a cor do arco continua sendo escala de polaridade", () => {
   assert.equal(stops.at(-1).color, "rgb(226, 98, 98)");
   const positive = buildImpactBenchGradientStops(polarityToHealthRatio(0.85), true);
   assert.match(positive[0].color, /57, 176, 100|rgb\(57, 176, 100\)/);
+});
+
+test("polaridade verdadeiramente neutra não pinta coral/vermelho", () => {
+  const hr = polarityToHealthRatio(0);
+  assert.equal(hr, 0.5);
+  const stops = buildImpactBenchGradientStops(hr, true);
+  const joined = stops.map((s) => s.color).join(" ");
+  assert.match(joined, /168, 178, 186|190, 196, 202|176, 184, 192/);
+  assert.equal(/233, 128, 128|224, 92, 92|226, 98, 98/.test(joined), false);
+  assert.equal(getValenceStatus(0, false).key, "mixed");
 });
 
 test("a geometria do tema usa os mesmos cortes e preserva a navegação", () => {

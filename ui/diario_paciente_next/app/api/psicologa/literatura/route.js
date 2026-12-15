@@ -8,11 +8,8 @@ export const runtime = "nodejs";
 const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request) {
-  if (
-    (process.env.DIARY_HOSTED_DEMO !== "1" &&
-      (process.env.NODE_ENV === "production" || process.env.REQUIRE_PSICOLOGA_AUTH === "true")) ||
-    !localDemo(request)
-  ) {
+  // Loopback local (inclui next start / trial :3011). Hosted/remoto continua exigindo demo.
+  if (!localDemo(request)) {
     return Response.json({ message: "Acesso profissional requerido." }, { status: 403, headers });
   }
   const authError = await requirePsicologaAuth(request);

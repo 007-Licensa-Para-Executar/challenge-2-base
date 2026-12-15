@@ -28,6 +28,16 @@ from models.torch_mlp import THEME_CLASSES, ClinicalThemeMLP
 
 logger = logging.getLogger(__name__)
 
+def _default_theme_paths() -> tuple[Path, Path]:
+    """Respeita THEME_MODEL_DIR / THEME_MODEL_PROFILE; padrão = dist/ (v1)."""
+    from models.theme_artifacts import resolve_theme_artifact_paths, validate_theme_artifacts
+
+    paths = resolve_theme_artifact_paths()
+    embedder = validate_theme_artifacts(paths)
+    return paths.model_path, embedder
+
+
+# Mantidos para compatibilidade; a CLI resolve via theme_artifacts quando possível.
 DEFAULT_MODEL_PATH = Path("dist/best_theme_mlp.pt")
 DEFAULT_EMBEDDER_PATH = Path("dist/theme_embedder.joblib")
 DEFAULT_VECTORIZER_PATH = Path("dist/theme_embedder.joblib")
@@ -194,26 +204,20 @@ class ClinicalThemePredictor:
     ) -> None:
         self.device = torch.device(device)
 
+        if vectorizer is None and model_path is None and vectorizer_path is None:
+            model_path, vectorizer_path = _default_theme_paths()
+
         if vectorizer is not None:
             self.vectorizer = vectorizer
         else:
-            if vectorizer_path is not None:
-                v_path = Path(vectorizer_path)
-                if not v_path.exists():
-                    raise FileNotFoundError(
-                        f"Vetorizador/Embedder não encontrado em '{v_path}'. "
-                        "Execute 'python -m models.train' para treinar a rede."
-                    )
-            else:
-                if DEFAULT_EMBEDDER_PATH.exists():
-                    v_path = DEFAULT_EMBEDDER_PATH
-                elif LEGACY_VECTORIZER_PATH.exists():
-                    v_path = LEGACY_VECTORIZER_PATH
-                else:
-                    raise FileNotFoundError(
-                        f"Vetorizador/Embedder não encontrado em '{DEFAULT_EMBEDDER_PATH}'. "
-                        "Execute 'python -m models.train' para treinar a rede."
-                    )
+            v_path = Path(vectorizer_path or DEFAULT_EMBEDDER_PATH)
+            if not v_path.exists() and vectorizer_path is None and LEGACY_VECTORIZER_PATH.exists():
+                v_path = LEGACY_VECTORIZER_PATH
+            if not v_path.exists():
+                raise FileNotFoundError(
+                    f"Vetorizador/Embedder não encontrado em '{v_path}'. "
+                    "Verifique THEME_MODEL_DIR / THEME_MODEL_PROFILE ou treine o modelo."
+                )
             self.vectorizer = joblib.load(v_path)
             if isinstance(self.vectorizer, SBERTEmbedder):
                 self.vectorizer.local_files_only = True
@@ -225,7 +229,7 @@ class ClinicalThemePredictor:
             if not m_path.exists():
                 raise FileNotFoundError(
                     f"Pesos da rede neural não encontrados em '{m_path}'. "
-                    "Execute 'python -m models.train' para treinar a rede."
+                    "Verifique THEME_MODEL_DIR / THEME_MODEL_PROFILE ou treine o modelo."
                 )
             state_dict = torch.load(m_path, map_location=self.device, weights_only=True)
             vocab_size = None

@@ -1,6 +1,7 @@
 # Dependências e arquivos gerados pela app Next.js.
 node_modules/
 .next/
+.next-emotion-v2-trial/
 out/
 data/
 *.tsbuildinfo

@@ -7,13 +7,12 @@ import {
   runLiteratureProcess,
 } from "../app/lib/literatureBridge.js";
 
-test("the prototype stays closed in production and rejects a database path", () => {
-  const blocked = literatureRequest(
-    { query: "ética", db_path: "/tmp/outro.sqlite3" },
-    { NODE_ENV: "production" },
+test("auth flag closes the prototype and db_path is always rejected", () => {
+  // next start local (NODE_ENV=production) permanece utilizável no loopback trial.
+  assert.equal(
+    literatureRequest({ query: "ética" }, { NODE_ENV: "production" }),
+    null,
   );
-  assert.equal(blocked.status, 403);
-  assert.equal(JSON.stringify(blocked.body).includes("/tmp"), false);
 
   const flagged = literatureRequest({ query: "ética" }, { REQUIRE_PSICOLOGA_AUTH: "true" });
   assert.equal(flagged.status, 403);
@@ -24,6 +23,7 @@ test("the prototype stays closed in production and rejects a database path", () 
   );
   assert.equal(rejected.status, 400);
   assert.equal(rejected.body.message, literatureErrorMessage("db_path_forbidden"));
+  assert.equal(JSON.stringify(rejected.body).includes("/tmp"), false);
 });
 
 test("a python failure does not return the process error text", () => {

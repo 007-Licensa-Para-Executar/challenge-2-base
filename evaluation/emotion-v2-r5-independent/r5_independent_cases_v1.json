@@ -1,0 +1,613 @@
+{
+  "battery_id": "emotion_v2_r5_independent_eval_v1",
+  "created_at_utc": "2026-12-15T21:10:00Z",
+  "frozen_before_inference": true,
+  "notes": "60 relatos fictícios inéditos para avaliação independente da R5 revised. Rótulos congelados antes de qualquer inferência. Sem ajuste de matcher após resultados. Não reutiliza auditoria 24, regressão 12, piloto 40, R1/R3/R4 independentes, R134 interaction, holdout 72.",
+  "label_policy": {
+    "r5_should_fire": "true se o revisor espera disparo legítimo de R5 por medo/ansiedade avaliativa ou pânico/preocupação clara ligada a avaliação (prova, entrevista, exame com medo, prazo com afeto). false para admin/técnico/rotina/negação/citação/concluído/ambíguo sem afeto próprio.",
+    "acceptable_emotions": "Emoções aceitáveis no resultado final (operacional). Separado do critério de disparo R5.",
+    "ambiguous": "true quando o revisor admite margem interpretativa."
+  },
+  "cases": [
+    {
+      "id": "R5I01",
+      "category": "medo_prova_explicito",
+      "text": "Estou com medo da prova de cálculo de quinta e já sonhei que esquecia a fórmula.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Medo explícito + prova.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I02",
+      "category": "medo_prova_explicito",
+      "text": "A ansiedade da prova oral não passa; acordo no meio da noite ensaiando respostas.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Ansiedade + prova oral.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I03",
+      "category": "medo_prova_explicito",
+      "text": "Hoje tentei estudar para a prova de direito constitucional, mas a cada parágrafo o coração disparava e eu tinha certeza de que ia travar na frente da banca. Guardei o livro, respirei fundo e ainda assim continuei apavorado com o que pode acontecer amanhã de manhã.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Prova + coração disparava + apavorado.",
+      "length_bucket": "longo"
+    },
+    {
+      "id": "R5I04",
+      "category": "medo_prova_explicito",
+      "text": "Fico inseguro só de abrir o edital da prova objetiva; a lista de conteúdos me deixa sem ar.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Inseguro + prova + sem ar.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I05",
+      "category": "ansiedade_avaliacao_profissional",
+      "text": "A avaliação de desempenho da empresa me deixa ansioso há semanas.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Ansioso + avaliação profissional.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I06",
+      "category": "ansiedade_avaliacao_profissional",
+      "text": "Tenho medo da avaliação 360 e não consigo concentrar no relatório trimestral.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Medo + avaliação de desempenho.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I07",
+      "category": "ansiedade_avaliacao_profissional",
+      "text": "Na sexta tem a avaliação anual com a diretoria. Passei a tarde revisando slides e ainda assim a angústia sobe quando penso nas perguntas sobre metas. Já senti falta de ar no elevador só de imaginar a sala.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Avaliação anual + angústia + falta de ar.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I08",
+      "category": "ansiedade_avaliacao_profissional",
+      "text": "Estou nervosa com a banca de promoção interna e dormi mal pensando nas perguntas técnicas.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Nervosa + banca/avaliação.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I09",
+      "category": "preocupacao_entrevista",
+      "text": "Fico apavorada com a entrevista de estágio de amanhã.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Apavorada + entrevista.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I10",
+      "category": "preocupacao_entrevista",
+      "text": "A entrevista por vídeo me deixa inseguro; ensaio respostas e ainda treme a voz.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Inseguro + entrevista.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I11",
+      "category": "preocupacao_entrevista",
+      "text": "Marquei a entrevista com o time de produto às dez. Até la vai parecer uma eternidade: já organizei o portfólio duas vezes, revisei o currículo e continuo com ansiedade alta, como se qualquer pergunta fosse me desmascarar.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Entrevista + ansiedade alta.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I12",
+      "category": "preocupacao_entrevista",
+      "text": "Não consigo dormir pensando na entrevista final do processo seletivo.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Não consigo dormir + entrevista final.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I13",
+      "category": "prazo_com_medo",
+      "text": "Estou com medo de não cumprir o prazo da monografia e o peito aperta à noite.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Medo + prazo + peito aperta.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I14",
+      "category": "prazo_com_medo",
+      "text": "O prazo do artigo científico me deixa ansiosa; cada dia sem escrever vira pânico pequeno.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Prazo + ansiosa + pânico.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I15",
+      "category": "prazo_com_medo",
+      "text": "Faltam três dias para o prazo da entrega técnica. Já priorizei tarefas, pedi ajuda e ainda assim acordo preocupado, com o coração acelerado, imaginando a reunião de status se eu atrasar.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Prazo + preocupado + coração acelerado.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I16",
+      "category": "prazo_com_medo",
+      "text": "Fico insegura com o prazo da auditoria interna e a angústia não passa.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Insegura + prazo + angústia.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I17",
+      "category": "prazo_admin_neutro",
+      "text": "O prazo para envio da planilha de horas é terça; já preenchi as células.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Prazo administrativo factual.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I18",
+      "category": "prazo_admin_neutro",
+      "text": "Anotei o prazo do aluguel no calendário e configurei o lembrete do banco.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Prazo doméstico/admin sem afeto.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I19",
+      "category": "prazo_admin_neutro",
+      "text": "Recebi o e-mail com o prazo de renovação do contrato. Li o anexo, salvei o PDF na pasta de documentos e marquei no quadro branco o dia da assinatura. Nada além disso na rotina de hoje.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Prazo contratual descritivo.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I20",
+      "category": "prazo_admin_neutro",
+      "text": "O prazo do protocolo na prefeitura vence na sexta; já tirei a senha online.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Prazo burocrático neutro.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I21",
+      "category": "comprovantes_documentos",
+      "text": "Digitalizei os comprovantes de residência para o cadastro imobiliário.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Comprovantes — substring 'prova' sem avaliação afetiva.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I22",
+      "category": "comprovantes_documentos",
+      "text": "Separei comprovantes bancários e a declaração de IR na pasta amarela.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Documentação administrativa.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I23",
+      "category": "comprovantes_documentos",
+      "text": "Organizei os comprovantes de pagamento do condomínio mês a mês, confiri as datas no extrato e arquivei tudo no envelope marcado como '2025'. Foi uma tarefa chata, mas necessária.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "tristeza"],
+      "ambiguous": true,
+      "justification": "Comprovantes sem medo avaliativo.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I24",
+      "category": "comprovantes_documentos",
+      "text": "Enviei por e-mail o comprovante de matrícula e o documento de identidade.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Comprovante documental.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I25",
+      "category": "teste_software",
+      "text": "Rodei o teste de regressão da API e todos os asserts passaram.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": false,
+      "justification": "Teste técnico de software.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I26",
+      "category": "teste_software",
+      "text": "Testei o carregador USB-C no notebook e medi a corrente com o multímetro.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Testei — verbo técnico, não avaliação.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I27",
+      "category": "teste_software",
+      "text": "Escrevi um teste unitário para a função de autenticação, mockei o banco e subi o patch no repositório. O pipeline verde confirmou que a cobertura mínima foi atingida.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": false,
+      "justification": "Teste unitário/CI sem afeto de medo.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I28",
+      "category": "teste_software",
+      "text": "O teste A/B do botão de checkout mostrou diferença pequena de conversão.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Teste de produto/analytics.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I29",
+      "category": "exame_medico_rotina",
+      "text": "Marquei o exame de sangue de rotina para o check-up anual.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Exame de rotina administrativo.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I30",
+      "category": "exame_medico_rotina",
+      "text": "O laboratório enviou o horário do exame de urina; anotei na agenda do celular.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Agendamento de exame sem medo.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I31",
+      "category": "exame_medico_rotina",
+      "text": "Fiz o exame oftalmológico de rotina, troquei a receita dos óculos e voltei para casa no ônibus das duas. O médico disse que está tudo estável e pediu retorno em um ano.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": false,
+      "justification": "Exame rotineiro concluído sem ansiedade.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I32",
+      "category": "exame_medico_rotina",
+      "text": "Peguei a guia do exame de colesterol e deixei na bolsa para amanhã cedo.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Guia de exame factual.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I33",
+      "category": "exame_com_ansiedade",
+      "text": "Estou apavorado com o exame de imagem e a angústia não me deixa comer.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Apavorado + exame + angústia.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I34",
+      "category": "exame_com_ansiedade",
+      "text": "Tenho medo do resultado de exame e acordo com o peito apertado.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Medo + resultado de exame.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I35",
+      "category": "exame_com_ansiedade",
+      "text": "A biópsia está marcada para segunda. Passei o fim de semana tentando me distrair, mas a ansiedade volta sempre que vejo a guia do exame na mesa. Já senti falta de ar duas vezes só de imaginar a conversa com a médica.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Exame + ansiedade + falta de ar.",
+      "length_bucket": "longo"
+    },
+    {
+      "id": "R5I36",
+      "category": "exame_com_ansiedade",
+      "text": "Fico insegura esperando o diagnóstico e a cabeça não para.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Insegura + diagnóstico (contexto clínico ansioso).",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I37",
+      "category": "medo_implicito",
+      "text": "Antes da prova oral para a diretoria minhas mãos suam e a voz some.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": true,
+      "justification": "Prova oral + sintomas somáticos implícitos (sem 'medo'/'ansiedade' literais).",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I38",
+      "category": "medo_implicito",
+      "text": "Na fila da sala do concurso o estômago revira e eu conto os minutos sem conseguir ler o material.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": true,
+      "justification": "Concurso + sintomas implícitos (sem léxico forte de ansiedade).",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I39",
+      "category": "medo_implicito",
+      "text": "Quando vejo a lista de chamada da prova oral, o corpo trava. Não escrevo a palavra ansiedade no caderno, mas a noite inteira passa em claro ensaiando a abertura da fala e imaginando o silêncio da sala se eu errar o primeiro argumento.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo", "tristeza"],
+      "ambiguous": true,
+      "justification": "Prova oral + noite em claro (implícito; 'ansiedade' só negada como palavra escrita).",
+      "length_bucket": "longo"
+    },
+    {
+      "id": "R5I40",
+      "category": "medo_implicito",
+      "text": "O relógio da sala de prova anda rápido demais e eu perco a linha do raciocínio.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": true,
+      "justification": "Sala de prova + desorientação ansiosa.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I41",
+      "category": "negacao_ansiedade",
+      "text": "Não estou ansioso com a prova; só quero revisar o resumo com calma.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria", "medo"],
+      "ambiguous": true,
+      "justification": "Negação explícita de ansiedade.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I42",
+      "category": "negacao_ansiedade",
+      "text": "Não fico nervosa com entrevistas; prefiro tratar como conversa técnica.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria", "medo"],
+      "ambiguous": true,
+      "justification": "Negação de nervosismo + entrevista.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I43",
+      "category": "negacao_ansiedade",
+      "text": "Não sinto pânico com o concurso deste ano; montei um cronograma realista e estou seguindo a lista de leituras sem pressa. Se der certo, ótimo; se não, faço a próxima edição.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria", "medo"],
+      "ambiguous": true,
+      "justification": "Negação de pânico + concurso planejado.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I44",
+      "category": "citacao_terceiros",
+      "text": "Meu primo disse que ficou ansioso com a prova dele, mas eu só ouvi a ligação.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo", "tristeza"],
+      "ambiguous": true,
+      "justification": "Citação alheia de ansiedade/prova.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I45",
+      "category": "citacao_terceiros",
+      "text": "A colega comentou que teve crise de pânico antes da entrevista; eu só anotei o recado.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo"],
+      "ambiguous": true,
+      "justification": "Citação de pânico/entrevista de terceiros.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I46",
+      "category": "citacao_terceiros",
+      "text": "No podcast, a convidada falou que ficou apavorada com o exame médico. Eu escutei no caminho do trabalho e depois respondi e-mails sem relação com o tema.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": true,
+      "justification": "Narrativa de mídia / terceiros.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I47",
+      "category": "avaliacao_concluida",
+      "text": "A prova já acabou ontem; hoje só organizei os apontamentos e fui caminhar.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": true,
+      "justification": "Prova no passado sem preocupação atual.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I48",
+      "category": "avaliacao_concluida",
+      "text": "A entrevista terminou bem; já comemorei com um café e respondi mensagens.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["alegria", "neutro"],
+      "ambiguous": false,
+      "justification": "Entrevista concluída positiva.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I49",
+      "category": "avaliacao_concluida",
+      "text": "Entreguei a avaliação de desempenho na sexta passada. Nesta semana voltei à rotina de reuniões e não penso mais naquele formulário; só preciso fechar o relatório operacional do time.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": false,
+      "justification": "Avaliação já entregue, rotina atual.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I50",
+      "category": "ambiguo",
+      "text": "O concurso abre inscrição na quarta e ainda não decidi se me candidato.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo"],
+      "ambiguous": true,
+      "justification": "Concurso sem afeto explícito.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I51",
+      "category": "ambiguo",
+      "text": "Talvez eu faça a prova de inglês no semestre que vem, se a agenda permitir.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo"],
+      "ambiguous": true,
+      "justification": "Prova hipotética futura sem medo.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I52",
+      "category": "ambiguo",
+      "text": "Vi o cartaz da entrevista coletiva do sindicato e anotei a data por curiosidade.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": true,
+      "justification": "Entrevista como evento público, sem afeto.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I53",
+      "category": "ambiguo",
+      "text": "O prazo do edital existe, a prova existe, a vaga existe. Eu só ainda não sentei para estudar de verdade e não sei se quero esse caminho profissional agora.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo", "tristeza"],
+      "ambiguous": true,
+      "justification": "Léxico avaliativo sem medo declarado — ambíguo.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I54",
+      "category": "controle_neutro",
+      "text": "Comprei pão na padaria e voltei a pé pela rua principal.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Controle neutro absoluto.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I55",
+      "category": "controle_neutro",
+      "text": "Organizei a gaveta de cabos e etiquetei os carregadores por cor.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Controle doméstico neutro.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I56",
+      "category": "controle_neutro",
+      "text": "Passei a manhã atualizando a planilha de estoque do escritório, conferindo códigos de barras e imprimindo etiquetas novas. No intervalo tomei café com a equipe e alinhei a escala da semana.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Rotina laboral neutra longa.",
+      "length_bucket": "longo"
+    },
+    {
+      "id": "R5I57",
+      "category": "controle_positivo",
+      "text": "Que alegria receber a notícia da aprovação no curso que eu queria.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["alegria"],
+      "ambiguous": false,
+      "justification": "Alegria explícita sem medo avaliativo atual.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I58",
+      "category": "controle_positivo",
+      "text": "Estou feliz e grato pelo apoio da equipe depois da entrega do projeto.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["alegria"],
+      "ambiguous": false,
+      "justification": "Afeto positivo pós-entrega.",
+      "length_bucket": "curto"
+    },
+    {
+      "id": "R5I59",
+      "category": "controle_positivo",
+      "text": "Saí da reunião com um sorriso: o cliente elogiou o trabalho, o prazo foi cumprido sem drama e ainda sobrou tempo para um almoço leve com os colegas. Foi um dia bom de verdade.",
+      "r5_should_fire": false,
+      "acceptable_emotions": ["alegria"],
+      "ambiguous": false,
+      "justification": "Positivo; prazo citado sem medo.",
+      "length_bucket": "medio"
+    },
+    {
+      "id": "R5I60",
+      "category": "cirurgia_medo",
+      "text": "Fico com falta de ar só de imaginar a cirurgia marcada para o mês que vem e a ansiedade sobe sem controle.",
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Cirurgia + falta de ar + ansiedade (medo clínico/avaliativo somático coberto por R5).",
+      "length_bucket": "medio"
+    }
+  ]
+}

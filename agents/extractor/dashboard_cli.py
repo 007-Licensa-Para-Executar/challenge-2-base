@@ -63,6 +63,8 @@ _PT_NEGATIVE = {
     "pressão", "insonia", "insônia", "pesadelo", "culpa", "vergonha", "sozinho", "sozinha",
     "solidao", "solidão", "desespero", "vazio", "desanimado", "desanimada", "briga",
     "conflito", "prova", "reprovar", "demissao", "demissão", "divida", "dívida", "dor",
+    "dores", "repulsa", "nojo", "nojento", "nojenta", "asco", "asqueroso", "asquerosa",
+    "nausea", "náusea", "estragado", "estragada", "podre", "aversao", "aversão",
 }
 _PT_RISK = {
     "explodir", "matar", "morrer", "suicidio", "suicídio", "me machucar", "automutil",
@@ -142,8 +144,24 @@ def _map_emotion_to_sentimento(primary_emotion: str | None, polarity: float) -> 
     return Sentimento.NAO_IDENTIFICADO
 
 
-def _compute_hybrid_polarity(text: str, primary_emotion: str | None, is_risk: bool) -> tuple[float, float]:
-    """Combina VADER oficial com sinais léxicos em PT-BR e emoção clínica quando VADER for neutro."""
+def _has_textual_risk(text: str) -> bool:
+    """Indício textual de risco: só frases/léxico de risco, não a categoria emocional prevista."""
+    lower = (text or "").lower()
+    return any(kw in lower for kw in _PT_RISK)
+
+
+def _compute_hybrid_polarity(
+    text: str,
+    primary_emotion: str | None = None,
+    textual_risk: bool = False,
+) -> tuple[float, float]:
+    """Polaridade textual híbrida (VADER + léxico PT-BR).
+
+    Ausência de evidência lexical/VADER → score ~0 (não herda sinal da emoção prevista).
+    ``primary_emotion`` permanece na assinatura por compatibilidade e não altera o score.
+    Clamp negativo só com indício textual de risco (_PT_RISK), separado de is_risk_emotion.
+    """
+    _ = primary_emotion  # emoção prevista ≠ polaridade textual
     vader = analyze_polarity(text)
     tokens = re.findall(r"[\wà-úÀ-Ú]+", text.lower())
     pos_hits = sum(1 for tok in tokens if tok in _PT_POSITIVE)
@@ -156,11 +174,8 @@ def _compute_hybrid_polarity(text: str, primary_emotion: str | None, is_risk: bo
             score = min(0.85, 0.35 + 0.18 * lex_diff)
         elif lex_diff < 0:
             score = max(-0.9, -0.35 - 0.18 * abs(lex_diff))
-        elif primary_emotion in {"alegria", "calma", "afeto", "esperanca"}:
-            score = 0.62
-        elif primary_emotion in {"tristeza", "raiva", "medo", "ansiedade", "nojinho", "vergonha"}:
-            score = -0.62
-    if is_risk and score > -0.45:
+        # else: sem evidência → permanece o VADER (~0); não inferir de emoção/contingência
+    if textual_risk and score > -0.45:
         score = min(score, -0.65)
     return round(max(-1.0, min(1.0, score)), 4), round(vader.score, 4)
 
@@ -326,41 +341,93 @@ def _resolve_macro_theme(dist: Any) -> tuple[str, float]:
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DIST_DIR = _REPO_ROOT / "dist"
 _EMOTION_MODEL_PATH = _DIST_DIR / "emotion_classifier.joblib"
-_THEME_MODEL_PATH = _DIST_DIR / "best_theme_mlp.pt"
-_THEME_EMBEDDER_PATH = _DIST_DIR / "theme_embedder.joblib"
-_LEGACY_VECTORIZER_PATH = _DIST_DIR / "tfidf_vectorizer.joblib"
 
 _EMOTION_PREDICTOR: Any = None
+_EMOTION_ARTIFACT_META: dict[str, Any] | None = None
 _THEME_PREDICTOR: Any = None
+_THEME_ARTIFACT_META: dict[str, Any] | None = None
+
+
+def _reset_theme_predictor_cache() -> None:
+    """Usado por testes ao trocar THEME_MODEL_DIR / THEME_MODEL_PROFILE."""
+    global _THEME_PREDICTOR, _THEME_ARTIFACT_META
+    _THEME_PREDICTOR = None
+    _THEME_ARTIFACT_META = None
+
+
+def _reset_emotion_predictor_cache() -> None:
+    """Usado por testes ao trocar EMOTION_MODEL_DIR / EMOTION_MODEL_PROFILE."""
+    global _EMOTION_PREDICTOR, _EMOTION_ARTIFACT_META
+    _EMOTION_PREDICTOR = None
+    _EMOTION_ARTIFACT_META = None
+
+
+def _emotion_status(*, ready: bool, compatible: bool | None = None) -> dict[str, Any]:
+    from models.emotion_artifacts import resolve_emotion_artifact_paths
+
+    paths = resolve_emotion_artifact_paths(root=_REPO_ROOT)
+    return paths.public_status(ready=ready, compatible=compatible)
 
 
 def _get_emotion_predictor() -> Any:
-    global _EMOTION_PREDICTOR
+    global _EMOTION_PREDICTOR, _EMOTION_ARTIFACT_META
     if _EMOTION_PREDICTOR is None:
+        from models.emotion_artifacts import (
+            resolve_emotion_artifact_paths,
+            validate_emotion_artifacts,
+        )
         from models.emotion_predictor import EmotionDiaryPredictor
 
-        _EMOTION_PREDICTOR = EmotionDiaryPredictor(model_path=_EMOTION_MODEL_PATH)
+        paths = resolve_emotion_artifact_paths(root=_REPO_ROOT)
+        if paths.configured_explicitly:
+            validate_emotion_artifacts(paths)
+        _EMOTION_PREDICTOR = EmotionDiaryPredictor(
+            model_path=paths.model_path,
+            allow_contingency_fallback=paths.allows_contingency_fallback,
+            model_profile=paths.selected,
+            validate_pipeline=paths.configured_explicitly,
+        )
+        _EMOTION_ARTIFACT_META = paths.public_status(ready=True, compatible=True)
+        _EMOTION_ARTIFACT_META["modelSource"] = _EMOTION_PREDICTOR.model_source
+        _EMOTION_ARTIFACT_META["heuristicProfile"] = _EMOTION_PREDICTOR.heuristic_profile
+        _EMOTION_ARTIFACT_META["heuristicRevisions"] = {
+            "r1": _EMOTION_PREDICTOR.r1_revision,
+            "r3": _EMOTION_PREDICTOR.r3_revision,
+            "r4": _EMOTION_PREDICTOR.r4_revision,
+        }
     return _EMOTION_PREDICTOR
 
 
+def _theme_status(*, ready: bool, compatible: bool | None = None) -> dict[str, Any]:
+    from models.theme_artifacts import resolve_theme_artifact_paths
+
+    paths = resolve_theme_artifact_paths(root=_REPO_ROOT)
+    return paths.public_status(ready=ready, compatible=compatible)
+
+
 def _get_theme_predictor() -> Any:
-    global _THEME_PREDICTOR
+    global _THEME_PREDICTOR, _THEME_ARTIFACT_META
     if _THEME_PREDICTOR is None:
         from models.predictor import ClinicalThemePredictor
-
-        vectorizer_path = (
-            _THEME_EMBEDDER_PATH
-            if _THEME_EMBEDDER_PATH.exists()
-            else (
-                _LEGACY_VECTORIZER_PATH
-                if _LEGACY_VECTORIZER_PATH.exists()
-                else _THEME_EMBEDDER_PATH
-            )
+        from models.theme_artifacts import (
+            check_theme_classes_file,
+            resolve_theme_artifact_paths,
+            validate_theme_artifacts,
         )
+
+        paths = resolve_theme_artifact_paths(root=_REPO_ROOT)
+        vectorizer_path = validate_theme_artifacts(paths)
+        classes_ok = check_theme_classes_file(paths)
+        if classes_ok is False:
+            raise ValueError(
+                f"theme_classes.json incompatível com a taxonomia de 6 macrotemas "
+                f"(seleção '{paths.selected}')."
+            )
         _THEME_PREDICTOR = ClinicalThemePredictor(
-            model_path=_THEME_MODEL_PATH,
+            model_path=paths.model_path,
             vectorizer_path=vectorizer_path,
         )
+        _THEME_ARTIFACT_META = paths.public_status(ready=True, compatible=classes_ok is not False)
     return _THEME_PREDICTOR
 
 
@@ -401,7 +468,6 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         created_dt = _parse_datetime(raw.get("created_at"))
         modal = _modalidade(raw.get("input_type"))
         primary_emotion = raw.get("primary_emotion")
-        is_risk = bool(raw.get("is_risk_emotion"))
         audio_segments = raw.get("audio_segments")
 
         breakdown = predictor.destrinchar_diario(text)
@@ -412,7 +478,8 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
         agent1_out: Agent1Output | None = None
-        analysis_source = "theme_mlp_primary_v1+estrutural"
+        theme_tag = (_THEME_ARTIFACT_META or _theme_status(ready=True)).get("selected", "v1")
+        analysis_source = f"theme_mlp:{theme_tag}+estrutural"
 
         if agent1_service is not None:
             try:
@@ -424,25 +491,23 @@ def _analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
                     modalidade=modal,
                     audio_segments=audio_segments,
                 )
-                analysis_source = f"theme_mlp_primary_v1+agent1_ollama:{selected_ollama_model}"
+                analysis_source = f"theme_mlp:{theme_tag}+agent1_ollama:{selected_ollama_model}"
             except (httpx.HTTPError, ValueError, RuntimeError):
                 agent1_out = None
 
         if agent1_out is None:
             clauses = _split_clauses_with_spans(text)
-            polarity_score, vader_raw = _compute_hybrid_polarity(text, primary_emotion, is_risk)
+            textual_risk = _has_textual_risk(text)
+            polarity_score, vader_raw = _compute_hybrid_polarity(
+                text, primary_emotion, textual_risk
+            )
             sentimento = _map_emotion_to_sentimento(primary_emotion, polarity_score)
             subtemas = _detect_subtopics_structural(macro_str, clauses, audio_segments)
-            lower_text = text.lower()
-            has_risk_phrase = is_risk or any(kw in lower_text for kw in _PT_RISK)
-            risco = IndicioRisco.PRESENTE if has_risk_phrase else IndicioRisco.NAO_IDENTIFICADO
+            # Risco em agent1 = evidência textual; is_risk_emotion permanece no registro de emoção.
+            risco = IndicioRisco.PRESENTE if textual_risk else IndicioRisco.NAO_IDENTIFICADO
             vader_pol = analyze_polarity(text)
             val_metrics = validate_polarity(sentimento, vader_pol)
-            if vader_raw == 0.0 and val_metrics.nlp_score == 0.0:
-                val_label = "POSITIVO" if polarity_score > 0.1 else ("NEGATIVO" if polarity_score < -0.1 else "NEUTRO")
-                val_metrics = val_metrics.model_copy(
-                    update={"nlp_polaridade": val_label, "nlp_score": polarity_score}
-                )
+            _ = vader_raw  # disponível para auditoria; validation.nlp_* permanece VADER cru
             agent1_out = Agent1Output(
                 entry_id=_entry_uuid(entry_id),
                 patient_id=patient_id,
@@ -768,10 +833,13 @@ def _emotion(payload: Any) -> dict[str, Any]:
 def _warmup() -> dict[str, Any]:
     _get_emotion_predictor()
     theme_predictor = _get_theme_predictor()
-    load_fn = getattr(theme_predictor.vectorizer, "_load", None)
+    vectorizer = getattr(theme_predictor, "vectorizer", None)
+    load_fn = getattr(vectorizer, "_load", None) if vectorizer is not None else None
     if callable(load_fn):
         load_fn()
-    return {"warm": True}
+    theme = dict(_THEME_ARTIFACT_META or _theme_status(ready=True))
+    emotion = dict(_EMOTION_ARTIFACT_META or _emotion_status(ready=True))
+    return {"warm": True, "theme": theme, "emotion": emotion}
 
 
 def _json_default(obj: Any) -> Any:
@@ -793,9 +861,76 @@ def _dispatch(command: str, payload: dict[str, Any]) -> dict[str, Any]:
     if command == "ping":
         return {"pong": True}
     if command == "warmup":
-        _get_emotion_predictor()
-        _get_theme_predictor()
-        return {"warm": True}
+        return _warmup()
+    if command == "theme-status":
+        from models.theme_artifacts import (
+            check_theme_classes_file,
+            resolve_theme_artifact_paths,
+            validate_theme_artifacts,
+        )
+
+        paths = resolve_theme_artifact_paths(root=_REPO_ROOT)
+        try:
+            validate_theme_artifacts(paths)
+            ready = True
+            error = None
+        except FileNotFoundError as exc:
+            ready = False
+            error = str(exc)
+        compatible = check_theme_classes_file(paths)
+        status = paths.public_status(
+            ready=ready,
+            compatible=None if compatible is None else compatible,
+        )
+        if error:
+            status["error"] = error
+        return {"theme": status}
+    if command == "emotion-status":
+        from models.emotion_artifacts import (
+            resolve_emotion_artifact_paths,
+            validate_emotion_artifacts,
+            validate_emotion_pipeline,
+        )
+
+        paths = resolve_emotion_artifact_paths(root=_REPO_ROOT)
+        error = None
+        compatible: bool | None = None
+        ready = False
+        model_source = None
+        try:
+            if paths.configured_explicitly:
+                validate_emotion_artifacts(paths)
+            if paths.model_path.is_file():
+                from models.emotion_net import EmotionPipeline
+
+                pipe = EmotionPipeline.load(paths.model_path)
+                validate_emotion_pipeline(pipe, selected=paths.selected)
+                ready = True
+                compatible = True
+                n_feat = int(getattr(pipe, "n_features", 0) or 0)
+                model_source = (
+                    "baseline_tfidf"
+                    if paths.selected == "baseline-tfidf"
+                    else ("contingency" if n_feat == 200 else "legacy_dist")
+                )
+            elif paths.allows_contingency_fallback:
+                ready = True
+                compatible = True
+                model_source = "contingency"
+            else:
+                raise FileNotFoundError(
+                    f"Artefato emocional ausente para '{paths.selected}'."
+                )
+        except (OSError, TypeError, ValueError, FileNotFoundError, RuntimeError) as exc:
+            ready = False
+            compatible = False if paths.configured_explicitly else None
+            error = str(exc)
+        status = paths.public_status(ready=ready, compatible=compatible)
+        if model_source:
+            status["modelSource"] = model_source
+        if error:
+            status["error"] = error
+        return {"emotion": status}
     if command == "emotion":
         result = _get_emotion_predictor().predict(str(payload.get("text") or ""))
         return result.to_dict()

@@ -1,0 +1,22 @@
+{
+  "port": 3011,
+  "flow": "insight_macro_to_literature",
+  "patient": "Paciente Provenance E2E",
+  "macro": "fisico",
+  "mode_selected": "literature",
+  "autoSubmit": true,
+  "status": "evidence",
+  "n_sources": 1,
+  "sample_title": "Demonstração: agentes conversacionais e bem-estar",
+  "insufficient_macros_on_trial_corpus": [
+    "autopercepcao",
+    "vinculos",
+    "desempenho",
+    "rupturas"
+  ],
+  "tests": {
+    "copilot-context-seed": "9/9 including macro literature seeds",
+    "copilot-combined-evidence": "pass"
+  },
+  "verdict": "PASS"
+}

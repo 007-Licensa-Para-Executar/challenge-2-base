@@ -1,0 +1,8 @@
+{
+  "battery_id": "emotion_v2_r5_dev_audit_v1",
+  "frozen_at_utc": "2026-12-15T20:50:35.628934+00:00",
+  "n_cases": 24,
+  "package_sha256": "2f1c8910341c481c6edaf4061fdc1e13fb95239c4a12892468e32f9709af8284",
+  "inference": "python EmotionDiaryPredictor baseline_tfidf + revised_r134 (no SQLite write)",
+  "label_edit_policy": "PROIBIDO editar rótulos após início das inferências."
+}

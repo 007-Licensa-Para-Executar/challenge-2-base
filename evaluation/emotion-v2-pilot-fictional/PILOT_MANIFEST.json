@@ -1,0 +1,38 @@
+{
+  "pilot_id": "emotion_v2_revised_r134_fictional_pilot_v1",
+  "frozen_at_utc": "2026-12-15T20:46:12.365839+00:00",
+  "cases_path": "evaluation/emotion-v2-pilot-fictional/pilot_cases_v1.json",
+  "n_cases": 40,
+  "category_counts": {
+    "neutro": 6,
+    "positivo": 5,
+    "tristeza_luto": 5,
+    "medo_preocupacao": 5,
+    "raiva_hostilidade": 5,
+    "nojo_aversao": 5,
+    "surpresa": 3,
+    "sintoma_fisico": 3,
+    "ambiguo_multiplo": 3
+  },
+  "package_sha256": "f21a8c21e50d4aa30ef4f38052e924ce19676236ed43eea5a64af38c0de1588d",
+  "config_frozen": {
+    "THEME_MODEL_PROFILE": "v2_balanced",
+    "EMOTION_MODEL_PROFILE": "baseline_tfidf",
+    "EMOTION_HEURISTIC_PROFILE": "revised_r134",
+    "ENABLE_OLLAMA_EMOTION": "false",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "NEXT_DIST_DIR": ".next-emotion-v2-trial",
+    "AUTH_DATABASE_PATH": "ui/diario_paciente_next/data/auth-emotion-v2-trial.sqlite"
+  },
+  "checkpoint_sha256_prefix": {
+    "emotion_tfidf": "65fa1f4381feb60e",
+    "theme_mlp": "7c4d48f716394178",
+    "theme_embedder": "bd917b15a410ebe8"
+  },
+  "code_sha256": {
+    "emotion_predictor.py": "d96027955cf160b11f681b834441619e7d2064d74a026d9676d0615ddbfbd2d7",
+    "clinicalIndicators.js": "6ade876c31af7c66cfe9476c24389bd927a51e3f57057c91d21d3ced5e09a76e"
+  },
+  "label_edit_policy": "PROIBIDO editar rótulos após início das inferências."
+}

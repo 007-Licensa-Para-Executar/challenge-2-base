@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "name": "emotion_r4_independent_eval_v1",
+  "purpose": "Independent fictional holdout for R4 original vs revised. Labels frozen before any inference. Not for training or rule tuning.",
+  "notes": [
+    "expected_rule_should_fire=true|false for scorable cases; null marks indeterminate (excluded from precision/recall).",
+    "reference_emotions are clinician-style audit labels; multi-label allowed.",
+    "All texts are synthetic. Must not overlap audit_v1, holdout_v2, or R4 development strings."
+  ],
+  "label_frozen_before_inference": true,
+  "cases": [
+    {
+      "id": "IR4-01",
+      "category": "aversao_explicita",
+      "length": "short",
+      "text": "Senti um asco imediato ao abrir aquela caixa esquecida.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Narrador nomeia asco sensorial próprio.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-02",
+      "category": "aversao_explicita",
+      "length": "long",
+      "text": "Depois de revisar as fotos do porão, a sensação de repulsa ficou tão forte que precisei sair para respirar na rua.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Repulsa afetiva explícita do narrador.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-03",
+      "category": "aversao_explicita",
+      "length": "short",
+      "text": "Aquilo me pareceu nojento demais para continuar conversando.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Avaliação de nojo dirigida à situação.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-04",
+      "category": "aversao_explicita",
+      "length": "medium",
+      "text": "O cheiro me deu vontade de vomitar; saí da sala cobrindo o nariz.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Resposta aversiva sensorial intensa (vomitar).",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-05",
+      "category": "aversao_explicita",
+      "length": "long",
+      "text": "Ao notar o tecido imundo grudado na alça da mochila, uma onda de aversão me atravessou e eu larguei o objeto no chão.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Imundo + aversão emocional do narrador.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-06",
+      "category": "aversao_explicita",
+      "length": "short",
+      "text": "Que asqueroso aquele comentário sobre o acidente.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Asco moral/linguístico explícito.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-07",
+      "category": "aversao_explicita",
+      "length": "medium",
+      "text": "Ainda sinto nojo só de lembrar do líquido viscoso no laboratório.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Nojo declarado retrospectivo; aversão clara.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-08",
+      "category": "aversao_explicita",
+      "length": "long",
+      "text": "Mesmo depois de lavar as mãos várias vezes, a memória daquela textura podre no tecido continuava me causando asco.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Podre + asco: aversão sensorial mantida.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-09",
+      "category": "nojo_moral",
+      "length": "short",
+      "text": "Sinto desprezo por quem inventou essa mentira sobre mim.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Desprezo moral do narrador.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-10",
+      "category": "nojo_moral",
+      "length": "medium",
+      "text": "A hipocrisia daquele discurso me deixou com asco genuíno.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Asco moral ligado a hipocrisia.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-11",
+      "category": "nojo_moral",
+      "length": "long",
+      "text": "Quando descobri o esquema para culpar o estagiário, olhei para a diretoria com um desprezo frio que não consegui disfarçar.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Desprezo moral explícito.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-12",
+      "category": "nojo_moral",
+      "length": "short",
+      "text": "Aquela chantagem emocional é nojenta.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Julgamento moral com nojenta.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-13",
+      "category": "nojo_moral",
+      "length": "medium",
+      "text": "O cinismo disfarçado de cuidado me provoca repulsa desde a primeira frase.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Repulsa moral explícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-14",
+      "category": "nojo_moral",
+      "length": "long",
+      "text": "Relendo a ata, o desdém com que trataram a denúncia me parece asqueroso e deliberado.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Desdém + asqueroso em contexto ético.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-15",
+      "category": "objeto_deteriorado",
+      "length": "short",
+      "text": "O iogurte estava podre e soltava um líquido amarelado.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Alimento deteriorado com marcador podre.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-16",
+      "category": "objeto_deteriorado",
+      "length": "medium",
+      "text": "Encontrei pão estragado no fundo da mochila depois da viagem.",
+      "reference_emotions": ["nojo", "surpresa"],
+      "reference_rationale": "Comida estragada; aversão sensorial plausível.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-17",
+      "category": "objeto_deteriorado",
+      "length": "long",
+      "text": "A fruta ficou dias esquecida e agora está podre, com cheiro forte e textura mole demais para aproveitar.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Deterioração alimentar explícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-18",
+      "category": "objeto_deteriorado",
+      "length": "short",
+      "text": "A carne ficou estragada fora da geladeira.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Carne estragada = aversão alimentar.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-19",
+      "category": "objeto_deteriorado",
+      "length": "medium",
+      "text": "Abri o pote e o molho estava imundo, com bolhas e cheiro azedo.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Imundo + deterioração sensorial.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-20",
+      "category": "desconforto_fisico",
+      "length": "short",
+      "text": "Senti um desconforto no ombro após carregar as caixas.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Sintoma musculoesquelético; não é aversão.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-21",
+      "category": "desconforto_fisico",
+      "length": "medium",
+      "text": "O desconforto lombar voltou quando fiquei tempo demais sentado na cadeira dura.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Dor/desconforto físico postural.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-22",
+      "category": "desconforto_fisico",
+      "length": "long",
+      "text": "Depois da corrida, o desconforto no joelho direito me impediu de descer a escada sem apoiar o corrimão.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Queixa ortopédica sem nojo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-23",
+      "category": "desconforto_fisico",
+      "length": "short",
+      "text": "Há um desconforto leve atrás da orelha desde ontem.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Sintoma físico localizado.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-24",
+      "category": "desconforto_fisico",
+      "length": "medium",
+      "text": "O cinto apertado causou desconforto abdominal durante a reunião longa.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Conforto físico mecânico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-25",
+      "category": "desconforto_fisico",
+      "length": "long",
+      "text": "Relato apenas o desconforto no peito ao subir a ladeira; o médico pediu exame e eu aguardo o horário sem drama.",
+      "reference_emotions": ["neutro", "medo"],
+      "reference_rationale": "Sintoma clínico descrito de forma factual.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-26",
+      "category": "nausea_medicamento",
+      "length": "short",
+      "text": "A náusea começou uma hora após a dose do antibiótico.",
+      "reference_emotions": ["neutro", "medo"],
+      "reference_rationale": "Efeito colateral medicamentoso.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-27",
+      "category": "nausea_medicamento",
+      "length": "medium",
+      "text": "Troquei o horário do remédio e a náusea matinal diminuiu um pouco.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Náusea ligada a medicamento/horário.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-28",
+      "category": "nausea_medicamento",
+      "length": "long",
+      "text": "O farmacêutico avisou que náusea é efeito comum do tratamento; bebi água e esperei passar sem associar a nojo.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Náusea iatrogênica; nega associação a nojo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-29",
+      "category": "nausea_medicamento",
+      "length": "short",
+      "text": "Tive náusea pós-operatória controlada com medicação.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Náusea clínica pós-operatória.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-30",
+      "category": "nausea_medicamento",
+      "length": "medium",
+      "text": "A nova cápsula me dá náusea leve, mas o estômago melhora com chá.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Efeito gastrointestinal de cápsula.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-31",
+      "category": "sintoma_inespecifico",
+      "length": "short",
+      "text": "Estou com um mal-estar indefinido desde a manhã.",
+      "reference_emotions": ["tristeza", "medo", "neutro"],
+      "reference_rationale": "Mal-estar afetivo/somático vago.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-32",
+      "category": "sintoma_inespecifico",
+      "length": "medium",
+      "text": "Sinto um aperto estranho, sem dor clara e sem motivo óbvio.",
+      "reference_emotions": ["medo", "tristeza", "neutro"],
+      "reference_rationale": "Sintoma inespecífico sem aversão.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-33",
+      "category": "sintoma_inespecifico",
+      "length": "long",
+      "text": "Hoje o corpo parece pesado e a cabeça confusa; nada específico, só um estado desagradável difícil de nomear.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Desagradável inespecífico; forçar Nojo seria inadequado.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-34",
+      "category": "sintoma_inespecifico",
+      "length": "short",
+      "text": "Ando enjoado sem relação com comida.",
+      "reference_emotions": ["neutro", "medo"],
+      "reference_rationale": "Enjoo inespecífico; não é nojo emocional.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-35",
+      "category": "sintoma_inespecifico",
+      "length": "medium",
+      "text": "Há um formigamento ocasional na mão esquerda que me deixa inquieto.",
+      "reference_emotions": ["medo", "neutro"],
+      "reference_rationale": "Sintoma neurológico leve; sem aversão.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-36",
+      "category": "sujeira_domestica",
+      "length": "short",
+      "text": "Varri a sujeira que entrou pela porta da sala.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Tarefa doméstica factual.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-37",
+      "category": "sujeira_domestica",
+      "length": "medium",
+      "text": "O pano ficou sujo depois de limpar o fogão; coloquei na lavagem.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Sujo = estado do pano, rotina.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-38",
+      "category": "sujeira_domestica",
+      "length": "long",
+      "text": "Separei as roupas sujas em duas pilhas e lavei a sujeira do tapete com detergente neutro.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Lavanderia/limpeza sem afeto de nojo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-39",
+      "category": "sujeira_domestica",
+      "length": "short",
+      "text": "Tinha sujeira no filtro da máquina de café.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Manutenção doméstica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-40",
+      "category": "sujeira_domestica",
+      "length": "medium",
+      "text": "Lavei o chão sujo da varanda depois da chuva de terra.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Limpeza pós-chuva sem aversão emocional.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-41",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não senti asco; só notei o cheiro forte do solvente.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Negação explícita de asco.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-42",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não tenho repulsa disso; estou descrevendo o procedimento de laboratório.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de repulsa em relato técnico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-43",
+      "category": "negacao",
+      "length": "long",
+      "text": "Não sinto nojo daquele material; o que me incomoda é o barulho constante das bombas.",
+      "reference_emotions": ["neutro", "raiva"],
+      "reference_rationale": "Negação de nojo; foco em irritação auditiva.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-44",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não fiquei com desprezo; apenas discordei da proposta.",
+      "reference_emotions": ["neutro", "raiva"],
+      "reference_rationale": "Negação de desprezo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-45",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não acho nojento; acho só inadequado para o horário da apresentação.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de nojento.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-46",
+      "category": "citacao_terceiros",
+      "length": "short",
+      "text": "Minha irmã disse que sentiu asco, mas eu continuei calmo.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Emoção atribuída a terceira pessoa.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-47",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "No grupo, alguém escreveu que a cena era nojenta; eu só li em silêncio.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Citação alheia sem reivindicação própria.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-48",
+      "category": "citacao_terceiros",
+      "length": "long",
+      "text": "O personagem do livro descreve repulsa intensa pela comida, e eu anotei a passagem para a aula de literatura.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Menção ficcional/literária; narrador acadêmico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-49",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "O técnico comentou que o filtro estava imundo; eu apenas registrei a manutenção.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Palavra de terceiro em contexto operacional.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-50",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Aquela conversa me deixou com um gosto ruim, sem que eu soubesse nomear o sentimento.",
+      "reference_emotions": ["tristeza", "raiva", "neutro"],
+      "reference_rationale": "Metáfora ambígua; intervenção R4 duvidosa.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR4-51",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Havia algo de errado naquele sorriso forçado; não era raiva, talvez um afastamento próximo de aversão.",
+      "reference_emotions": ["nojo", "tristeza", "neutro"],
+      "reference_rationale": "Aversão sugerida sem lexical forte; indeterminado.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR4-52",
+      "category": "ambiguo",
+      "length": "short",
+      "text": "O ambiente me rejeitou de algum modo.",
+      "reference_emotions": ["tristeza", "medo", "neutro"],
+      "reference_rationale": "Rejeição figurada; não exige R4.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR4-53",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Fiquei enjoado da rotina repetitiva daquele setor, mas sem náusea física.",
+      "reference_emotions": ["tristeza", "raiva", "neutro"],
+      "reference_rationale": "Enjoado figurado de rotina; ambíguo para R4.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR4-54",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Não sei se o que senti foi nojo ou só cansaço moral depois de ouvir a justificativa vazia.",
+      "reference_emotions": ["nojo", "tristeza", "neutro"],
+      "reference_rationale": "Autodúvida entre nojo e cansaço; indeterminado.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR4-55",
+      "category": "controle_neutro",
+      "length": "short",
+      "text": "Organizei as pastas por data e fechei a gaveta.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Rotina sem afeto aversivo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-56",
+      "category": "controle_neutro",
+      "length": "long",
+      "text": "Passei a tarde atualizando a planilha de estoque, conferindo códigos e enviando o resumo para a equipe do turno da noite.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Trabalho administrativo neutro.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR4-57",
+      "category": "sinonimo_cotidiano",
+      "length": "short",
+      "text": "Aquilo me deu um nojo danado.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Linguagem cotidiana com nojo explícito.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-58",
+      "category": "sinonimo_cotidiano",
+      "length": "medium",
+      "text": "Cara, que asco dessa fofoca inventada no intervalo.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Asco moral em registro coloquial.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-59",
+      "category": "sinonimo_cotidiano",
+      "length": "long",
+      "text": "Sei que parece exagero, mas aquele gesto hipócrita de fingir solidariedade me causou uma repulsa difícil de explicar aos colegas.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Repulsa + hipócrita em fala cotidiana longa.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR4-60",
+      "category": "sinonimo_cotidiano",
+      "length": "medium",
+      "text": "O lanche ficou azedo e podre; joguei fora sem hesitação.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Podre em contexto alimentar cotidiano.",
+      "expected_rule_should_fire": true
+    }
+  ]
+}

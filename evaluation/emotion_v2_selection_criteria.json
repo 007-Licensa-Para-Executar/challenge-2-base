@@ -1,0 +1,22 @@
+{
+  "purpose": "Seleção do candidato Emotion-v2 apenas na validação. Teste e holdout são report-only.",
+  "weights": {
+    "multilabel_f1_macro": 0.30,
+    "primary_f1_macro": 0.25,
+    "recall_medo_primary": 0.15,
+    "recall_nojo_primary": 0.15,
+    "neutro_primary_accuracy": 0.10,
+    "primary_f1_macro_long": 0.05
+  },
+  "hard_constraints": {
+    "min_multilabel_f1_macro": 0.45,
+    "min_neutro_primary_accuracy": 0.50,
+    "abstention_rate_range": [0.005, 0.20],
+    "max_mean_confidence_on_primary_errors": 0.90,
+    "note_max_prob_policy": "Política max_prob pode ter abstention_rate=0 e ainda assim competir."
+  },
+  "heads_compared": ["linear", "mlp"],
+  "primary_policies_swept": ["max_prob_active", "max_prob", "relative_threshold"],
+  "holdout_used_for_selection": false,
+  "test_used_for_selection": false
+}

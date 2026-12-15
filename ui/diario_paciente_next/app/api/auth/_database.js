@@ -1,6 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import {
+  countPatientCareIndicators,
+  entryFromDiaryRow,
+} from "../../lib/domain/clinicalIndicators.js";
 
 let database = null;
 let databasePath = null;
@@ -217,6 +221,7 @@ export function getAuthDatabase() {
     ["agent1_json", "TEXT"],
     ["analysis_source", "TEXT"],
     ["analyzed_at", "INTEGER"],
+    ["emotion_provenance_json", "TEXT"],
   ]) {
     if (!diaryColumns.has(name)) {
       safeAlter(database, `ALTER TABLE diary_entries ADD COLUMN ${name} ${definition}`);
@@ -259,15 +264,33 @@ export function listarPacientesDoPortal() {
   `);
   const statsByPatient = new Map(stats.all().map((row) => [row.patient_id, row]));
 
+  // Contagens aditivas: textualRiskCount exige o mesmo critério JS do painel (não SUM SQL).
+  const careByPatient = new Map();
+  const diaryRows = db
+    .prepare(
+      `SELECT patient_id, text, polarity_score, is_risk_emotion, agent1_json FROM diary_entries`,
+    )
+    .all();
+  for (const diaryRow of diaryRows) {
+    const list = careByPatient.get(diaryRow.patient_id) || [];
+    list.push(entryFromDiaryRow(diaryRow));
+    careByPatient.set(diaryRow.patient_id, list);
+  }
+
   return patients.map((patient) => {
     const row = statsByPatient.get(patient.id);
     const total = Number(row?.total_entries || 0);
     const positive = Number(row?.positive_entries || 0);
     const negative = Number(row?.negative_entries || 0);
+    const care = countPatientCareIndicators(careByPatient.get(patient.id) || []);
     return {
       ...toPortalPatientRecord(patient),
       entryCount: total,
+      // LEGADO (lista): SUM(is_risk_emotion). Semântica ≠ summary.riskCount do detalhe.
       riskCount: Number(row?.risk_entries || 0),
+      emotionCareCount: care.emotionCareCount,
+      textualRiskCount: care.textualRiskCount,
+      negativePolarityCount: care.negativePolarityCount,
       valenceBreakdown: { positive, neutral: Math.max(0, total - positive - negative), negative },
       lastEntryAt: row?.last_entry_at ? new Date(row.last_entry_at).toISOString() : null,
     };

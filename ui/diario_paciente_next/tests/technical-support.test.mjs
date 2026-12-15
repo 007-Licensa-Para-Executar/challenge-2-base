@@ -74,5 +74,5 @@ test("an explicit record question about the selected patient does not go to the 
     false,
   );
   assert.equal(asksSelectedPatientRecords("O que é transferência no caso de Ana?", "Ana de Exemplo"), false);
-  assert.equal(PATIENT_RECORDS_MESSAGE.includes("Trechos citados"), true);
+  assert.equal(PATIENT_RECORDS_MESSAGE.includes("Diário"), true);
 });

@@ -7,6 +7,8 @@ import {
 import { integrationEnabled, integrationPatient, localDemo } from "../../../lib/integrationDemo.js";
 import { runDashboardCli, runIntegration, runOrchestratorCli } from "../../../lib/dashboardBridge.js";
 import { DEMO_PATIENT_ID, getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
+import { buildDiaryRagSourceTitle } from "../../../psicologa/copilotContextSeed.js";
+import { normalizeDiaryRagResult } from "../../../psicologa/ragResultNormalize.js";
 import { requirePsicologaAuth } from "../_auth.js";
 import { archiveCopilotAnswer } from "./_history.js";
 
@@ -267,6 +269,10 @@ export async function POST(request) {
         created_at: entry.created_at,
         input_type: entry.input_type || "text",
         macro_tema: entry.theme_macro || null,
+        primary_emotion: entry.primary_emotion || null,
+        polarity_score: entry.polarity_score ?? null,
+        // Estimativas só no título de origem — o texto indexado permanece o relato do paciente.
+        source_title: buildDiaryRagSourceTitle(entry),
       })),
       ...reportEntries,
     ];
@@ -304,7 +310,7 @@ export async function POST(request) {
     const warnings = unindexedReports.length > 0
       ? [unindexedReportsMessage(unindexedReports, { hasSearchableEntries: true })]
       : [];
-    return Response.json({ ...result, warnings }, { headers: noStore });
+    return Response.json({ ...normalizeDiaryRagResult(result), warnings }, { headers: noStore });
   } catch (error) {
     if (requestGenerationMode === "ollama") {
       return Response.json(

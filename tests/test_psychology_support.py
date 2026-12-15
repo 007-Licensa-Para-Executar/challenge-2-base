@@ -244,7 +244,15 @@ def test_dispatch_active_commands_ping_warmup_and_extract_report(monkeypatch):
     calls = []
     monkeypatch.setattr(cli, "_get_emotion_predictor", lambda: calls.append("emotion"))
     monkeypatch.setattr(cli, "_get_theme_predictor", lambda: calls.append("theme"))
-    assert cli._dispatch("warmup", {}) == {"warm": True}
+    monkeypatch.setattr(
+        cli,
+        "_theme_status",
+        lambda **kwargs: {"selected": "v1", "ready": True, **kwargs},
+    )
+    cli._THEME_ARTIFACT_META = None
+    warmup = cli._dispatch("warmup", {})
+    assert warmup["warm"] is True
+    assert warmup["theme"]["selected"] == "v1"
     assert calls == ["emotion", "theme"]
 
     sentinel = {"text": "relatorio", "pages": 1}

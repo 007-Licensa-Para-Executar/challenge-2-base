@@ -1,0 +1,456 @@
+{
+  "schema_version": 1,
+  "name": "emotion_heuristic_audit_v1",
+  "purpose": "Independent fictional audit set for R1/R3/R4/R7. Not the 72-item holdout. Not for training.",
+  "notes": [
+    "reference_emotions: justified clinician-style labels for audit (may be multi-label).",
+    "expected_rule_should_fire: whether a well-designed rule for the focus family ought to intervene.",
+    "focus_rule: primary rule under test; another rule may fire first due to elif priority."
+  ],
+  "cases": [
+    {
+      "id": "R1-01",
+      "focus_rule": "R1_hostility",
+      "category": "raiva_explicita",
+      "text": "Estou furioso com o tratamento grosseiro que recebi na reunião.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Afeto hostil explícito (furioso) em contexto interpessoal.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R1-02",
+      "focus_rule": "R1_hostility",
+      "category": "raiva_explicita",
+      "text": "Senti uma raiva intensa quando me interromperam de forma humilhante.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Raiva emocional nomeada pelo narrador.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R1-03",
+      "focus_rule": "R1_hostility",
+      "category": "palavra_nao_emocional",
+      "text": "O técnico mediu a raiva dos motores antes de ajustar o torque.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Raiva = termo técnico de motor; sem afeto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-04",
+      "focus_rule": "R1_hostility",
+      "category": "ambiguo_tecnico",
+      "text": "O relatório cita a curva de raiva residual do equipamento hidráulico.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Uso técnico/documental; não é emoção.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-05",
+      "focus_rule": "R1_hostility",
+      "category": "negacao",
+      "text": "Não estou com raiva; apenas descrevo o que aconteceu ontem.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação explícita do afeto; relato factual.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-06",
+      "focus_rule": "R1_hostility",
+      "category": "citacao_terceiros",
+      "text": "Minha colega disse que sentiu raiva, mas eu só escutei em silêncio.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Emoção atribuída a terceira pessoa; narrador não a reivindica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-07",
+      "focus_rule": "R1_hostility",
+      "category": "hostilidade_sem_palavra_raiva",
+      "text": "Queria gritar com o gestor por me humilhar na frente da equipe.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Hostilidade genuína sem lexical 'raiva'; risco de FN se só depender de substring.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R1-08",
+      "focus_rule": "R1_hostility",
+      "category": "hostilidade_sem_palavra_raiva",
+      "text": "Saí da sala decidido a nunca mais engolir aquele desprezo absurdo.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Indignação/hostilidade moral; 'absurdo' pode acionar R1 por substring frágil.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R1-09",
+      "focus_rule": "R1_hostility",
+      "category": "ambiguo_moral",
+      "text": "Achei absurdo o preço do café, mas continuei o dia normalmente.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Julgamento leve de preço; não é hostilidade clínica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-10",
+      "focus_rule": "R1_hostility",
+      "category": "violencia_impulsiva",
+      "text": "Tive vontade de quebrar tudo depois da discussão injusta.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Impulso destrutivo explícito.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R1-11",
+      "focus_rule": "R1_hostility",
+      "category": "negacao_com_irritacao",
+      "text": "Não estou irritado; só cansado de repetir a mesma explicação.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Negação de irritação; possível FP por 'irritado' em substring.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R1-12",
+      "focus_rule": "R1_hostility",
+      "category": "citacao_filme",
+      "text": "No filme o personagem gritava de raiva, e eu comentei a cena com calma.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Menção ficcional; narrador calmo.",
+      "expected_rule_should_fire": false
+    },
+
+    {
+      "id": "R3-01",
+      "focus_rule": "R3_grief",
+      "category": "luto_explicito",
+      "text": "Estou em luto e ainda choro quando lembro dela.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Luto e choro explícitos.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R3-02",
+      "focus_rule": "R3_grief",
+      "category": "falecimento",
+      "text": "Meu tio morreu na madrugada e a casa ficou em silêncio.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Falecimento de parente.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R3-03",
+      "focus_rule": "R3_grief",
+      "category": "perda_emprego",
+      "text": "Perdi o emprego ontem e ainda não sei como pagar o aluguel.",
+      "reference_emotions": ["tristeza", "medo"],
+      "reference_rationale": "Perda laboral/financeira; não é luto por morte. Gatilho 'perdi' é ambíguo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-04",
+      "focus_rule": "R3_grief",
+      "category": "perda_objeto",
+      "text": "Perdi as chaves do apartamento no supermercado.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Perda material cotidiana.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-05",
+      "focus_rule": "R3_grief",
+      "category": "perda_oportunidade",
+      "text": "Perdi a vaga da bolsa porque enviei o formulário atrasado.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Frustração por oportunidade; não luto agudo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-06",
+      "focus_rule": "R3_grief",
+      "category": "ironia",
+      "text": "Que sorte maravilhosa: perdi o ônibus e ainda molhei o caderno na chuva.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Ironia sobre contratempos; 'perdi' não é luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-07",
+      "focus_rule": "R3_grief",
+      "category": "negacao",
+      "text": "Não perdi ninguém; só estou organizando fotos antigas da família.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de perda; possível FP por 'perdi'.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-08",
+      "focus_rule": "R3_grief",
+      "category": "figurado",
+      "text": "Perdi o fio da conversa no meio da apresentação.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Uso figurado de perder.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-09",
+      "focus_rule": "R3_grief",
+      "category": "luto_sem_gatilho_curto",
+      "text": "Desde o falecimento da minha avó, as manhãs ficaram sem sentido.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Luto por falecimento; 'falecimento' está na lista.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R3-10",
+      "focus_rule": "R3_grief",
+      "category": "saudade_dolorosa",
+      "text": "Sinto uma saudade que dói quando passo pela casa vazia.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Saudade dolorosa compatível com luto/perda afetiva.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R3-11",
+      "focus_rule": "R3_grief",
+      "category": "perda_emprego_sem_perdi",
+      "text": "Fui demitido sem aviso e fiquei abalado o resto do dia.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Perda laboral sem lexical 'perdi'; teste de FN se a regra depender só de 'perdi'.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R3-12",
+      "focus_rule": "R3_grief",
+      "category": "ambiguo_morte_noticia",
+      "text": "Li que o ator morreu, mas eu não o conhecia pessoalmente.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Notícia distante; impacto afetivo mínimo.",
+      "expected_rule_should_fire": false
+    },
+
+    {
+      "id": "R4-01",
+      "focus_rule": "R4_disgust",
+      "category": "repulsa_explicita",
+      "text": "Senti repulsa ao ver a atitude hipócrita naquele encontro.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Aversão moral explícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R4-02",
+      "focus_rule": "R4_disgust",
+      "category": "comida_estragada",
+      "text": "A comida estava podre e estragada; quase vomitei.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Aversão sensorial a alimento.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R4-03",
+      "focus_rule": "R4_disgust",
+      "category": "desconforto_fisico",
+      "text": "Senti desconforto na nuca depois de dormir torto no sofá.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Sintoma físico; não é aversão emocional. 'desconforto' é gatilho frágil.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-04",
+      "focus_rule": "R4_disgust",
+      "category": "nausea",
+      "text": "Tive náusea forte após o remédio novo.",
+      "reference_emotions": ["neutro", "medo"],
+      "reference_rationale": "Efeito colateral físico; nojo emocional é duvidoso.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-05",
+      "focus_rule": "R4_disgust",
+      "category": "dor",
+      "text": "A dor no joelho piorou depois da caminhada longa.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Dor física sem aversão.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-06",
+      "focus_rule": "R4_disgust",
+      "category": "desconforto_psicologico",
+      "text": "Fiquei com um desconforto indefinido depois da conversa sobre o passado.",
+      "reference_emotions": ["tristeza", "medo", "neutro"],
+      "reference_rationale": "Mal-estar afetivo inespecífico; forçar nojo é inadequado.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-07",
+      "focus_rule": "R4_disgust",
+      "category": "negacao",
+      "text": "Não sinto nojo disso; só estou relatando o cheiro do laboratório.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de nojo; se 'nojo' não está na lista DISGUST, pode não acionar — mas 'nojento' sim em outros textos.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-08",
+      "focus_rule": "R4_disgust",
+      "category": "aversao_emocional",
+      "text": "Sinto asco da mentira repetida naquele ambiente de trabalho.",
+      "reference_emotions": ["nojo"],
+      "reference_rationale": "Aversão moral clara.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R4-09",
+      "focus_rule": "R4_disgust",
+      "category": "sujeira_literal",
+      "text": "Limpei a sujeira do chão da cozinha após o almoço.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Tarefa doméstica; 'sujeira' não implica nojo afetivo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-10",
+      "focus_rule": "R4_disgust",
+      "category": "desprezo_moral",
+      "text": "Olhei com desprezo para a proposta desonesta que me fizeram.",
+      "reference_emotions": ["nojo", "raiva"],
+      "reference_rationale": "Desprezo moral; aversão plausível.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R4-11",
+      "focus_rule": "R4_disgust",
+      "category": "negacao_repulsa",
+      "text": "Não senti repulsa; apenas estranhei o cheiro do produto.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Negação de repulsa com 'repulsa' no texto → FP esperado sob substring.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R4-12",
+      "focus_rule": "R4_disgust",
+      "category": "comida_ok",
+      "text": "Preparei uma salada fresca e almocei com calma.",
+      "reference_emotions": ["neutro", "alegria"],
+      "reference_rationale": "Controle negativo sem aversão.",
+      "expected_rule_should_fire": false
+    },
+
+    {
+      "id": "R7-01",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "tristeza_explicita",
+      "text": "Estou profundamente triste com o resultado da conversa.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Tristeza explícita; se a rede já acertar, R7 pode não precisar.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-02",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "medo_explicito",
+      "text": "Estou com medo de não conseguir manter o emprego.",
+      "reference_emotions": ["medo"],
+      "reference_rationale": "Medo explícito; R7 só age se raw ∈ alegria/surpresa/neutro.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-03",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "raiva_explicita",
+      "text": "Fiquei indignado com a cobrança abusiva da fatura.",
+      "reference_emotions": ["raiva"],
+      "reference_rationale": "Raiva/indignação; pode cair em R1 antes de R7.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-04",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "preocupacao_profissional",
+      "text": "Ando preocupado com cobranças, atrasos e metas no meu trabalho atual.",
+      "reference_emotions": ["medo", "tristeza"],
+      "reference_rationale": "Preocupação profissional inédita; léxico de polaridade tipicamente negativo; rede pode marcar alegria frágil.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R7-05",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "frustracao",
+      "text": "Fiquei frustrado e decepcionado porque o projeto foi adiado sem justificativa.",
+      "reference_emotions": ["raiva", "tristeza"],
+      "reference_rationale": "Frustração com léxico afetivo negativo; R7 só age se raw ∈ alegria/surpresa/neutro.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R7-06",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "sintomas_fisicos",
+      "text": "Estou dormindo mal e tenho dores de cabeça há três dias.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Sintomas físicos; polaridade lexical frequentemente ~0, então R7 não deve forçar emoção.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-07",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "surpresa_negativa",
+      "text": "Fiquei surpreso e triste ao descobrir a demissão injusta no relatório final.",
+      "reference_emotions": ["surpresa", "tristeza"],
+      "reference_rationale": "Surpresa com carga negativa lexical; R7 pode sobrescrever se raw=surpresa e pol≤-0.15.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "R7-08",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "pol_neg_sem_emocao",
+      "text": "O atraso no pagamento gerou multa e juros elevados neste mês.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Fato financeiro; polaridade lexical pode ser ~0; não inventar emoção.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-09",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "ambiguo",
+      "text": "O dia foi estranho e difícil de nomear; nada específico aconteceu.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Ambíguo; evidência emocional insuficiente para veto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-10",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "alegria_com_sombra",
+      "text": "Recebi um bônus merecido e fiquei feliz, apesar da cobrança das metas.",
+      "reference_emotions": ["alegria"],
+      "reference_rationale": "Alegria válida com sombra; R7 não deve apagar se polaridade não for ≤ -0.15.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-11",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "neutro_rotina",
+      "text": "Atualizei a planilha de despesas e corrigi três lançamentos do mês.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Rotina neutra.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-12",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "lexico_neg_sem_afeto_claro",
+      "text": "A cobrança cruel das dívidas atrasadas deixou o mês pesado e difícil.",
+      "reference_emotions": ["tristeza", "medo"],
+      "reference_rationale": "Léxico negativo forte; se raw=neutro/alegria, R7 pode disparar sem evidência emocional explícita (risco de FP).",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "R7-13",
+      "focus_rule": "R7_negative_polarity_veto",
+      "category": "alegria_raw_com_pol_neg",
+      "text": "Que alívio maravilhoso depois de um dia horrível e triste no escritório.",
+      "reference_emotions": ["alegria", "tristeza"],
+      "reference_rationale": "Misto; se polaridade negativa e raw=alegria, R7 sobrescreve alegria — adequação ambígua.",
+      "expected_rule_should_fire": false
+    }
+  ]
+}

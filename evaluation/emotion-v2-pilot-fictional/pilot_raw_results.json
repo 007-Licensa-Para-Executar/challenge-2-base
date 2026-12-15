@@ -1,0 +1,1386 @@
+{
+  "email": "pilot_r134_1797367622@example.test",
+  "patient_id": "daec20cf-a510-4d4f-8836-7d74715f9194",
+  "package_sha256": "f21a8c21e50d4aa30ef4f38052e924ce19676236ed43eea5a64af38c0de1588d",
+  "n_processed": 40,
+  "api_failures": 0,
+  "mismatches_post_sqlite_api": [],
+  "interruptions": [
+    {
+      "type": "profile_mismatch",
+      "id": "N01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "N02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "N03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "N04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "N05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "N06",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "N06",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "P01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "P01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "P02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "P02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "P03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "P03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "P04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "P04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "P05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "P05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "T01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "T01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "T02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "T02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "T03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "T03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "T04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "T04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "T05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "T05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "M01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "M01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "M02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "M02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "M03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "M03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "M04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "M04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "M05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "M05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "R01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "R01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "R02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "R02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "R03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "R03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "R04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "R04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "R05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "R05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "A01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "A01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "A02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "A02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "A03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "A03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "A04",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "A04",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "A05",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "A05",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "S01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "S01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "S02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "S02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "S03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "S03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "F01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "F01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "F02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "F02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "F03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "F03",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "X01",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "X01",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "X02",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "X02",
+      "schema": null
+    },
+    {
+      "type": "profile_mismatch",
+      "id": "X03",
+      "profile": null
+    },
+    {
+      "type": "provenance_corrupt",
+      "id": "X03",
+      "schema": null
+    }
+  ],
+  "health_after": {
+    "ok": true,
+    "db": "ok",
+    "artifacts": {
+      "themeModel": true,
+      "themeEmbedder": true,
+      "emotionModel": true
+    },
+    "theme": {
+      "selected": "theme-v2-balanced",
+      "ready": true,
+      "compatible": true
+    },
+    "emotion": {
+      "selected": "baseline-tfidf",
+      "ready": true,
+      "compatible": true,
+      "heuristicProfile": "revised_r134",
+      "heuristicRevisions": {
+        "r1": "revised",
+        "r3": "revised",
+        "r4": "revised"
+      }
+    },
+    "heuristics": {
+      "selected": "revised_r134",
+      "r1": "revised",
+      "r3": "revised",
+      "r4": "revised",
+      "ready": true,
+      "compatible": true
+    },
+    "workerWarm": true
+  },
+  "results": [
+    {
+      "id": "N01",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.096,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "N02",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.066,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "N03",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.061,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "N04",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.062,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "N05",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.075,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "N06",
+      "category": "neutro",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.072,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "P01",
+      "category": "positivo",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.058,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "P02",
+      "category": "positivo",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.064,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "P03",
+      "category": "positivo",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.072,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "P04",
+      "category": "positivo",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "alegria",
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.076,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "P05",
+      "category": "positivo",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.061,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "T01",
+      "category": "tristeza_luto",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.067,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "T02",
+      "category": "tristeza_luto",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.067,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "T03",
+      "category": "tristeza_luto",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.066,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "T04",
+      "category": "tristeza_luto",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.065,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "T05",
+      "category": "tristeza_luto",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.06,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "M01",
+      "category": "medo_preocupacao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.066,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "M02",
+      "category": "medo_preocupacao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "expected_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.067,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "M03",
+      "category": "medo_preocupacao",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.061,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "M04",
+      "category": "medo_preocupacao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.057,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "M05",
+      "category": "medo_preocupacao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "expected_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.056,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "R01",
+      "category": "raiva_hostilidade",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.053,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "R02",
+      "category": "raiva_hostilidade",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.054,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "R03",
+      "category": "raiva_hostilidade",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.054,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "R04",
+      "category": "raiva_hostilidade",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "raiva",
+        "tristeza"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.055,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "R05",
+      "category": "raiva_hostilidade",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "raiva"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.057,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "A01",
+      "category": "nojo_aversao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho"
+      ],
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.06,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "A02",
+      "category": "nojo_aversao",
+      "ambiguous": false,
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho"
+      ],
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.054,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": true
+    },
+    {
+      "id": "A03",
+      "category": "nojo_aversao",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho",
+        "raiva"
+      ],
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.056,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "A04",
+      "category": "nojo_aversao",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "raiva",
+        "tristeza",
+        "nojo",
+        "nojinho"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.053,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "A05",
+      "category": "nojo_aversao",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho",
+        "raiva"
+      ],
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.053,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "S01",
+      "category": "surpresa",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.057,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "S02",
+      "category": "surpresa",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria",
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.055,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "S03",
+      "category": "surpresa",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria",
+        "tristeza"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.056,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "F01",
+      "category": "sintoma_fisico",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "nojo",
+        "nojinho"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.059,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "F02",
+      "category": "sintoma_fisico",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "medo"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.058,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "F03",
+      "category": "sintoma_fisico",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "medo",
+        "tristeza"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.054,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "X01",
+      "category": "ambiguo_multiplo",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "tristeza",
+        "alegria",
+        "neutro"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.055,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "X02",
+      "category": "ambiguo_multiplo",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "raiva",
+        "medo"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "http": 200,
+      "elapsed": 0.055,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    },
+    {
+      "id": "X03",
+      "category": "ambiguo_multiplo",
+      "ambiguous": true,
+      "acceptable_emotions": [
+        "tristeza",
+        "medo",
+        "raiva"
+      ],
+      "expected_rules": [],
+      "expected_textual_risk": "presente",
+      "http": 200,
+      "elapsed": 0.058,
+      "entry_id": null,
+      "post_primary": null,
+      "post_confidence": null,
+      "post_is_risk_emotion": null,
+      "post_prov_profile": null,
+      "sqlite": null,
+      "api": null,
+      "pred_norm": "",
+      "label_match": false,
+      "clear_case": false
+    }
+  ]
+}

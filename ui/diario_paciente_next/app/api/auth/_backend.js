@@ -48,6 +48,7 @@ export function enrichDiaryRow(row) {
   if (!row) return null;
   const agent1 = parseJsonSafe(row.agent1_json, null);
   const themeScores = parseJsonSafe(row.theme_scores_json, null);
+  const emotionProvenance = parseJsonSafe(row.emotion_provenance_json, null);
   const rawThemeConf = row.theme_confidence ?? agent1?.confianca_macro_tema ?? null;
   const rawPolarity = row.polarity_score ?? agent1?.score_polaridade ?? null;
 
@@ -74,6 +75,7 @@ export function enrichDiaryRow(row) {
     theme_scores: themeScores,
     polarity_score: rawPolarity !== null && rawPolarity !== undefined ? Number(rawPolarity) : null,
     analysis_source: row.analysis_source || null,
+    emotion_provenance: emotionProvenance,
     agent1,
   };
 }
@@ -235,6 +237,17 @@ export function encerrarSessao(request) {
 }
 
 // Salva um relato do diário associado ao paciente e à emoção detectada pelo modelo (com suporte a áudio).
+function serializeEmotionProvenance(emotion) {
+  const provenance = emotion?.emotion_provenance;
+  if (!provenance || typeof provenance !== "object") return null;
+  if (Number(provenance.schema_version) !== 1) return null;
+  try {
+    return JSON.stringify(provenance);
+  } catch {
+    return null;
+  }
+}
+
 export function salvarDiario({
   patientId,
   text,
@@ -247,13 +260,15 @@ export function salvarDiario({
   const db = getAuthDatabase();
   const id = randomUUID();
   const agora = Date.now();
+  const emotionProvenanceJson = serializeEmotionProvenance(emotion);
 
   db.prepare(
     `INSERT INTO diary_entries (
       id, patient_id, text, primary_emotion, character, color_hex,
       color_secondary_hex, sub_emotion_name, sub_emotion_symbol,
-      confidence, is_risk_emotion, input_type, audio_name, audio_duration, audio_data, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      confidence, is_risk_emotion, input_type, audio_name, audio_duration, audio_data,
+      emotion_provenance_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     patientId,
@@ -270,6 +285,7 @@ export function salvarDiario({
     audioName || null,
     audioDuration || null,
     audioData || null,
+    emotionProvenanceJson,
     agora,
   );
 

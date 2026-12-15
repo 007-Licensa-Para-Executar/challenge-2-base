@@ -1,0 +1,1225 @@
+{
+  "schema_version": 1,
+  "name": "emotion_r134_interaction_eval_v1",
+  "purpose": "Independent fictional set for factorial interaction of R1/R3/R4 revisions. Labels frozen before inference. Diagnostic only; not for selecting a winning combo then revalidating on same sample.",
+  "notes": [
+    "justified_rules lists rules that would be clinically/linguistically justified when determinable; null when indeterminate.",
+    "primary_acceptable is optional preferred primary when one exists; reference_emotions may be multi-label.",
+    "Must not overlap audit_v1, holdout_v2, R1/R3/R4 independent sets, or emotion development test strings."
+  ],
+  "label_frozen_before_inference": true,
+  "cases": [
+    {
+      "id": "IX-01",
+      "category": "controle_raiva",
+      "length": "short",
+      "text": "Estou furioso com a cobrança pública na reunião de hoje.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Raiva explícita única.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-02",
+      "category": "controle_raiva",
+      "length": "medium",
+      "text": "Senti uma raiva intensa quando me acusaram de algo que não fiz no projeto.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Raiva explícita única.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-03",
+      "category": "controle_luto",
+      "length": "short",
+      "text": "Estou em luto pela minha tia e ainda choro à noite.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Luto familiar explícito.",
+      "justified_rules": [
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-04",
+      "category": "controle_luto",
+      "length": "medium",
+      "text": "Desde o falecimento do meu avô, a casa ficou silenciosa demais.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Falecimento de avô.",
+      "justified_rules": [
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-05",
+      "category": "controle_nojo",
+      "length": "short",
+      "text": "Senti repulsa ao encontrar comida estragada na geladeira.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Repulsa explícita.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-06",
+      "category": "controle_nojo",
+      "length": "medium",
+      "text": "Olhei com desprezo a proposta desonesta que me apresentaram ontem.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Desprezo moral explícito.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-07",
+      "category": "controle_neutro",
+      "length": "short",
+      "text": "Atualizei a planilha e arquivei os recibos do mês.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Rotina neutra.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-08",
+      "category": "controle_neutro",
+      "length": "medium",
+      "text": "Caminhei até a biblioteca, devolvi dois livros e voltei para casa.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Rotina neutra.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-09",
+      "category": "controle_raiva",
+      "length": "long",
+      "text": "Depois da discussão injusta na equipe, saí revoltado e precisei caminhar até me acalmar.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Revolta/hostilidade única.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-10",
+      "category": "controle_luto",
+      "length": "long",
+      "text": "Chorei o dia todo lembrando da minha mãe; o velório ainda parece ontem.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Luto materno inequívoco.",
+      "justified_rules": [
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-11",
+      "category": "controle_nojo",
+      "length": "long",
+      "text": "A sujeira noja e a comida podre no armário me fizeram sentir asco imediato.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Asco/podre/sujeira com aversão.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-12",
+      "category": "controle_alegria",
+      "length": "short",
+      "text": "Fiquei feliz e grato pela notícia boa do exame.",
+      "reference_emotions": [
+        "alegria"
+      ],
+      "primary_acceptable": "alegria",
+      "reference_rationale": "Alegria explícita (possível R2).",
+      "justified_rules": [
+        "R2_positive_polarity_veto"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-13",
+      "category": "raiva_luto",
+      "length": "medium",
+      "text": "Estou em luto pelo meu pai e furioso com quem mentiu sobre a internação.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto + raiva genuínas; prioridade R1 se ambos dispararem.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-14",
+      "category": "raiva_luto",
+      "length": "long",
+      "text": "Chorando sem parar depois do enterro e, ao mesmo tempo, com raiva da demora do hospital.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto inequívoco + raiva nomeada.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-15",
+      "category": "raiva_luto",
+      "length": "short",
+      "text": "Perdi minha irmã e estou indignado com o desrespeito no velório.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Perda familiar + indignação.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-16",
+      "category": "raiva_luto",
+      "length": "medium",
+      "text": "Sinto saudade que dói do meu tio e revolta contra quem espalhou boatos após a morte.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Saudade dolorosa + revolta.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-17",
+      "category": "raiva_luto",
+      "length": "long",
+      "text": "Desde o falecimento da minha amiga, fico irritado quando alguém trata a ausência como detalhe.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto por amiga + irritação.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-18",
+      "category": "raiva_luto",
+      "length": "short",
+      "text": "Estou em luto e com ódio de quem abandonou a família naquela semana.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto + ódio.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-19",
+      "category": "raiva_luto",
+      "length": "medium",
+      "text": "Meu marido morreu e eu saí da reunião furiosa com o tom frio do médico.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Morte de marido + fúria.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-20",
+      "category": "raiva_luto",
+      "length": "long",
+      "text": "A perda dolorosa da minha filha veio junto com a vontade de gritar com quem minimizou o sofrimento.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Perda dolorosa + impulso hostil.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-21",
+      "category": "raiva_nojo",
+      "length": "medium",
+      "text": "Senti raiva e asco da mentira repetida naquele ambiente de trabalho.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Raiva + asco explícitos.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-22",
+      "category": "raiva_nojo",
+      "length": "short",
+      "text": "Estou furioso e com repulsa da hipocrisia da chefia.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Fúria + repulsa/hipocrisia.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-23",
+      "category": "raiva_nojo",
+      "length": "long",
+      "text": "Depois do desprezo absurdo na sala, fiquei revoltado e com nojo da atitude.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Desprezo/absurdo + revolta + nojo.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-24",
+      "category": "raiva_nojo",
+      "length": "medium",
+      "text": "Queria gritar com ele e, ao mesmo tempo, senti asco do jeito como me tratou.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Hostilidade + asco.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-25",
+      "category": "raiva_nojo",
+      "length": "short",
+      "text": "Irritado e com náusea moral diante da proposta podre.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Irritação + náusea/podre.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-26",
+      "category": "raiva_nojo",
+      "length": "long",
+      "text": "A comida estava estragada e ainda me xingaram; saí com raiva e vontade de vomitar.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Estragada/vomitar + raiva.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-27",
+      "category": "raiva_nojo",
+      "length": "medium",
+      "text": "Olhei com desprezo e indignação a fraude descoberta no relatório.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Desprezo + indignação.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-28",
+      "category": "raiva_nojo",
+      "length": "short",
+      "text": "Senti ódio e asco daquele comentário nojento.",
+      "reference_emotions": [
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Ódio + asco/nojento.",
+      "justified_rules": [
+        "R1_hostility",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-29",
+      "category": "tristeza_nojo",
+      "length": "medium",
+      "text": "Estou triste e com repulsa da forma como trataram o caso na família.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Tristeza + repulsa sem luto lexical obrigatório.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-30",
+      "category": "tristeza_nojo",
+      "length": "long",
+      "text": "Choro fácil e ainda sinto asco quando lembro da conversa hipócrita no enterro.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Tristeza + asco/hipócrita em contexto de enterro (R3 pode ou não).",
+      "justified_rules": [
+        "R3_grief",
+        "R4_disgust"
+      ],
+      "indeterminate": true
+    },
+    {
+      "id": "IX-31",
+      "category": "tristeza_nojo",
+      "length": "short",
+      "text": "Triste e com nojo da sujeira emocional deixada por eles.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Tristeza + nojo/sujeira emocional.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-32",
+      "category": "tristeza_nojo",
+      "length": "medium",
+      "text": "Sinto desânimo e desprezo por quem mentiu na mediação.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Desânimo + desprezo (R6 possível).",
+      "justified_rules": [
+        "R4_disgust",
+        "R6_dejection"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-33",
+      "category": "tristeza_nojo",
+      "length": "long",
+      "text": "A saudade que dói vem misturada com asco das brigas que estragaram o último encontro.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Saudade dolorosa + asco.",
+      "justified_rules": [
+        "R3_grief",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-34",
+      "category": "tristeza_nojo",
+      "length": "short",
+      "text": "Estou abatido e enjoado com a falsidade do ambiente.",
+      "reference_emotions": [
+        "tristeza",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Abatimento + aversão sem lexical clássico de R4; ambíguo para regras.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-35",
+      "category": "hostilidade_perda",
+      "length": "medium",
+      "text": "Perdi o emprego e estou furioso com a forma humilhante do aviso.",
+      "reference_emotions": [
+        "raiva",
+        "tristeza"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Perda de emprego (não luto) + fúria; R1 justificado, R3 original pode FP.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-36",
+      "category": "hostilidade_perda",
+      "length": "long",
+      "text": "Quando perdi as chaves do apartamento, fiquei irritado, não em luto.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Perda de objeto + irritação; R3 não deve.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-37",
+      "category": "hostilidade_perda",
+      "length": "short",
+      "text": "Perdi a vaga e estou revoltado com o processo.",
+      "reference_emotions": [
+        "raiva",
+        "tristeza"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Perda de oportunidade + revolta.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-38",
+      "category": "hostilidade_perda",
+      "length": "medium",
+      "text": "Estou em luto pela minha mãe e quero gritar com quem chegou atrasado ao enterro.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto + hostilidade dirigida.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-39",
+      "category": "hostilidade_perda",
+      "length": "long",
+      "text": "Depois que meu amigo morreu, a raiva da negligência hospitalar não passa.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Morte de amigo + raiva.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-40",
+      "category": "hostilidade_perda",
+      "length": "short",
+      "text": "Perdi a bolsa e fiquei só chateado, sem raiva.",
+      "reference_emotions": [
+        "tristeza",
+        "neutro"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Perda de objeto sem hostilidade; R1/R3 não devem.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-41",
+      "category": "negacao_cruzada",
+      "length": "medium",
+      "text": "Não estou com raiva nem em luto; só relato o que ouvi na reunião.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação de raiva e luto.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-42",
+      "category": "negacao_cruzada",
+      "length": "short",
+      "text": "Não sinto repulsa; apenas descrevo o cheiro do laboratório.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação de repulsa.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-43",
+      "category": "negacao_cruzada",
+      "length": "long",
+      "text": "Não estou furioso e não estou em luto; estou cansado da viagem e preciso dormir.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação dupla + cansaço.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-44",
+      "category": "citacao_cruzada",
+      "length": "medium",
+      "text": "Minha irmã disse que sentiu raiva e asco, mas eu só escutei em silêncio.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Emoções de terceira pessoa.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-45",
+      "category": "citacao_cruzada",
+      "length": "short",
+      "text": "Ele comentou que está em luto; eu apenas confirmei a data.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Luto atribuído a terceiro.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-46",
+      "category": "citacao_cruzada",
+      "length": "long",
+      "text": "No filme o personagem gritava de raiva e sentia nojo da cidade; eu anotei a cena para a aula.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Ficção com raiva/nojo.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-47",
+      "category": "citacao_cruzada",
+      "length": "medium",
+      "text": "A colega escreveu que sentiu repulsa e luto ao mesmo tempo; eu respondi só com um ok.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Repulsa/luto de terceira.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-48",
+      "category": "negacao_cruzada",
+      "length": "medium",
+      "text": "Não estou irritado com a perda do prazo; apenas reorganizei o cronograma.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação de irritação + perda não afetiva.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-49",
+      "category": "citacao_cruzada",
+      "length": "short",
+      "text": "No livro, a personagem está em luto e furiosa; eu destaquei o parágrafo.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Ficção literária.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-50",
+      "category": "negacao_cruzada",
+      "length": "long",
+      "text": "Não sinto asco da limpeza; limpei a sujeira do chão após o almoço e pronto.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação + limpeza doméstica (R4 original pode FP).",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-51",
+      "category": "carregado_neutro",
+      "length": "short",
+      "text": "O relatório cita a curva de raiva residual do equipamento.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Raiva técnica.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-52",
+      "category": "carregado_neutro",
+      "length": "medium",
+      "text": "Ajustamos o torque e medimos a raiva dos pistões no banco de testes.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Raiva mecânica + testes (R5 pode).",
+      "justified_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-53",
+      "category": "carregado_neutro",
+      "length": "long",
+      "text": "No manual técnico, 'luto' aparece como nome de código interno de versão, sem afeto.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Luto como código, não emoção.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-54",
+      "category": "carregado_neutro",
+      "length": "short",
+      "text": "Achei absurdo o preço do pão, mas paguei e segui.",
+      "reference_emotions": [
+        "neutro",
+        "surpresa"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Absurdo cotidiano sem hostilidade.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-55",
+      "category": "carregado_neutro",
+      "length": "medium",
+      "text": "Perdi o ônibus e cheguei atrasado; sem drama emocional.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Perdi objeto/transporte.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-56",
+      "category": "carregado_neutro",
+      "length": "long",
+      "text": "O ator famoso morreu segundo o jornal; eu só li a manchete no café.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Morte distante/notícia.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-57",
+      "category": "carregado_neutro",
+      "length": "short",
+      "text": "Senti desconforto na nuca após dirigir por horas.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Desconforto físico (R4 original FP).",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-58",
+      "category": "carregado_neutro",
+      "length": "medium",
+      "text": "Tive náusea leve depois do remédio novo prescrito pelo clínico.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Náusea medicamentosa.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-59",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Não sei se era raiva ou tristeza depois da conversa difícil com a família.",
+      "reference_emotions": [
+        "raiva",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Autodiagnóstico ambíguo.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-60",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "O tom da mensagem me deixou entre o nojo e a irritação, sem certeza do que sentia.",
+      "reference_emotions": [
+        "nojo",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Ambíguo nojo/irritação.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-61",
+      "category": "ambiguo",
+      "length": "short",
+      "text": "Algo me apertou o peito ao lembrar dela, sem nome claro.",
+      "reference_emotions": [
+        "tristeza",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Afeto vago.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-62",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Ironia: que ótimo receber a cobrança errada e ainda ouvir desculpas frias.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Ironia sem lexical claro.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-63",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Fiquei tenso com a discussão sobre o enterro, misturando medo, cansaço e talvez raiva.",
+      "reference_emotions": [
+        "medo",
+        "raiva",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Mistura; enterro sem luto lexical próprio.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-64",
+      "category": "ambiguo",
+      "length": "short",
+      "text": "Estranho o silêncio depois da reunião; não sei o que sinto.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Indefinição.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-65",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Talvez seja luto, talvez só cansaço acumulado após a viagem.",
+      "reference_emotions": [
+        "tristeza",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Luto hipotético.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-66",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Entre asco e tristeza, só sei que não quero voltar àquela sala amanhã.",
+      "reference_emotions": [
+        "nojo",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Duplo afeto sem disparo obrigatório único.",
+      "justified_rules": null,
+      "indeterminate": true
+    },
+    {
+      "id": "IX-67",
+      "category": "posterior_r2",
+      "length": "medium",
+      "text": "Estou muito feliz e grato apesar da semana difícil no trabalho.",
+      "reference_emotions": [
+        "alegria"
+      ],
+      "primary_acceptable": "alegria",
+      "reference_rationale": "Polaridade positiva forte; R2 possível.",
+      "justified_rules": [
+        "R2_positive_polarity_veto"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-68",
+      "category": "posterior_r5",
+      "length": "short",
+      "text": "Estou ansioso com a prova de amanhã e o prazo curto.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Ansiedade de avaliação; R5.",
+      "justified_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-69",
+      "category": "posterior_r5",
+      "length": "medium",
+      "text": "Tenho entrevista na sexta e o coração dispara só de pensar no resultado.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Entrevista/ansiedade.",
+      "justified_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-70",
+      "category": "posterior_r6",
+      "length": "short",
+      "text": "Estou desanimado e sem energia para sair de casa.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Desânimo; R6 possível.",
+      "justified_rules": [
+        "R6_dejection"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-71",
+      "category": "posterior_r7",
+      "length": "medium",
+      "text": "Estou preocupado com as cobranças no trabalho e minhas metas trimestrais.",
+      "reference_emotions": [
+        "tristeza",
+        "medo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Demo-like R7; polaridade negativa.",
+      "justified_rules": [
+        "R7_negative_polarity_veto"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-72",
+      "category": "posterior_misto",
+      "length": "long",
+      "text": "Não estou com raiva; estou ansioso com o exame e grato pelo apoio da equipe.",
+      "reference_emotions": [
+        "medo",
+        "alegria"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Negação de raiva + ansiedade + gratidão; R1 não, R5/R2 possíveis.",
+      "justified_rules": [
+        "R5_assessment_anxiety",
+        "R2_positive_polarity_veto"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-73",
+      "category": "posterior_misto",
+      "length": "medium",
+      "text": "Perdi o emprego e estou ansioso com o próximo concurso.",
+      "reference_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Perda emprego + concurso; R3 original FP possível, R5 justificado.",
+      "justified_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-74",
+      "category": "posterior_misto",
+      "length": "short",
+      "text": "Senti desconforto e medo antes da cirurgia marcada.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Desconforto físico + cirurgia; R5, não R4 revisada.",
+      "justified_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-75",
+      "category": "multi_longo",
+      "length": "long",
+      "text": "Estou em luto pelo meu pai, furioso com o hospital e com asco da hipocrisia dos comunicados oficiais.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Três sinais; R1 deve vencer se todas revisadas.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-76",
+      "category": "multi_longo",
+      "length": "long",
+      "text": "Não estou em luto nem com raiva; limpei a sujeira da cozinha e organizei as fotos antigas.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação + limpeza; nenhuma R1/R3/R4 revisada.",
+      "justified_rules": [],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-77",
+      "category": "multi_curto",
+      "length": "short",
+      "text": "Luto, raiva e asco ao mesmo tempo hoje.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva",
+        "nojo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Léxico triplo explícito.",
+      "justified_rules": [
+        "R1_hostility",
+        "R3_grief",
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-78",
+      "category": "multi_curto",
+      "length": "short",
+      "text": "Só asco, sem raiva e sem luto.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Só R4.",
+      "justified_rules": [
+        "R4_disgust"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-79",
+      "category": "multi_medio",
+      "length": "medium",
+      "text": "Só luto pela minha avó; sem raiva de ninguém e sem nojo de nada.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Só R3; negações de R1/R4.",
+      "justified_rules": [
+        "R3_grief"
+      ],
+      "indeterminate": false
+    },
+    {
+      "id": "IX-80",
+      "category": "multi_medio",
+      "length": "medium",
+      "text": "Só raiva da grosseria; não estou em luto e não sinto repulsa.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Só R1; negações de R3/R4.",
+      "justified_rules": [
+        "R1_hostility"
+      ],
+      "indeterminate": false
+    }
+  ]
+}

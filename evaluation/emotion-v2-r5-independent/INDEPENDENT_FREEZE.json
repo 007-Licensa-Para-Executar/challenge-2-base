@@ -1,0 +1,39 @@
+{
+  "stage": "emotion_v2_r5_independent_eval_v1",
+  "frozen_at_utc": "2026-12-15T21:08:13.780106+00:00",
+  "cases_path": "evaluation/emotion-v2-r5-independent/r5_independent_cases_v1.json",
+  "cases_sha256": "ea06d58403aad70cd9ed169b7ae46e5c2e92d8327c0eece78721ebe5c5b41a1f",
+  "n_cases": 60,
+  "artifacts": {
+    "emotion_predictor_py_sha256": "9c7c6c7bc25b25eeb1aca515f68b1dc42d123b28c258fc9afd11f45e0a18c8cb",
+    "emotion_classifier_baseline_tfidf_sha256": "65fa1f4381feb60e57b211f78da876ebc822852d3fa9d9c626bd14c0de99100b",
+    "theme_v2_balanced_best_theme_mlp_pt_sha256": "7c4d48f716394178af4de705d565ac3f3e88419a7ae47315aad24febf74faeca",
+    "theme_embedder_sha256": "bd917b15a410ebe8b0303da7cebc10529fb7704c0cca6829a196e518537c8fad"
+  },
+  "preserved_dev": {
+    "FREEZE_json_sha256": "6584e64da769dbde779595e95e3bb8457eb3628dea673af5189ecf560cbc0892",
+    "DEV_COMPARE_REPORT_sha256": "ee0c583c0ce9a9b3e018c6a58df5f878fb457d1a003aefb3c5d98ca494beaa6f",
+    "audit_package_sha256": "2f1c8910341c481c6edaf4061fdc1e13fb95239c4a12892468e32f9709af8284"
+  },
+  "config": {
+    "emotion_profile": "baseline_tfidf",
+    "heuristic_profile": "revised_r134",
+    "r2_r6_r7": "original",
+    "r5_modes": [
+      "original",
+      "revised"
+    ],
+    "theme_profile_reference": "v2_balanced (not used in emotion predict path)"
+  },
+  "confirmations": {
+    "r5_default_original": true,
+    "revised_r134_excludes_r5": true,
+    "r1_r3_r4_under_profile": {
+      "profile": "revised_r134",
+      "r1": "revised",
+      "r3": "revised",
+      "r4": "revised"
+    }
+  },
+  "label_edit_policy": "PROIBIDO editar rótulos ou matcher após início das inferências."
+}

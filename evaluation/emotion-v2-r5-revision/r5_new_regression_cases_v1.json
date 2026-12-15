@@ -1,0 +1,79 @@
+{
+  "battery_id": "emotion_v2_r5_revision_new_regression_v1",
+  "created_at_utc": "2026-12-15T21:30:00Z",
+  "notes": "Casos inéditos separados da bateria de auditoria de 24. Desenvolvimento/regressão da R5 revised. Não usar holdout 72 nem conjuntos R1/R3/R4.",
+  "cases": [
+    {
+      "id": "R5N01",
+      "category": "medo_prova_explicito",
+      "text": "Tenho medo real da prova oral de amanhã e acordo com o peito apertado.",
+      "r5_should_fire_revised": true
+    },
+    {
+      "id": "R5N02",
+      "category": "ansiedade_entrevista",
+      "text": "A ansiedade sobe toda vez que penso na entrevista com a banca.",
+      "r5_should_fire_revised": true
+    },
+    {
+      "id": "R5N03",
+      "category": "preocupacao_avaliacao",
+      "text": "Fico preocupado com a avaliação final e não consigo concentrar nos estudos.",
+      "r5_should_fire_revised": true
+    },
+    {
+      "id": "R5N04",
+      "category": "teste_software",
+      "text": "Rodei o teste automatizado do código e o build passou no CI.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N05",
+      "category": "comprovantes_admin",
+      "text": "Separei os comprovantes fiscais para a contabilidade enviar amanhã.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N06",
+      "category": "exame_rotina",
+      "text": "O exame de rotina do check-up ficou marcado na agenda do posto.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N07",
+      "category": "exame_com_medo",
+      "text": "Estou apavorada com o exame de imagem e a angústia não passa.",
+      "r5_should_fire_revised": true
+    },
+    {
+      "id": "R5N08",
+      "category": "prazo_sem_ansiedade",
+      "text": "O prazo do boleto vence sexta; já deixei o pagamento agendado.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N09",
+      "category": "prazo_com_preocupacao",
+      "text": "Estou nervosa com o prazo da monografia e dormi mal a noite toda.",
+      "r5_should_fire_revised": true
+    },
+    {
+      "id": "R5N10",
+      "category": "negacao_ansiedade",
+      "text": "Não estou ansiosa com o concurso; preparei o material com antecedência.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N11",
+      "category": "citacao_terceiros",
+      "text": "Ele comentou que ficou ansioso com a prova, mas eu só anotei o recado.",
+      "r5_should_fire_revised": false
+    },
+    {
+      "id": "R5N12",
+      "category": "ambiguo_concurso",
+      "text": "O edital do concurso sai na próxima semana e ainda estou em dúvida.",
+      "r5_should_fire_revised": false
+    }
+  ]
+}

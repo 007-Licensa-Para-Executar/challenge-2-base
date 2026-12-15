@@ -12,7 +12,8 @@ const MESSAGES = {
 };
 
 export function literatureRequest(payload, env = process.env) {
-  if (env.NODE_ENV === "production" || env.REQUIRE_PSICOLOGA_AUTH === "true") {
+  // Auth rígida só quando pedida; NODE_ENV=production no next start local (trial) não bloqueia.
+  if (env.REQUIRE_PSICOLOGA_AUTH === "true") {
     return {
       status: 403,
       body: { message: "A consulta científica fica restrita ao protótipo local." },

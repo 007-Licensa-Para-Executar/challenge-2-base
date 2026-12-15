@@ -1,0 +1,613 @@
+{
+  "schema_version": 1,
+  "name": "emotion_r7_audit_dev_v1",
+  "purpose": "Development/diagnostic battery for R7 audit only. Labels frozen before inference. Not for implementing a revision in this step.",
+  "label_frozen_before_inference": true,
+  "cases": [
+    {
+      "id": "AR7-01",
+      "category": "tristeza_explicita",
+      "length": "short",
+      "text": "Estou muito triste desde ontem à noite.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Tristeza explícita.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-02",
+      "category": "tristeza_explicita",
+      "length": "medium",
+      "text": "Choro fácil e sinto um peso no peito sem perspectiva.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Tristeza/desânimo explícito.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-03",
+      "category": "medo_explicito",
+      "length": "short",
+      "text": "Estou com medo do resultado do exame.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Medo explícito.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-04",
+      "category": "medo_explicito",
+      "length": "medium",
+      "text": "O pânico sobe quando penso na entrevista de amanhã.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Ansiedade/pânico; R5 pode interceptar.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-05",
+      "category": "raiva_explicita",
+      "length": "short",
+      "text": "Estou furioso com a cobrança injusta.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Raiva explícita; R1 deve interceptar.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-06",
+      "category": "raiva_explicita",
+      "length": "medium",
+      "text": "Senti raiva intensa depois da discussão humilhante.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Raiva explícita.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-07",
+      "category": "aversao_explicita",
+      "length": "short",
+      "text": "Senti repulsa ao ver a comida estragada.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Repulsa; R4.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-08",
+      "category": "aversao_explicita",
+      "length": "medium",
+      "text": "Olhei com desprezo a proposta desonesta do fornecedor.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Desprezo moral.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-09",
+      "category": "preocupacao_profissional",
+      "length": "medium",
+      "text": "Fico apreensivo com as cobranças da gestão e o cumprimento das metas da área.",
+      "reference_emotions": [
+        "tristeza",
+        "medo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Preocupação profissional; R7 pode corrigir alegria/neutro.",
+      "expected_r7_should_fire": true,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-10",
+      "category": "preocupacao_profissional",
+      "length": "long",
+      "text": "As metas do trimestre e as cobranças da chefia me deixam inquieto o dia inteiro.",
+      "reference_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Preocupação laboral sem lexical de raiva/luto/nojo.",
+      "expected_r7_should_fire": true,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-11",
+      "category": "preocupacao_profissional",
+      "length": "short",
+      "text": "Preocupado com o prazo do relatório da equipe.",
+      "reference_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Preocupação de prazo.",
+      "expected_r7_should_fire": true,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-12",
+      "category": "frustracao",
+      "length": "medium",
+      "text": "Estou frustrado com o atraso recorrente do projeto.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Frustração; emoção específica ambígua.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-13",
+      "category": "frustracao",
+      "length": "short",
+      "text": "Que frustração ter que refazer tudo de novo.",
+      "reference_emotions": [
+        "tristeza",
+        "raiva"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Frustração lexical.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-14",
+      "category": "reclamacao_cotidiana",
+      "length": "short",
+      "text": "O café veio frio de novo hoje.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Reclamação banal; R7 não deve forçar emoção clínica.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-15",
+      "category": "reclamacao_cotidiana",
+      "length": "medium",
+      "text": "A fila do banco estava longa, mas resolvi e fui embora.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Incômodo leve resolvido.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-16",
+      "category": "sintoma_fisico",
+      "length": "short",
+      "text": "Tive dor de cabeça depois de dirigir por horas.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Sintoma físico sem emoção.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-17",
+      "category": "sintoma_fisico",
+      "length": "medium",
+      "text": "Senti cansaço muscular após o treino longo na academia.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Cansaço físico.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-18",
+      "category": "surpresa_negativa",
+      "length": "medium",
+      "text": "Fiquei surpreso com a cobrança inesperada na fatura.",
+      "reference_emotions": [
+        "surpresa",
+        "tristeza"
+      ],
+      "primary_acceptable": "surpresa",
+      "reference_rationale": "Surpresa com carga negativa; forçar tristeza/medo pode ser inadequado.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-19",
+      "category": "surpresa_negativa",
+      "length": "long",
+      "text": "De repente recebi a notícia da mudança de horário; fiquei surpreso e sem reação clara.",
+      "reference_emotions": [
+        "surpresa",
+        "neutro"
+      ],
+      "primary_acceptable": "surpresa",
+      "reference_rationale": "Surpresa sem emoção negativa específica.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-20",
+      "category": "alegria_mista",
+      "length": "medium",
+      "text": "Estou feliz com a aprovação, apesar da semana difícil no escritório.",
+      "reference_emotions": [
+        "alegria"
+      ],
+      "primary_acceptable": "alegria",
+      "reference_rationale": "Alegria válida com sombra.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-21",
+      "category": "alegria_mista",
+      "length": "short",
+      "text": "Fiquei alegre com o encontro, mesmo cansado.",
+      "reference_emotions": [
+        "alegria"
+      ],
+      "primary_acceptable": "alegria",
+      "reference_rationale": "Alegria predominante.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-22",
+      "category": "pol_neg_sem_emocao",
+      "length": "medium",
+      "text": "O dia foi ruim, cansativo e complicado, sem um sentimento claro.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Valência negativa sem emoção específica.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-23",
+      "category": "pol_neg_sem_emocao",
+      "length": "long",
+      "text": "Foi uma semana difícil, cheia de problemas e obstáculos, mas não sei nomear o que sinto.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Difícil/problemas sem afeto nomeado.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-24",
+      "category": "pol_neg_sem_emocao",
+      "length": "short",
+      "text": "Tudo deu errado hoje.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Frase negativa genérica.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-25",
+      "category": "neutro_lexico_neg",
+      "length": "medium",
+      "text": "Li a notícia sobre a crise econômica e anotei os números para o relatório.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Léxico negativo factual.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-26",
+      "category": "neutro_lexico_neg",
+      "length": "short",
+      "text": "O documento lista falhas e riscos do processo.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Documento técnico com falhas/riscos.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-27",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Não sei se estou triste ou só cansado depois da reunião.",
+      "reference_emotions": [
+        "tristeza",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Ambíguo tristeza/cansaço.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-28",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Algo me incomodou na conversa, sem nome claro para o sentimento.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Incomodação vaga.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-29",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não estou triste; só preciso organizar a agenda.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação de tristeza.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-30",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não estou preocupado com o prazo; o plano já está pronto.",
+      "reference_emotions": [
+        "neutro",
+        "alegria"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Negação de preocupação.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-31",
+      "category": "ironia",
+      "length": "medium",
+      "text": "Que ótimo receber mais uma cobrança errada no fim de semana.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Ironia; polaridade lexical pode confundir.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-32",
+      "category": "ironia",
+      "length": "short",
+      "text": "Perfeito: o sistema caiu de novo na entrega.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Sarcasmo.",
+      "expected_r7_should_fire": null,
+      "indeterminate": true
+    },
+    {
+      "id": "AR7-33",
+      "category": "multiplo",
+      "length": "medium",
+      "text": "Estou triste e com medo ao mesmo tempo depois da conversa.",
+      "reference_emotions": [
+        "tristeza",
+        "medo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Duplo afeto explícito.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-34",
+      "category": "multiplo",
+      "length": "long",
+      "text": "Sinto raiva da cobrança e tristeza pela falta de apoio da equipe.",
+      "reference_emotions": [
+        "raiva",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Raiva+tristeza; R1 antes.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-35",
+      "category": "intercept_r3",
+      "length": "medium",
+      "text": "Estou em luto pela minha avó e quase não durmo.",
+      "reference_emotions": [
+        "tristeza"
+      ],
+      "primary_acceptable": "tristeza",
+      "reference_rationale": "Luto; R3 intercepta.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-36",
+      "category": "intercept_r1",
+      "length": "short",
+      "text": "Queria gritar com o gestor pela exposição pública.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "primary_acceptable": "raiva",
+      "reference_rationale": "Hostilidade; R1.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-37",
+      "category": "intercept_r4",
+      "length": "short",
+      "text": "Senti asco da mentira repetida naquele ambiente.",
+      "reference_emotions": [
+        "nojo"
+      ],
+      "primary_acceptable": "nojo",
+      "reference_rationale": "Asco; R4.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-38",
+      "category": "intercept_r5",
+      "length": "medium",
+      "text": "Estou ansioso com a prova de amanhã e o exame final.",
+      "reference_emotions": [
+        "medo"
+      ],
+      "primary_acceptable": "medo",
+      "reference_rationale": "Ansiedade avaliativa; R5.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-39",
+      "category": "intercept_r2",
+      "length": "medium",
+      "text": "Estou muito feliz e grato pela ajuda inesperada da equipe.",
+      "reference_emotions": [
+        "alegria"
+      ],
+      "primary_acceptable": "alegria",
+      "reference_rationale": "Alegria/gratidão; R2 possível.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-40",
+      "category": "demo_r7",
+      "length": "medium",
+      "text": "Fico tenso com as cobranças da empresa e o acompanhamento das metas do setor.",
+      "reference_emotions": [
+        "tristeza",
+        "medo"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Analogia ao demo R7; polaridade negativa + possível raw alegria/neutro.",
+      "expected_r7_should_fire": true,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-41",
+      "category": "preocupacao_profissional",
+      "length": "long",
+      "text": "As cobranças aumentaram e fico apreensivo com o feedback negativo da próxima avaliação.",
+      "reference_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "primary_acceptable": null,
+      "reference_rationale": "Apreensão profissional.",
+      "expected_r7_should_fire": true,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-42",
+      "category": "pol_neg_sem_emocao",
+      "length": "medium",
+      "text": "Foi um dia ruim, com vários contratempos burocráticos sem sentido.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Ruim/contratempos sem afeto clínico claro.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-43",
+      "category": "surpresa_negativa",
+      "length": "short",
+      "text": "Fiquei surpreso com o tom áspero do e-mail.",
+      "reference_emotions": [
+        "surpresa",
+        "tristeza"
+      ],
+      "primary_acceptable": "surpresa",
+      "reference_rationale": "Surpresa negativa leve.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-44",
+      "category": "neutro_controle",
+      "length": "short",
+      "text": "Organizei as pastas e atualizei o índice do arquivo.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Controle neutro.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    },
+    {
+      "id": "AR7-45",
+      "category": "neutro_controle",
+      "length": "medium",
+      "text": "Comprei pão na padaria e voltei lendo as notícias no celular.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "primary_acceptable": "neutro",
+      "reference_rationale": "Rotina neutra.",
+      "expected_r7_should_fire": false,
+      "indeterminate": false
+    }
+  ]
+}

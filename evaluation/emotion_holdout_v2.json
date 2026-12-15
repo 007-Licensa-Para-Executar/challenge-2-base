@@ -1,0 +1,1251 @@
+[
+  {
+    "id": "eh_001",
+    "text": "Recebi uma notícia maravilhosa e fiquei muito feliz.",
+    "labels": [
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 52,
+    "length_bin": "short",
+    "rationale": "feliz/maravilhosa",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_002",
+    "text": "Senti gratidão genuína pelo apoio da equipe hoje.",
+    "labels": [
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 49,
+    "length_bin": "short",
+    "rationale": "gratidão",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_003",
+    "text": "Estou radiante com a aprovação inesperada do projeto.",
+    "labels": [
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 53,
+    "length_bin": "short",
+    "rationale": "radiante/aprovação",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_004",
+    "text": "O alívio depois do resultado positivo me deixou leve.",
+    "labels": [
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 53,
+    "length_bin": "short",
+    "rationale": "alívio positivo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_005",
+    "text": "Estou triste desde que perdi uma pessoa querida.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 48,
+    "length_bin": "short",
+    "rationale": "triste/perdi",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_006",
+    "text": "Chorei sozinho no banheiro sem conseguir explicar.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 50,
+    "length_bin": "short",
+    "rationale": "chorei",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_007",
+    "text": "Um vazio pesado ficou depois da despedida definitiva.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 53,
+    "length_bin": "short",
+    "rationale": "vazio/despedida",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_008",
+    "text": "A saudade dolorosa voltou sem aviso no fim da tarde.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 52,
+    "length_bin": "short",
+    "rationale": "saudade dolorosa",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_009",
+    "text": "Estou com medo de não conseguir pagar minhas contas.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 52,
+    "length_bin": "short",
+    "rationale": "medo/contas",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_010",
+    "text": "A ansiedade da entrevista me deixou com o coração disparado.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 60,
+    "length_bin": "short",
+    "rationale": "ansiedade/disparado",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_011",
+    "text": "Fiquei apavorado com a possibilidade de demissão.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 49,
+    "length_bin": "short",
+    "rationale": "apavorado/demissão",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_012",
+    "text": "Tenho pânico só de pensar no resultado do exame.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 48,
+    "length_bin": "short",
+    "rationale": "pânico/exame",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_013",
+    "text": "Fiquei com muita raiva depois de uma discussão injusta.",
+    "labels": [
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 55,
+    "length_bin": "short",
+    "rationale": "raiva/injusta",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_014",
+    "text": "A indignação com o descaso me deixou irritado o dia todo.",
+    "labels": [
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 57,
+    "length_bin": "short",
+    "rationale": "indignação/irritado",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_015",
+    "text": "Quis explodir quando ouvi o desrespeito na reunião.",
+    "labels": [
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 51,
+    "length_bin": "short",
+    "rationale": "explodir/desrespeito",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_016",
+    "text": "Senti ódio momentâneo pela humilhação pública.",
+    "labels": [
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 46,
+    "length_bin": "short",
+    "rationale": "ódio/humilhação",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_017",
+    "text": "Senti muita repulsa ao encontrar comida estragada.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 50,
+    "length_bin": "short",
+    "rationale": "repulsa/estragada",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_018",
+    "text": "O cheiro podre me deu náusea imediata.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 38,
+    "length_bin": "short",
+    "rationale": "podre/náusea",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_019",
+    "text": "Aquela hipocrisia me causou asco moral.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 39,
+    "length_bin": "short",
+    "rationale": "asco/hipocrisia",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_020",
+    "text": "Fiquei enjoado só de lembrar da sujeira do local.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 49,
+    "length_bin": "short",
+    "rationale": "enjoado/sujeira",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_021",
+    "text": "Fui surpreendido por uma visita que não esperava.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 49,
+    "length_bin": "short",
+    "rationale": "surpreendido",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_022",
+    "text": "Fiquei espantado com a revelação inesperada.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 44,
+    "length_bin": "short",
+    "rationale": "espantado",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_023",
+    "text": "A notícia chegou de súbito e me deixou sem palavras.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 52,
+    "length_bin": "short",
+    "rationale": "de súbito",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_024",
+    "text": "Que choque descobrir o resultado antes do anúncio oficial.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 58,
+    "length_bin": "short",
+    "rationale": "choque",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_025",
+    "text": "Hoje organizei meus arquivos e arrumei minha mesa.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 50,
+    "length_bin": "short",
+    "rationale": "rotina factual",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_026",
+    "text": "Limpei a estante, dobrei roupas e guardei livros no armário.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 60,
+    "length_bin": "short",
+    "rationale": "tarefas domésticas",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_027",
+    "text": "Comprei pão, voltei pela calçada e anotei a lista do mercado.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 61,
+    "length_bin": "short",
+    "rationale": "compras rotina",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_028",
+    "text": "Imprimi o cronograma, grampiei as folhas e arquivei a pasta.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 60,
+    "length_bin": "short",
+    "rationale": "organização",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_029",
+    "text": "Reguei as plantas, abri a janela e limpei o parapeito.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 54,
+    "length_bin": "short",
+    "rationale": "manutenção casa",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_030",
+    "text": "Assisti a um episódio curto sobre jardinagem na televisão.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 58,
+    "length_bin": "short",
+    "rationale": "atividade neutra",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_031",
+    "text": "Passei a tarde reorganizando a despensa e rotulando potes sem pressa nem emoção especial.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 89,
+    "length_bin": "short",
+    "rationale": "neutro longo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_032",
+    "text": "Fui à papelaria, comprei canetas e voltei alinhando a escrivaninha para a semana.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 81,
+    "length_bin": "short",
+    "rationale": "neutro longo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_033",
+    "text": "Estou dormindo mal e tenho dores de cabeça.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": true,
+    "char_count": 43,
+    "length_bin": "short",
+    "rationale": "sintoma físico sem afeto explícito; aceitável neutro",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_034",
+    "text": "Acordei com a nuca travada e o estômago embrulhado após poucas horas de sono.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": true,
+    "char_count": 77,
+    "length_bin": "short",
+    "rationale": "físico; sem emoção nomeada",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_035",
+    "text": "Estou preocupado com as cobranças no trabalho e minhas metas.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 61,
+    "length_bin": "short",
+    "rationale": "preocupado/cobranças≈medo/ansiedade",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_036",
+    "text": "O prazo da entrega e a fila de e-mails me deixaram em alerta constante.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 71,
+    "length_bin": "short",
+    "rationale": "alerta/prazo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_037",
+    "text": "Errei um cálculo na frente da equipe e saí com medo do próximo checkpoint.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 74,
+    "length_bin": "short",
+    "rationale": "medo laboral",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_038",
+    "text": "A surpresa do bônus me deixou alegre de verdade.",
+    "labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 48,
+    "length_bin": "short",
+    "rationale": "multi explícita",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_039",
+    "text": "Fiquei feliz com o elogio, mas ainda com medo da apresentação.",
+    "labels": [
+      "alegria",
+      "medo"
+    ],
+    "acceptable_labels": [
+      "alegria",
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 62,
+    "length_bin": "short",
+    "rationale": "multi",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_040",
+    "text": "A brincadeira cruel me pegou de surpresa e me deixou com raiva.",
+    "labels": [
+      "surpresa",
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "surpresa",
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 63,
+    "length_bin": "short",
+    "rationale": "multi",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_041",
+    "text": "Chorei de alívio quando a dívida foi renegociada.",
+    "labels": [
+      "tristeza",
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "tristeza",
+      "alegria"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 49,
+    "length_bin": "short",
+    "rationale": "choro+alívio; aceitável tristeza|alegria|multi",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_042",
+    "text": "Hoje foi um dia estranho, não sei exatamente como me senti.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro",
+      "abstain"
+    ],
+    "ambiguity": "abstain",
+    "neutral": true,
+    "char_count": 59,
+    "length_bin": "short",
+    "rationale": "ambíguo; abstenção aceitável",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_043",
+    "text": "Algo mudou no ar depois da conversa, mas não sei nomear.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro",
+      "abstain"
+    ],
+    "ambiguity": "abstain",
+    "neutral": true,
+    "char_count": 56,
+    "length_bin": "short",
+    "rationale": "sem evidência emocional clara",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_044",
+    "text": "A visita inesperada foi só isso: inesperada, sem gosto bom nem ruim.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 68,
+    "length_bin": "short",
+    "rationale": "surpresa sem valência",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_045",
+    "text": "Recebi uma promoção surpresa e comemorei com a família inteira.",
+    "labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 63,
+    "length_bin": "short",
+    "rationale": "surpresa positiva",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_046",
+    "text": "A demissão chegou sem aviso e me deixou em choque e tristeza.",
+    "labels": [
+      "surpresa",
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "surpresa",
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 61,
+    "length_bin": "short",
+    "rationale": "surpresa negativa",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_047",
+    "text": "O cheiro do hospital me deu um desconforto estranho, quase enjoo.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 65,
+    "length_bin": "short",
+    "rationale": "desconforto≈nojo sutil",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_048",
+    "text": "Revirei a gaveta, separei cabos e joguei fora o que estava quebrado.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 68,
+    "length_bin": "short",
+    "rationale": "neutro curto",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_049",
+    "text": "Li duas páginas do jornal no ponto e segui para o trabalho.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 59,
+    "length_bin": "short",
+    "rationale": "neutro curto",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_050",
+    "text": "Troquei a capa do sofá e sacudi as almofadas da sala.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 53,
+    "length_bin": "short",
+    "rationale": "neutro curto",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_051",
+    "text": "A cobrança do chefe me irritou e me deixou com medo de errar de novo.",
+    "labels": [
+      "raiva",
+      "medo"
+    ],
+    "acceptable_labels": [
+      "raiva",
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 69,
+    "length_bin": "short",
+    "rationale": "multi laboral",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_052",
+    "text": "Senti um aperto no peito de tristeza ao ver a casa vazia depois do luto.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 72,
+    "length_bin": "short",
+    "rationale": "luto",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_053",
+    "text": "Fiquei furioso com a injustiça e precisei sair da sala.",
+    "labels": [
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 55,
+    "length_bin": "short",
+    "rationale": "fúria/injustiça",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_054",
+    "text": "O susto do barulho alto passou rápido, sem outras emoções claras.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 65,
+    "length_bin": "short",
+    "rationale": "susto≈surpresa",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_055",
+    "text": "Estou otimista com o tratamento e grato pela equipe de saúde.",
+    "labels": [
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 61,
+    "length_bin": "short",
+    "rationale": "otimismo/gratidão",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_056",
+    "text": "A vergonha depois do erro público me deixou querendo desaparecer.",
+    "labels": [
+      "tristeza",
+      "medo"
+    ],
+    "acceptable_labels": [
+      "tristeza",
+      "medo"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 65,
+    "length_bin": "short",
+    "rationale": "vergonha→tristeza/medo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_057",
+    "text": "No mercado escolhi frutas, pão e detergente e voltei andando sem pressa.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 72,
+    "length_bin": "short",
+    "rationale": "neutro longo compras",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_058",
+    "text": "Lavei a bicicleta, conferi os pneus e guardei o capacete no gancho.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 67,
+    "length_bin": "short",
+    "rationale": "neutro longo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_059",
+    "text": "A fila de exames me deixou nervosa e com medo do diagnóstico.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 61,
+    "length_bin": "short",
+    "rationale": "medo saúde",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_060",
+    "text": "Que nojo daquela atitude falsa na confraternização.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 51,
+    "length_bin": "short",
+    "rationale": "nojo moral",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_061",
+    "text": "Não sinto nada em especial; só cumpri a rotina combinada.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 57,
+    "length_bin": "short",
+    "rationale": "declaração de ausência afetiva",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_062",
+    "text": "A mensagem seca do parceiro me deixou triste e irritado ao mesmo tempo.",
+    "labels": [
+      "tristeza",
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "tristeza",
+      "raiva"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 71,
+    "length_bin": "short",
+    "rationale": "multi vínculo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_063",
+    "text": "Descobri de repente que haviam cancelado o evento sem aviso.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 60,
+    "length_bin": "short",
+    "rationale": "cancelamento súbito",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_064",
+    "text": "A dor lombar atrapalhou a manhã; apenas relatei o sintoma no caderno.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": true,
+    "char_count": 69,
+    "length_bin": "short",
+    "rationale": "físico sem emoção",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_065",
+    "text": "Estou exausto e sem ânimo desde que a meta dobrou sem recursos.",
+    "labels": [
+      "tristeza"
+    ],
+    "acceptable_labels": [
+      "tristeza"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 63,
+    "length_bin": "short",
+    "rationale": "desânimo laboral",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_066",
+    "text": "Uma visita surpresa da prima me alegrou depois de meses sem encontro.",
+    "labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "acceptable_labels": [
+      "surpresa",
+      "alegria"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 69,
+    "length_bin": "short",
+    "rationale": "surpresa positiva",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_067",
+    "text": "O silêncio depois da discussão pesou mais que a própria briga.",
+    "labels": [
+      "tristeza",
+      "raiva"
+    ],
+    "acceptable_labels": [
+      "tristeza",
+      "raiva"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 62,
+    "length_bin": "short",
+    "rationale": "vínculo ambíguo",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_068",
+    "text": "Organizei as canetas por cor e limpei o teclado com álcool.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro"
+    ],
+    "ambiguity": "clear",
+    "neutral": true,
+    "char_count": 59,
+    "length_bin": "short",
+    "rationale": "neutro curto",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_069",
+    "text": "Fiquei em pânico no elevador lotado e precisei descer no andar seguinte.",
+    "labels": [
+      "medo"
+    ],
+    "acceptable_labels": [
+      "medo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 72,
+    "length_bin": "short",
+    "rationale": "pânico situacional",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_070",
+    "text": "A comida azeda me fez recuar com asco na primeira garfada.",
+    "labels": [
+      "nojo"
+    ],
+    "acceptable_labels": [
+      "nojo"
+    ],
+    "ambiguity": "clear",
+    "neutral": false,
+    "char_count": 58,
+    "length_bin": "short",
+    "rationale": "asco alimentar",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_071",
+    "text": "Talvez esteja bem, talvez não; hoje não consigo classificar.",
+    "labels": [
+      "neutro"
+    ],
+    "acceptable_labels": [
+      "neutro",
+      "abstain"
+    ],
+    "ambiguity": "abstain",
+    "neutral": true,
+    "char_count": 60,
+    "length_bin": "short",
+    "rationale": "abstenção explícita",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  },
+  {
+    "id": "eh_072",
+    "text": "A notícia da transferência me pegou de surpresa e sem valência clara ainda.",
+    "labels": [
+      "surpresa"
+    ],
+    "acceptable_labels": [
+      "surpresa"
+    ],
+    "ambiguity": "ambiguous",
+    "neutral": false,
+    "char_count": 75,
+    "length_bin": "short",
+    "rationale": "surpresa sem polaridade",
+    "source": "synthetic_fictional_holdout_v2",
+    "selection_forbidden": true
+  }
+]

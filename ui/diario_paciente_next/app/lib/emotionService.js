@@ -1,7 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
+import { emotionPublicStatus } from "./emotionArtifacts.js";
 import { EMOTIONS_DIVERTIDAMENTE, getEmotionProfile, getSubEmotionProfile } from "./emotionTaxonomy.js";
-import { callPythonWorker, resolveRepoRoot } from "./pythonRuntime.js";
+import { callPythonWorker } from "./pythonRuntime.js";
 
 const DEFAULT_OLLAMA_TIMEOUT_MS = 20_000;
 const DEFAULT_PIPELINE_TIMEOUT_MS = 45_000;
@@ -13,27 +12,137 @@ function readPositiveIntEnv(name, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
-function isTrainedEmotionModelAvailable() {
-  return fs.existsSync(path.join(resolveRepoRoot(), "dist", "emotion_classifier.joblib"));
+function mapNeuralModelSource(parsed, emotionStatus) {
+  const fromWorker = String(parsed?.model_source || "").trim();
+  if (fromWorker) return fromWorker;
+  if (emotionStatus?.status?.selected === "baseline-tfidf") return "baseline_tfidf";
+  if (emotionStatus?.artifacts?.emotionModel) return "legacy_dist";
+  return "contingency";
+}
+
+/** Normaliza emotion_provenance do worker; null se ausente/inválido (legado). */
+export function normalizeEmotionProvenance(raw, fallbacks = {}) {
+  if (!raw || typeof raw !== "object") return null;
+  const schema = Number(raw.schema_version);
+  if (schema !== 1) return null;
+  const heuristics = raw.heuristics && typeof raw.heuristics === "object" ? raw.heuristics : {};
+  const sub = raw.sub_emotion && typeof raw.sub_emotion === "object" ? raw.sub_emotion : {};
+  const allowedBasis = new Set(["normalized", "normalized_word_boundary"]);
+  const triggers = Array.isArray(heuristics.triggers_matched)
+    ? heuristics.triggers_matched
+        .filter((t) => t && typeof t === "object" && typeof t.trigger === "string")
+        .map((t) => ({
+          trigger: String(t.trigger),
+          start: Number.isFinite(Number(t.start)) ? Number(t.start) : null,
+          end: Number.isFinite(Number(t.end)) ? Number(t.end) : null,
+          basis: allowedBasis.has(t.basis) ? t.basis : "unknown",
+        }))
+    : [];
+  const heuristicsOut = {
+    applied: Boolean(heuristics.applied),
+    label_changed: Boolean(heuristics.label_changed),
+    confidence_changed: Boolean(heuristics.confidence_changed),
+    rule_id: heuristics.rule_id ? String(heuristics.rule_id) : null,
+    triggers_matched: triggers,
+    polarity_score_used:
+      heuristics.polarity_score_used === null || heuristics.polarity_score_used === undefined
+        ? null
+        : Number(heuristics.polarity_score_used),
+  };
+  // Optional experimental field (R1/R3/R4 revised); omit when absent to keep legacy payloads intact.
+  if (heuristics.rule_variant != null && String(heuristics.rule_variant).trim()) {
+    heuristicsOut.rule_variant = String(heuristics.rule_variant);
+  }
+  const out = {
+    schema_version: 1,
+    model_source: String(raw.model_source || fallbacks.model_source || "unknown"),
+    model_profile: String(raw.model_profile || fallbacks.model_profile || "default"),
+    raw: {
+      emotion: String(raw.raw?.emotion || fallbacks.raw_emotion || ""),
+      confidence: Number(raw.raw?.confidence ?? fallbacks.raw_confidence ?? 0),
+    },
+    final: {
+      emotion: String(raw.final?.emotion || fallbacks.final_emotion || ""),
+      confidence: Number(raw.final?.confidence ?? fallbacks.final_confidence ?? 0),
+    },
+    heuristics: heuristicsOut,
+    sub_emotion: {
+      id: sub.id != null ? String(sub.id) : null,
+      source: String(sub.source || "default_primary"),
+    },
+  };
+  // Optional joint heuristic profile metadata (schema_version 1, backward-compatible).
+  if (raw.heuristic_profile != null && String(raw.heuristic_profile).trim()) {
+    out.heuristic_profile = String(raw.heuristic_profile);
+  }
+  if (raw.heuristic_revisions && typeof raw.heuristic_revisions === "object") {
+    out.heuristic_revisions = {
+      r1: String(raw.heuristic_revisions.r1 || "original"),
+      r3: String(raw.heuristic_revisions.r3 || "original"),
+      r4: String(raw.heuristic_revisions.r4 || "original"),
+      r5: String(raw.heuristic_revisions.r5 || "original"),
+    };
+  }
+  return out;
+}
+
+function withSubEmotionSource(provenance, subId, source) {
+  if (!provenance) return null;
+  return {
+    ...provenance,
+    sub_emotion: {
+      id: subId != null ? String(subId) : provenance.sub_emotion?.id ?? null,
+      source: String(source || provenance.sub_emotion?.source || "default_primary"),
+    },
+  };
 }
 
 async function runNeuralClassifier(text, timeoutMs) {
-  const trainedModelAvailable = isTrainedEmotionModelAvailable();
+  const emotionStatus = emotionPublicStatus();
+  const explicit = Boolean(emotionStatus?.status?.configuredExplicitly);
+
+  if (explicit && emotionStatus?.status?.ready === false) {
+    throw new Error(
+      emotionStatus.status.error ||
+        `Artefato emocional indisponível para '${emotionStatus.status.selected}'.`,
+    );
+  }
 
   try {
     const parsed = await callPythonWorker("emotion", { text }, timeoutMs);
-    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed || typeof parsed !== "object") {
+      if (explicit) {
+        throw new Error("Worker emocional retornou payload inválido.");
+      }
+      return null;
+    }
 
     const primaryId = String(parsed.primary_emotion || "").trim().toLowerCase();
     if (!Object.hasOwn(EMOTIONS_DIVERTIDAMENTE, primaryId) && primaryId !== "nojo") {
+      if (explicit) {
+        throw new Error(`Emoção primária inválida do worker: ${primaryId || "(vazia)"}`);
+      }
       return null;
     }
 
     const profile = getEmotionProfile(parsed.primary_emotion);
     const sub = getSubEmotionProfile(profile.id, parsed.active_sub_emotion?.id || parsed.sub_emotion_name);
-    const warning = trainedModelAvailable
-      ? null
-      : "O artefato treinado da rede neural não está instalado; foi usada a rede neural de contingência.";
+    const neuralSource = mapNeuralModelSource(parsed, emotionStatus);
+    const modelProfile = parsed.model_profile || emotionStatus?.status?.selected || "default";
+    const rawConfidence = Number(parsed.raw_confidence ?? parsed.emotion_provenance?.raw?.confidence);
+    const warning =
+      neuralSource === "contingency"
+        ? "Classificador emocional em contingência (14 frases); não é a baseline TF-IDF treinada."
+        : null;
+
+    const emotionProvenance = normalizeEmotionProvenance(parsed.emotion_provenance, {
+      model_source: neuralSource,
+      model_profile: modelProfile,
+      raw_emotion: parsed.raw_primary_emotion,
+      raw_confidence: rawConfidence,
+      final_emotion: parsed.ekman_emotion || parsed.primary_emotion,
+      final_confidence: Number(parsed.confidence) || 0,
+    });
 
     return {
       primary_emotion: profile.id,
@@ -49,10 +158,25 @@ async function runNeuralClassifier(text, timeoutMs) {
       detected_emotions: parsed.detected_emotions || [],
       probabilities: parsed.probabilities || {},
       emotion_classifier: "neural_network",
-      neural_model_source: trainedModelAvailable ? "trained" : "fallback",
+      neural_model_source: neuralSource,
+      model_profile: modelProfile,
+      raw_primary_emotion: parsed.raw_primary_emotion || null,
+      raw_confidence: Number.isFinite(rawConfidence) ? rawConfidence : null,
+      heuristics_applied: Boolean(parsed.heuristics_applied ?? emotionProvenance?.heuristics?.applied),
+      label_changed: Boolean(parsed.label_changed ?? emotionProvenance?.heuristics?.label_changed),
+      confidence_changed: Boolean(
+        parsed.confidence_changed ?? emotionProvenance?.heuristics?.confidence_changed,
+      ),
+      rule_id: parsed.rule_id || emotionProvenance?.heuristics?.rule_id || null,
+      triggers_matched: emotionProvenance?.heuristics?.triggers_matched || [],
+      polarity_score_used:
+        parsed.polarity_score_used ?? emotionProvenance?.heuristics?.polarity_score_used ?? null,
+      sub_emotion_source: parsed.sub_emotion_source || emotionProvenance?.sub_emotion?.source || null,
+      emotion_provenance: emotionProvenance,
       classification_warning: warning,
     };
-  } catch {
+  } catch (error) {
+    if (explicit) throw error;
     return null;
   }
 }
@@ -176,9 +300,13 @@ export async function analisarRelatoComRedeNeural(texto, options = {}) {
     if (neuralResult.emotion_classifier !== "neural_network") {
       warnings.push("A rede neural não respondeu; foi usada a classificação local de contingência.");
     }
+    const subId = neuralResult.active_sub_emotion?.id || null;
+    const subSource = neuralResult.sub_emotion_source || "default_primary";
     return {
       ...neuralResult,
       sub_emotion_classifier: "neural_fallback",
+      sub_emotion_source: subSource,
+      emotion_provenance: withSubEmotionSource(neuralResult.emotion_provenance, subId, subSource),
       emotion_model: null,
       classification_warning: warnings.length ? warnings.join(" ") : null,
     };
@@ -206,6 +334,8 @@ export async function analisarRelatoComRedeNeural(texto, options = {}) {
       active_sub_emotion: sub,
       is_risk_emotion: Boolean(profile.isRiskEmotion),
       sub_emotion_classifier: "ollama",
+      sub_emotion_source: "ollama",
+      emotion_provenance: withSubEmotionSource(neuralResult.emotion_provenance, sub.id, "ollama"),
       emotion_model: classified.model,
       classification_warning: warnings.length ? warnings.join(" ") : null,
     };
@@ -214,9 +344,13 @@ export async function analisarRelatoComRedeNeural(texto, options = {}) {
       warnings.push("A rede neural não respondeu; foi usada a classificação local de contingência.");
     }
     warnings.push("Ollama indisponível; a nuance foi estimada pela rede neural, sem classificação da LLM.");
+    const subId = neuralResult.active_sub_emotion?.id || null;
+    const subSource = neuralResult.sub_emotion_source || "default_primary";
     return {
       ...neuralResult,
       sub_emotion_classifier: "neural_fallback",
+      sub_emotion_source: subSource,
+      emotion_provenance: withSubEmotionSource(neuralResult.emotion_provenance, subId, subSource),
       emotion_model: null,
       classification_warning: warnings.join(" "),
     };
@@ -261,7 +395,9 @@ function fallbackAnaliseHeuristica(texto) {
     confidence: 0.5,
     is_risk_emotion: Boolean(profile.isRiskEmotion),
     emotion_classifier: "heuristic_fallback",
-    neural_model_source: "unavailable",
+    neural_model_source: "heuristic_fallback",
+    model_profile: "unavailable",
+    emotion_provenance: null,
     classification_warning: "O classificador da rede neural não respondeu.",
   };
 }

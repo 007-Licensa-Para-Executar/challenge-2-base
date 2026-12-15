@@ -11,9 +11,19 @@ export const metadata = {
 export default async function PsychologistPage({
   searchParams,
 }: {
-  searchParams: Promise<{ secao?: string | string[] }>;
+  searchParams: Promise<{ secao?: string | string[]; paciente?: string | string[] }>;
 }) {
-  const section = (await searchParams).secao;
+  const params = await searchParams;
+  const section = params.secao;
+  const patient = params.paciente;
   const initialSection = Array.isArray(section) ? section[0] : section;
-  return <PatientManagement initialSection={initialSection} integrated={integrationEnabled()} hosted={hostedModeEnabled()} />;
+  const initialPatientId = Array.isArray(patient) ? patient[0] : patient;
+  return (
+    <PatientManagement
+      initialSection={initialSection}
+      initialPatientId={initialPatientId}
+      integrated={integrationEnabled()}
+      hosted={hostedModeEnabled()}
+    />
+  );
 }

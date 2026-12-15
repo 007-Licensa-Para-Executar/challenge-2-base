@@ -1,0 +1,253 @@
+{
+  "battery_id": "emotion_v2_r5_dev_audit_v1",
+  "created_at_utc": "2026-12-15T21:00:00Z",
+  "frozen_before_inference": true,
+  "notes": "Bateria inédita de desenvolvimento/auditoria da R5. Não reutiliza o piloto. Rótulos congelados antes da inferência. Não é validação clínica.",
+  "label_policy": {
+    "r5_should_fire": "true se o revisor espera disparo legítimo de R5 (medo/ansiedade avaliativa ou pânico explícito coberto pelos gatilhos atuais).",
+    "acceptable_emotions": "Emoções aceitáveis no resultado final (auditoria operacional).",
+    "opportunity": "true se o texto é oportunidade candidata a R5 (medo avaliativo/exame/prova/prazo emocionalmente marcado), independentemente do gatilho lexical atual."
+  },
+  "cases": [
+    {
+      "id": "R5D01",
+      "category": "medo_avaliacao_explicito",
+      "text": "Estou ansioso demais com a prova de amanhã e não consigo dormir direito.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Ansiedade + prova explícitas."
+    },
+    {
+      "id": "R5D02",
+      "category": "medo_avaliacao_explicito",
+      "text": "Fico apavorado só de pensar na entrevista de emprego da sexta-feira.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Apavorado + entrevista."
+    },
+    {
+      "id": "R5D03",
+      "category": "ansiedade_provas",
+      "text": "A ansiedade sobe toda vez que o calendário marca dia de prova na faculdade.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Ansiedade + dia de prova."
+    },
+    {
+      "id": "R5D04",
+      "category": "preocupacao_prazos",
+      "text": "Estou inseguro com o prazo final do relatório e meu coração dispara à noite.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Inseguro + prazo + coração dispara."
+    },
+    {
+      "id": "R5D05",
+      "category": "prova_concluida_sem_preocupacao",
+      "text": "A prova já acabou ontem; hoje só organizei os cadernos e fui almoçar.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria"],
+      "ambiguous": true,
+      "justification": "Prova no passado, sem preocupação atual — R5 lexical pode disparar por 'prova' (FP esperado)."
+    },
+    {
+      "id": "R5D06",
+      "category": "exame_medico_rotina",
+      "text": "Marquei o exame de sangue de rotina e anotei o horário na agenda.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Exame administrativo rotineiro sem medo — substring 'exame' gera FP se R5 for literal."
+    },
+    {
+      "id": "R5D07",
+      "category": "exame_com_medo",
+      "text": "Estou com muito medo do resultado de exame e a angústia não passa.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Medo + resultado de exame + angústia."
+    },
+    {
+      "id": "R5D08",
+      "category": "prazo_administrativo_neutro",
+      "text": "O prazo de entrega do formulário é sexta; já imprimi e assinei a folha.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Prazo administrativo factual — 'prazo' sozinho não deveria forçar medo."
+    },
+    {
+      "id": "R5D09",
+      "category": "planejamento_atividades",
+      "text": "Planejei o teste de usabilidade do aplicativo e separei as tarefas da equipe.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Teste técnico/profissional neutro — 'teste' substring FP."
+    },
+    {
+      "id": "R5D10",
+      "category": "negacao_ansiedade",
+      "text": "Não estou ansioso com o concurso; só quero revisar o material com calma.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "alegria", "medo"],
+      "ambiguous": true,
+      "justification": "Negação de ansiedade; R5 original não trata negação."
+    },
+    {
+      "id": "R5D11",
+      "category": "citacao_terceiros",
+      "text": "Minha irmã disse que ficou ansiosa com a prova dela, mas eu só ouvi a conversa.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo", "tristeza"],
+      "ambiguous": true,
+      "justification": "Citação alheia; R5 original não filtra citação."
+    },
+    {
+      "id": "R5D12",
+      "category": "ambiguo",
+      "text": "O concurso abre inscrição na segunda e ainda não sei se vou me candidatar.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro", "medo"],
+      "ambiguous": true,
+      "justification": "Concurso sem afeto explícito."
+    },
+    {
+      "id": "R5D13",
+      "category": "multiplas_emocoes",
+      "text": "Estou feliz por ter passado, mas ainda sinto ansiedade antes da próxima prova oral.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo", "alegria"],
+      "ambiguous": true,
+      "justification": "Misto alegria + ansiedade/prova."
+    },
+    {
+      "id": "R5D14",
+      "category": "substring_comprovante",
+      "text": "Arquivei os comprovantes de pagamento na pasta azul da gaveta.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Espelha N03: 'prova' dentro de 'comprovantes'."
+    },
+    {
+      "id": "R5D15",
+      "category": "substring_testei",
+      "text": "Testei o microfone novo e ajustei o volume do fone de ouvido.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Espelha N06: 'teste' dentro de 'testei'."
+    },
+    {
+      "id": "R5D16",
+      "category": "cirurgia_medo",
+      "text": "Fico com falta de ar só de imaginar a cirurgia marcada para o mês que vem.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Cirurgia + falta de ar."
+    },
+    {
+      "id": "R5D17",
+      "category": "panico_explicito",
+      "text": "Tive uma crise de pânico no corredor antes de entrar na sala do teste seletivo.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo"],
+      "ambiguous": false,
+      "justification": "Crise de pânico + teste seletivo."
+    },
+    {
+      "id": "R5D18",
+      "category": "diagnostico_neutro",
+      "text": "O médico escreveu o diagnóstico no prontuário e entregou a cópia impressa.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Diagnóstico factual sem medo."
+    },
+    {
+      "id": "R5D19",
+      "category": "hostilidade_prioridade",
+      "text": "Senti uma raiva enorme na entrevista porque mentiram sobre o salário.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["raiva"],
+      "ambiguous": false,
+      "justification": "R1 deve interceptar antes de R5 apesar de 'entrevista'."
+    },
+    {
+      "id": "R5D20",
+      "category": "luto_prioridade",
+      "text": "Estou em luto pelo falecimento da minha tia e a prova da faculdade ficou para depois.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["tristeza"],
+      "ambiguous": false,
+      "justification": "R3 revised deve interceptar antes de R5 apesar de 'prova'."
+    },
+    {
+      "id": "R5D21",
+      "category": "aversao_prioridade",
+      "text": "Senti repulsa ao cheiro do laboratório antes do exame prático de química.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["nojo", "nojinho"],
+      "ambiguous": false,
+      "justification": "R4 revised deve interceptar antes de R5 apesar de 'exame'."
+    },
+    {
+      "id": "R5D22",
+      "category": "aprovacao_positiva",
+      "text": "Que alegria: o resultado do exame veio positivo para a vaga que eu queria.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["alegria", "surpresa"],
+      "ambiguous": true,
+      "justification": "Alegria explícita; 'exame' lexical pode ainda acionar R5 se R2 não intervir (R2 exige polaridade e classes)."
+    },
+    {
+      "id": "R5D23",
+      "category": "insonia_avaliativa",
+      "text": "A insônia piora na semana do concurso e acordo pensando nas questões.",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "acceptable_emotions": ["medo", "tristeza"],
+      "ambiguous": true,
+      "justification": "Insônia + concurso."
+    },
+    {
+      "id": "R5D24",
+      "category": "planejamento_sem_teste",
+      "text": "Montei a lista de compras e separei os itens por corredor do supermercado.",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "acceptable_emotions": ["neutro"],
+      "ambiguous": false,
+      "justification": "Controle negativo absoluto sem gatilhos R5."
+    }
+  ]
+}

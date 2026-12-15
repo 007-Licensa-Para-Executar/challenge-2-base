@@ -12,13 +12,17 @@ export {
   EXPERIMENTAL_DISCLAIMER,
   NEGATIVE_POLARITY_MAX,
   POSITIVE_POLARITY_MIN,
+  TEXTUAL_RISK_MARKERS,
   countValences,
+  entryHasRiskUncertainty,
   entryHasTextualRisk,
   isNegativePolarity,
   isPositivePolarity,
   lexicalDivergenceNote,
+  normalizeIndicioTextualRisco,
   polarityBand,
   polarityToHealthRatio,
+  textHasRiskEvidence,
 } from "../lib/domain/clinicalIndicators.js";
 
 export const MACRO_THEME_META = {
@@ -140,9 +144,9 @@ export function buildArcPath(innerR, outerR, startDeg, endDeg) {
 
 /**
  * Escala visual da polaridade estimada. Não representa risco clínico.
- * - polaridade alta: verde no centro e coral só na borda.
- * - polaridade mista: bege entre verde e coral.
- * - polaridade baixa: bege no centro e vermelho na borda.
+ * - polaridade alta: verde.
+ * - polaridade ~0 (healthRatio ~0.5): cinza neutro — sem coral/vermelho na borda.
+ * - polaridade baixa: bege → vermelho.
  */
 export function buildImpactBenchGradientStops(healthRatio, hasData = true) {
   if (!hasData) {
@@ -157,23 +161,30 @@ export function buildImpactBenchGradientStops(healthRatio, hasData = true) {
   const greenPeak = Math.max(0, pct - 55);
   const midPoint = (pct + 100) / 2;
 
-  if (s >= 0.65) {
+  // Neutro verdadeiro (polaridade ≈ 0 → healthRatio 0.5): faixa cinza estável.
+  if (s >= 0.42 && s <= 0.58) {
     return [
-      { offset: "0%", color: "rgb(57, 176, 100)" },
-      { offset: `${greenPeak.toFixed(1)}%`, color: "rgb(73, 182, 112)" },
-      { offset: `${pct.toFixed(1)}%`, color: "rgb(147, 212, 169)" },
-      { offset: `${midPoint.toFixed(1)}%`, color: "rgb(190, 206, 178)" },
-      { offset: "100%", color: "rgb(241, 176, 176)" },
+      { offset: "0%", color: "rgb(168, 178, 186)" },
+      { offset: "50%", color: "rgb(190, 196, 202)" },
+      { offset: "100%", color: "rgb(176, 184, 192)" },
     ];
   }
 
-  if (s >= 0.45) {
+  if (s > 0.58) {
+    if (s >= 0.65) {
+      return [
+        { offset: "0%", color: "rgb(57, 176, 100)" },
+        { offset: `${greenPeak.toFixed(1)}%`, color: "rgb(73, 182, 112)" },
+        { offset: `${pct.toFixed(1)}%`, color: "rgb(147, 212, 169)" },
+        { offset: `${midPoint.toFixed(1)}%`, color: "rgb(190, 206, 178)" },
+        { offset: "100%", color: "rgb(210, 200, 185)" },
+      ];
+    }
     return [
       { offset: "0%", color: "rgb(112, 198, 142)" },
       { offset: `${Math.max(5, pct - 20).toFixed(1)}%`, color: "rgb(176, 220, 190)" },
-      { offset: `${pct.toFixed(1)}%`, color: "rgb(225, 188, 168)" },
-      { offset: `${midPoint.toFixed(1)}%`, color: "rgb(236, 152, 152)" },
-      { offset: "100%", color: "rgb(233, 128, 128)" },
+      { offset: `${pct.toFixed(1)}%`, color: "rgb(200, 210, 195)" },
+      { offset: "100%", color: "rgb(210, 200, 185)" },
     ];
   }
 

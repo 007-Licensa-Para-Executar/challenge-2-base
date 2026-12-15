@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  resolveEmotionArtifactPaths,
+  validateEmotionArtifacts,
+} from "./emotionArtifacts.js";
+import { validateThemeArtifacts } from "./themeArtifacts.js";
 
 const WORKER_STATE_KEY = Symbol.for("diario_paciente.python_worker_state");
 const MAX_STDERR_TAIL = 4096;
@@ -201,6 +206,13 @@ function ensureWorker(state) {
   }
 
   const { pythonExec, rootDir } = resolvePythonExecutable();
+  // Valida artefatos da versão configurada antes de subir o worker (sem fallback silencioso).
+  validateThemeArtifacts();
+  const emotionPaths = resolveEmotionArtifactPaths(rootDir);
+  if (emotionPaths.configuredExplicitly) {
+    validateEmotionArtifacts(emotionPaths);
+  }
+
   ensureShutdownHook(state);
   state.buffer = "";
   state.stderrTail = "";

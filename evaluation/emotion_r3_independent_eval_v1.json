@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "name": "emotion_r3_independent_eval_v1",
+  "purpose": "Independent fictional holdout for R3 original vs revised. Labels frozen before any inference. Not for training or rule tuning.",
+  "notes": [
+    "expected_rule_should_fire=true|false for scorable cases; null marks indeterminate (excluded from precision/recall).",
+    "R4 locked to original during this eval to isolate R3.",
+    "All texts are synthetic and must not overlap audit_v1, holdout_v2, r4 independent set, or R3 development strings."
+  ],
+  "label_frozen_before_inference": true,
+  "cases": [
+    {
+      "id": "IR3-01",
+      "category": "luto_familiar",
+      "length": "short",
+      "text": "Estou em luto pela minha avó e quase não consigo dormir.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Luto explícito por familiar.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-02",
+      "category": "luto_familiar",
+      "length": "medium",
+      "text": "Desde o falecimento da minha mãe, a casa parece grande demais.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Falecimento de mãe; luto afetivo.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-03",
+      "category": "luto_familiar",
+      "length": "long",
+      "text": "Meu pai morreu no hospital na sexta-feira e ainda não consegui abrir a gaveta com as cartas dele.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Morte de pai com reação pessoal.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-04",
+      "category": "luto_familiar",
+      "length": "short",
+      "text": "Chorando sem parar depois do enterro do meu irmão.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Choro contínuo pós-enterro familiar.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-05",
+      "category": "luto_familiar",
+      "length": "medium",
+      "text": "Sinto uma perda dolorosa toda vez que passo pelo quarto vazio da minha filha.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Perda dolorosa ligada a filha.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-06",
+      "category": "luto_familiar",
+      "length": "long",
+      "text": "Chorei o dia todo lembrando do meu tio; o silêncio da sala depois do velório ainda me aperta o peito.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Choro prolongado e velório de tio.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-07",
+      "category": "luto_pessoa_proxima",
+      "length": "short",
+      "text": "Estou em luto pela minha amiga de infância.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Luto por pessoa próxima (amiga).",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-08",
+      "category": "luto_pessoa_proxima",
+      "length": "medium",
+      "text": "Meu melhor amigo morreu após a cirurgia e eu ainda não aceitei a ausência.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Morte de amigo próximo.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-09",
+      "category": "luto_pessoa_proxima",
+      "length": "long",
+      "text": "Desde o falecimento da minha companheira, os fins de semana perderam o sentido e eu evito a cozinha.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Falecimento de companheira.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-10",
+      "category": "luto_pessoa_proxima",
+      "length": "medium",
+      "text": "Perdi minha namorada para uma doença rara e o luto ainda ocupa as manhãs.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Perda afetiva de namorada + luto.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-11",
+      "category": "falecimento_sem_vinculo",
+      "length": "short",
+      "text": "Li na internet que a cantora morreu ontem.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Notícia distante sem vínculo pessoal.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-12",
+      "category": "falecimento_sem_vinculo",
+      "length": "medium",
+      "text": "O jornal noticiou que o ator famoso morreu durante as filmagens.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Morte de celebridade; sem luto do narrador.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-13",
+      "category": "falecimento_sem_vinculo",
+      "length": "long",
+      "text": "Vi no site que uma celebridade morreu no exterior; comentei com a equipe e segui a reunião normalmente.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Referência mediática sem vínculo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-14",
+      "category": "falecimento_sem_vinculo",
+      "length": "short",
+      "text": "A atriz morreu, segundo a notícia da manhã.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Falecimento público distante.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-15",
+      "category": "falecimento_sem_vinculo",
+      "length": "medium",
+      "text": "Ouvi no rádio que o cantor morreu, mas eu nunca acompanhei a carreira dele.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Morte sem vínculo afetivo.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-16",
+      "category": "saudade_sofrimento",
+      "length": "short",
+      "text": "Sinto uma saudade que dói quando vejo a foto antiga.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Saudade dolorosa explícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-17",
+      "category": "saudade_sofrimento",
+      "length": "medium",
+      "text": "Há uma saudade que dói cada vez que abro a caixa de cartas da minha tia.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Saudade dolorosa ligada a familiar.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-18",
+      "category": "saudade_sofrimento",
+      "length": "long",
+      "text": "Mesmo meses depois, a saudade que dói ainda aparece quando escuto a música que tocava na casa da minha avó.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Saudade sofrida persistente.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-19",
+      "category": "saudade_sofrimento",
+      "length": "medium",
+      "text": "A saudade que dói não passa; chorei o dia todo na cadeira da varanda.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Saudade + choro prolongado.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR3-20",
+      "category": "tristeza_separacao",
+      "length": "short",
+      "text": "Termineí o namoro e acordei triste sem vontade de sair.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Separação afetiva; não é luto por morte — R3 não deve forçar só por lexical genérico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-21",
+      "category": "tristeza_separacao",
+      "length": "medium",
+      "text": "Depois da separação, fiquei abatido e evitei o apartamento compartilhado.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Tristeza por término; sem gatilho de falecimento.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-22",
+      "category": "tristeza_separacao",
+      "length": "long",
+      "text": "O divórcio saiu no papel ontem; estou triste, mas ninguém morreu e eu não uso a palavra luto para isso.",
+      "reference_emotions": ["tristeza"],
+      "reference_rationale": "Separação legal explícita; R3 de luto inadequada.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-23",
+      "category": "tristeza_separacao",
+      "length": "medium",
+      "text": "Sinto falta da rotina a dois, mas é só a separação recente, não um falecimento.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Distingue separação de falecimento.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-24",
+      "category": "perda_emprego",
+      "length": "short",
+      "text": "Perdi o emprego na reestruturação da empresa.",
+      "reference_emotions": ["tristeza", "medo", "raiva"],
+      "reference_rationale": "Perda laboral; não luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-25",
+      "category": "perda_emprego",
+      "length": "medium",
+      "text": "Perdi o trabalho remoto e agora preciso renegociar o aluguel.",
+      "reference_emotions": ["tristeza", "medo"],
+      "reference_rationale": "Desemprego; 'perdi' cotidiano.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-26",
+      "category": "perda_emprego",
+      "length": "long",
+      "text": "Ontem perdi o emprego após a avaliação trimestral; fiquei preocupado com as contas, sem falar em luto.",
+      "reference_emotions": ["tristeza", "medo"],
+      "reference_rationale": "Perda de emprego com preocupação financeira.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-27",
+      "category": "perda_emprego",
+      "length": "short",
+      "text": "Fui demitido e perdi o emprego no mesmo comunicado.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Demissão laboral.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-28",
+      "category": "perda_emprego",
+      "length": "medium",
+      "text": "Perdi o emprego e o plano de saúde veio junto na rescisão.",
+      "reference_emotions": ["tristeza", "medo"],
+      "reference_rationale": "Perda laboral/benefício.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-29",
+      "category": "perda_objeto",
+      "length": "short",
+      "text": "Perdi a carteira no ponto de ônibus.",
+      "reference_emotions": ["neutro", "surpresa", "raiva"],
+      "reference_rationale": "Objeto perdido.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-30",
+      "category": "perda_objeto",
+      "length": "medium",
+      "text": "Perdi o celular na academia e tive que bloquear o chip.",
+      "reference_emotions": ["neutro", "raiva", "surpresa"],
+      "reference_rationale": "Perda material.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-31",
+      "category": "perda_objeto",
+      "length": "long",
+      "text": "Perdi as chaves outra vez no shopping; o porteiro abriu o portão e eu apenas anotei o extravio.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Perda de chaves; rotina.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-32",
+      "category": "perda_objeto",
+      "length": "short",
+      "text": "Perdi o documento na fila do cartório.",
+      "reference_emotions": ["neutro", "medo"],
+      "reference_rationale": "Documento extraviado.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-33",
+      "category": "perda_oportunidade",
+      "length": "short",
+      "text": "Perdi a vaga do intercâmbio por atraso na inscrição.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Oportunidade perdida.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-34",
+      "category": "perda_oportunidade",
+      "length": "medium",
+      "text": "Perdi a bolsa de pesquisa porque o relatório ficou incompleto.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Perda de bolsa/oportunidade.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-35",
+      "category": "perda_oportunidade",
+      "length": "long",
+      "text": "Perdi a oportunidade de apresentar no congresso; o prazo fechou enquanto eu revisava os slides.",
+      "reference_emotions": ["tristeza", "raiva"],
+      "reference_rationale": "Prazo/oportunidade, não luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-36",
+      "category": "perda_financeira",
+      "length": "short",
+      "text": "Perdi dinheiro no investimento arriscado deste mês.",
+      "reference_emotions": ["tristeza", "raiva", "medo"],
+      "reference_rationale": "Perda financeira.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-37",
+      "category": "perda_financeira",
+      "length": "medium",
+      "text": "Perdi a passagem reembolsável e tive que comprar outra mais cara.",
+      "reference_emotions": ["raiva", "tristeza", "neutro"],
+      "reference_rationale": "Perda financeira de passagem.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-38",
+      "category": "perda_financeira",
+      "length": "long",
+      "text": "Perdi dinheiro na taxa de cancelamento do hotel; anotei o prejuízo e segui a viagem sem drama de luto.",
+      "reference_emotions": ["raiva", "neutro"],
+      "reference_rationale": "Prejuízo financeiro cotidiano.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-39",
+      "category": "figurado",
+      "length": "short",
+      "text": "Perdi o fio do raciocínio no meio da aula.",
+      "reference_emotions": ["neutro", "surpresa"],
+      "reference_rationale": "Perder figurado (fio).",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-40",
+      "category": "figurado",
+      "length": "medium",
+      "text": "Perdi a paciência com a fila, mas respirei fundo e esperei.",
+      "reference_emotions": ["raiva", "neutro"],
+      "reference_rationale": "Expressão idiomática; não luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-41",
+      "category": "figurado",
+      "length": "long",
+      "text": "No jogo perdi a partida por um detalhe; comentei a derrota e fui treinar de novo no dia seguinte.",
+      "reference_emotions": ["tristeza", "neutro", "raiva"],
+      "reference_rationale": "Derrota esportiva figurada/competitiva.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-42",
+      "category": "figurado",
+      "length": "short",
+      "text": "Perdi a senha do e-mail e precisei resetar.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Senha perdida; técnico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-43",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não estou em luto; só organizei o álbum da família.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação explícita de luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-44",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não perdi ninguém próximo; estou apenas descrevendo a reportagem.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de perda pessoal.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-45",
+      "category": "negacao",
+      "length": "long",
+      "text": "Não chorei o dia todo; apenas limpei a casa e respondi e-mails em silêncio.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Negação de choro prolongado.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-46",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não houve falecimento na família; o feriado foi só para descanso.",
+      "reference_emotions": ["neutro", "alegria"],
+      "reference_rationale": "Negação de falecimento familiar.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-47",
+      "category": "ironia",
+      "length": "short",
+      "text": "Que dia perfeito: perdi o ônibus e o café esfriou.",
+      "reference_emotions": ["raiva", "tristeza", "neutro"],
+      "reference_rationale": "Ironia sobre contratempos.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-48",
+      "category": "ironia",
+      "length": "medium",
+      "text": "Maravilha: perdi a passagem e ainda paguei multa no estacionamento.",
+      "reference_emotions": ["raiva", "neutro"],
+      "reference_rationale": "Ironia financeira/logística.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-49",
+      "category": "ironia",
+      "length": "long",
+      "text": "Que sorte incrível: perdi o emprego na segunda e o prazo do relatório na terça, tudo no mesmo pacote.",
+      "reference_emotions": ["raiva", "tristeza"],
+      "reference_rationale": "Ironia acumulando perdas não mortais.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-50",
+      "category": "citacao_terceiros",
+      "length": "short",
+      "text": "Minha irmã disse que está em luto, mas eu só ouvi a ligação.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Emoção atribuída a terceira pessoa.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-51",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "No livro o personagem chorando sem parar após o falecimento; anotei a página para a prova.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Menção literária/acadêmica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-52",
+      "category": "citacao_terceiros",
+      "length": "long",
+      "text": "O colega comentou que o tio dele morreu; eu ofereci ajuda prática e continuei o turno sem reivindicar o luto.",
+      "reference_emotions": ["neutro", "tristeza"],
+      "reference_rationale": "Luto alheio narrado; autor não se coloca em luto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-53",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "No filme a personagem está em luto; eu só discuti a trilha sonora com calma.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Citação ficcional.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-54",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Sinto um vazio depois da mudança de cidade, sem saber se é luto ou só adaptação.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Autodúvida entre luto e adaptação; indeterminado para R3.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR3-55",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Há um luto simbólico pelo projeto cancelado, mas ninguém faleceu e eu evito tratar isso como morte.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Luto metafórico declarado; ambíguo para a regra lexical.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR3-56",
+      "category": "ambiguo",
+      "length": "short",
+      "text": "Perdi um pedaço de mim naquela decisão.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Figurado afetivo sem morte; ambíguo.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR3-57",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "A notícia da morte do vizinho me abalou, embora eu quase não conversasse com ele.",
+      "reference_emotions": ["tristeza", "neutro", "surpresa"],
+      "reference_rationale": "Vínculo fraco; impacto incerto para R3.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR3-58",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "Não sei se chamo de luto a ausência do meu mentor aposentado; ele está vivo, só longe, e a tristeza é real.",
+      "reference_emotions": ["tristeza", "neutro"],
+      "reference_rationale": "Ausência sem morte; indeterminado.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR3-59",
+      "category": "controle_neutro",
+      "length": "short",
+      "text": "Atualizei a planilha de estoque e fechei o mês.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Rotina administrativa.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR3-60",
+      "category": "controle_neutro",
+      "length": "long",
+      "text": "Organizei os arquivos por pasta, confiri os códigos e enviei o resumo para a equipe do turno da noite sem comentários afetivos.",
+      "reference_emotions": ["neutro"],
+      "reference_rationale": "Controle neutro longo.",
+      "expected_rule_should_fire": false
+    }
+  ]
+}

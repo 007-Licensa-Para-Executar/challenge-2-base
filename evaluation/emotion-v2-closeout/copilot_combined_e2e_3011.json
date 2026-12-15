@@ -1,0 +1,23 @@
+{
+  "literature_ok": true,
+  "literature_miss": true,
+  "diary_a_ok": true,
+  "diary_b_isolated": true,
+  "lit_sample": "Agentes conversacionais deste texto fictício oferecem escuta em conversas curtas e mencionam bem-est",
+  "diary_sample": "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reunião de resultados.",
+  "port": 3011,
+  "modes": [
+    "extractive",
+    "literature",
+    "combined",
+    "ollama"
+  ],
+  "verdict": "PASS",
+  "files": [
+    "ui/diario_paciente_next/app/psicologa/copilotCombinedEvidence.js",
+    "ui/diario_paciente_next/app/psicologa/CopilotPrompt.jsx",
+    "ui/diario_paciente_next/app/psicologa/technicalSupport.js",
+    "ui/diario_paciente_next/app/api/psicologa/literatura/route.js",
+    "ui/diario_paciente_next/app/lib/literatureBridge.js"
+  ]
+}

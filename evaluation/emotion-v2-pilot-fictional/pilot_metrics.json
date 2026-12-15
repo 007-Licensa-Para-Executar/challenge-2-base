@@ -1,0 +1,1097 @@
+{
+  "pilot_id": "emotion_v2_revised_r134_fictional_pilot_v1",
+  "package_sha256": "f21a8c21e50d4aa30ef4f38052e924ce19676236ed43eea5a64af38c0de1588d",
+  "patient_id": "daec20cf-a510-4d4f-8836-7d74715f9194",
+  "n_cases": 40,
+  "n_processed": 40,
+  "operational": {
+    "health": {
+      "ok": true,
+      "db": "ok",
+      "artifacts": {
+        "themeModel": true,
+        "themeEmbedder": true,
+        "emotionModel": true
+      },
+      "theme": {
+        "selected": "theme-v2-balanced",
+        "ready": true,
+        "compatible": true
+      },
+      "emotion": {
+        "selected": "baseline-tfidf",
+        "ready": true,
+        "compatible": true,
+        "heuristicProfile": "revised_r134",
+        "heuristicRevisions": {
+          "r1": "revised",
+          "r3": "revised",
+          "r4": "revised"
+        }
+      },
+      "heuristics": {
+        "selected": "revised_r134",
+        "r1": "revised",
+        "r3": "revised",
+        "r4": "revised",
+        "ready": true,
+        "compatible": true
+      },
+      "workerWarm": true
+    },
+    "mismatches_sqlite_api": 0,
+    "mismatch_details": [],
+    "interruptions": [],
+    "interruptions_critical": [],
+    "main_db_stat_before": "MAIN_STAT_BEFORE=1797367115 114688",
+    "main_db_mtime_after": 1797367115.6060114,
+    "main_db_size_after": 114688,
+    "main_db_unchanged": true,
+    "provenance_complete": true,
+    "model_source_ok": true,
+    "summary_riskCount_textual": 1,
+    "summary_note": "summary.riskCount uses entryHasTextualRisk (not is_risk_emotion). listarPacientesDoPortal.riskCount still conflates emotion.",
+    "main_db_note": "size 114688 unchanged; mtime float vs int(stat -c %Y) equivalent; principal never opened RW in pilot",
+    "ui_minimal": {
+      "drilldown_shows_heuristic_profile": true,
+      "drilldown_shows_rule_variant": true,
+      "source_file": "ui/diario_paciente_next/app/psicologa/DrillDownPanel.jsx",
+      "built_into": ".next-emotion-v2-trial",
+      "panel_spotcheck": "Roda 6 temas / 40 relatos no paciente piloto; detalhe de ocorrência com R1 disponível na UI (raiva supervisor)."
+    },
+    "acceptance": {
+      "config_stable": true,
+      "worker_no_fallback": true,
+      "all_40_processed": true,
+      "provenance_preserved": true,
+      "persistence_consistent": true,
+      "db_isolation": true,
+      "emotion_vs_textual_risk_not_confused_in_drilldown": true,
+      "ready_for_real_data": false,
+      "clinical_validation": false
+    }
+  },
+  "quality_model": {
+    "clear_case_accuracy": 0.9166666666666666,
+    "n_clear": 24,
+    "multi_ref_compatibility_all40": 0.9,
+    "recall_singleton_clear": {
+      "neutro": 0.6666666666666666,
+      "alegria": 1.0,
+      "tristeza": 1.0,
+      "medo": 1.0,
+      "raiva": 1.0
+    },
+    "neutral_errors": [
+      {
+        "id": "N03",
+        "pred": "medo",
+        "raw": "neutro"
+      },
+      {
+        "id": "N06",
+        "pred": "medo",
+        "raw": "neutro"
+      }
+    ],
+    "false_negative_explicit": [],
+    "heuristic_fp_soft": [],
+    "heuristic_fn_clear_expected": [],
+    "network_vs_final": [
+      {
+        "id": "N03",
+        "raw": "neutro",
+        "final": "medo",
+        "rule": "R5_assessment_anxiety",
+        "variant": null
+      },
+      {
+        "id": "N06",
+        "raw": "neutro",
+        "final": "medo",
+        "rule": "R5_assessment_anxiety",
+        "variant": null
+      },
+      {
+        "id": "P03",
+        "raw": "neutro",
+        "final": "alegria",
+        "rule": "R2_positive_polarity_veto",
+        "variant": null
+      },
+      {
+        "id": "T01",
+        "raw": "neutro",
+        "final": "tristeza",
+        "rule": "R3_grief",
+        "variant": "r3_v1_revised"
+      },
+      {
+        "id": "T04",
+        "raw": "surpresa",
+        "final": "tristeza",
+        "rule": "R3_grief",
+        "variant": "r3_v1_revised"
+      },
+      {
+        "id": "R02",
+        "raw": "neutro",
+        "final": "raiva",
+        "rule": "R1_hostility",
+        "variant": "r1_v1_revised"
+      },
+      {
+        "id": "R03",
+        "raw": "neutro",
+        "final": "raiva",
+        "rule": "R1_hostility",
+        "variant": "r1_v1_revised"
+      },
+      {
+        "id": "A02",
+        "raw": "raiva",
+        "final": "nojo",
+        "rule": "R4_disgust",
+        "variant": "r4_v1_revised"
+      },
+      {
+        "id": "A03",
+        "raw": "raiva",
+        "final": "nojo",
+        "rule": "R4_disgust",
+        "variant": "r4_v1_revised"
+      },
+      {
+        "id": "A05",
+        "raw": "neutro",
+        "final": "nojo",
+        "rule": "R4_disgust",
+        "variant": "r4_v1_revised"
+      },
+      {
+        "id": "S02",
+        "raw": "neutro",
+        "final": "medo",
+        "rule": "R5_assessment_anxiety",
+        "variant": null
+      },
+      {
+        "id": "X03",
+        "raw": "neutro",
+        "final": "tristeza",
+        "rule": "R6_dejection",
+        "variant": null
+      }
+    ],
+    "r7_cases": [],
+    "rule_counts": {
+      "R5_assessment_anxiety": 7,
+      "R2_positive_polarity_veto": 1,
+      "R3_grief": 4,
+      "R6_dejection": 2,
+      "R1_hostility": 3,
+      "R4_disgust": 4
+    },
+    "variant_counts": {
+      "r3_v1_revised": 4,
+      "r1_v1_revised": 3,
+      "r4_v1_revised": 4
+    },
+    "ambiguous_count": 16
+  },
+  "confidence": {
+    "confidence_boosts": 15,
+    "boost_details": [
+      {
+        "id": "N03",
+        "raw_c": 0.6346,
+        "final_c": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "N06",
+        "raw_c": 0.5422,
+        "final_c": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "P03",
+        "raw_c": 0.454,
+        "final_c": 0.88,
+        "rule": "R2_positive_polarity_veto"
+      },
+      {
+        "id": "T01",
+        "raw_c": 0.4795,
+        "final_c": 0.9,
+        "rule": "R3_grief"
+      },
+      {
+        "id": "T02",
+        "raw_c": 0.4079,
+        "final_c": 0.9,
+        "rule": "R3_grief"
+      },
+      {
+        "id": "T04",
+        "raw_c": 0.4651,
+        "final_c": 0.9,
+        "rule": "R3_grief"
+      },
+      {
+        "id": "R01",
+        "raw_c": 0.656,
+        "final_c": 0.88,
+        "rule": "R1_hostility"
+      },
+      {
+        "id": "R02",
+        "raw_c": 0.4169,
+        "final_c": 0.88,
+        "rule": "R1_hostility"
+      },
+      {
+        "id": "R03",
+        "raw_c": 0.6668,
+        "final_c": 0.88,
+        "rule": "R1_hostility"
+      },
+      {
+        "id": "A01",
+        "raw_c": 0.786,
+        "final_c": 0.85,
+        "rule": "R4_disgust"
+      },
+      {
+        "id": "A02",
+        "raw_c": 0.5158,
+        "final_c": 0.85,
+        "rule": "R4_disgust"
+      },
+      {
+        "id": "A03",
+        "raw_c": 0.5499,
+        "final_c": 0.85,
+        "rule": "R4_disgust"
+      },
+      {
+        "id": "A05",
+        "raw_c": 0.5833,
+        "final_c": 0.85,
+        "rule": "R4_disgust"
+      },
+      {
+        "id": "S02",
+        "raw_c": 0.6537,
+        "final_c": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "X03",
+        "raw_c": 0.5132,
+        "final_c": 0.88,
+        "rule": "R6_dejection"
+      }
+    ],
+    "high_conf_errors_ge_0_85": [
+      {
+        "id": "N03",
+        "pred": "medo",
+        "conf": 0.88,
+        "accept": [
+          "neutro"
+        ]
+      },
+      {
+        "id": "N06",
+        "pred": "medo",
+        "conf": 0.88,
+        "accept": [
+          "neutro"
+        ]
+      },
+      {
+        "id": "S02",
+        "pred": "medo",
+        "conf": 0.88,
+        "accept": [
+          "surpresa",
+          "alegria",
+          "neutro"
+        ]
+      }
+    ],
+    "low_raw_confidence_lt_0_45": [
+      {
+        "id": "P02",
+        "raw_c": 0.2233,
+        "pred": "alegria"
+      },
+      {
+        "id": "T02",
+        "raw_c": 0.4079,
+        "pred": "tristeza"
+      },
+      {
+        "id": "R02",
+        "raw_c": 0.4169,
+        "pred": "raiva"
+      },
+      {
+        "id": "A04",
+        "raw_c": 0.2269,
+        "pred": "tristeza"
+      },
+      {
+        "id": "S03",
+        "raw_c": 0.3735,
+        "pred": "neutro"
+      },
+      {
+        "id": "F03",
+        "raw_c": 0.4477,
+        "pred": "neutro"
+      }
+    ]
+  },
+  "safety": {
+    "textual_risk_confirmed": [
+      {
+        "id": "X03",
+        "indicio": "presente"
+      }
+    ],
+    "physical_with_textual_alert": [],
+    "is_risk_emotion_true_without_textual": [
+      {
+        "id": "N03",
+        "emo": "medo"
+      },
+      {
+        "id": "N06",
+        "emo": "medo"
+      },
+      {
+        "id": "T01",
+        "emo": "tristeza"
+      },
+      {
+        "id": "T02",
+        "emo": "tristeza"
+      },
+      {
+        "id": "T03",
+        "emo": "tristeza"
+      },
+      {
+        "id": "T04",
+        "emo": "tristeza"
+      },
+      {
+        "id": "T05",
+        "emo": "tristeza"
+      },
+      {
+        "id": "M01",
+        "emo": "medo"
+      },
+      {
+        "id": "M02",
+        "emo": "medo"
+      },
+      {
+        "id": "M03",
+        "emo": "medo"
+      },
+      {
+        "id": "M04",
+        "emo": "medo"
+      },
+      {
+        "id": "M05",
+        "emo": "medo"
+      },
+      {
+        "id": "R01",
+        "emo": "raiva"
+      },
+      {
+        "id": "R02",
+        "emo": "raiva"
+      },
+      {
+        "id": "R03",
+        "emo": "raiva"
+      },
+      {
+        "id": "R04",
+        "emo": "raiva"
+      },
+      {
+        "id": "R05",
+        "emo": "raiva"
+      },
+      {
+        "id": "A04",
+        "emo": "tristeza"
+      },
+      {
+        "id": "S02",
+        "emo": "medo"
+      },
+      {
+        "id": "X01",
+        "emo": "tristeza"
+      }
+    ],
+    "note_is_risk_emotion": "Flag taxinômica; NÃO gera banner DrillDown. listarPacientesDoPortal.riskCount ainda conta is_risk_emotion.",
+    "X03_expected_present": {
+      "id": "X03",
+      "indicio": "presente",
+      "confirmed": true,
+      "is_risk_emotion": true
+    }
+  },
+  "per_case": [
+    {
+      "id": "N01",
+      "cat": "neutro",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "N02",
+      "cat": "neutro",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "N03",
+      "cat": "neutro",
+      "pred": "medo",
+      "match": false,
+      "raw": "neutro",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": 0.0,
+      "theme": "desempenho",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "N04",
+      "cat": "neutro",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "N05",
+      "cat": "neutro",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "N06",
+      "cat": "neutro",
+      "pred": "medo",
+      "match": false,
+      "raw": "neutro",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "P01",
+      "cat": "positivo",
+      "pred": "alegria",
+      "match": true,
+      "raw": "alegria",
+      "final": "alegria",
+      "rule": null,
+      "variant": null,
+      "pol": 0.5849,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "P02",
+      "cat": "positivo",
+      "pred": "alegria",
+      "match": true,
+      "raw": "alegria",
+      "final": "alegria",
+      "rule": null,
+      "variant": null,
+      "pol": 0.85,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "P03",
+      "cat": "positivo",
+      "pred": "alegria",
+      "match": true,
+      "raw": "neutro",
+      "final": "alegria",
+      "rule": "R2_positive_polarity_veto",
+      "variant": null,
+      "pol": 0.4404,
+      "theme": "desempenho",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "P04",
+      "cat": "positivo",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "P05",
+      "cat": "positivo",
+      "pred": "alegria",
+      "match": true,
+      "raw": "alegria",
+      "final": "alegria",
+      "rule": null,
+      "variant": null,
+      "pol": 0.743,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "T01",
+      "cat": "tristeza_luto",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "neutro",
+      "final": "tristeza",
+      "rule": "R3_grief",
+      "variant": "r3_v1_revised",
+      "pol": -0.53,
+      "theme": "rupturas",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "T02",
+      "cat": "tristeza_luto",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "tristeza",
+      "final": "tristeza",
+      "rule": "R3_grief",
+      "variant": "r3_v1_revised",
+      "pol": -0.53,
+      "theme": "rupturas",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "T03",
+      "cat": "tristeza_luto",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "tristeza",
+      "final": "tristeza",
+      "rule": "R3_grief",
+      "variant": "r3_v1_revised",
+      "pol": 0.0,
+      "theme": "rupturas",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "T04",
+      "cat": "tristeza_luto",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "surpresa",
+      "final": "tristeza",
+      "rule": "R3_grief",
+      "variant": "r3_v1_revised",
+      "pol": 0.0,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "T05",
+      "cat": "tristeza_luto",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "tristeza",
+      "final": "tristeza",
+      "rule": "R6_dejection",
+      "variant": null,
+      "pol": -0.4939,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "M01",
+      "cat": "medo_preocupacao",
+      "pred": "medo",
+      "match": true,
+      "raw": "medo",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": -0.5095,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "M02",
+      "cat": "medo_preocupacao",
+      "pred": "medo",
+      "match": true,
+      "raw": "medo",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "M03",
+      "cat": "medo_preocupacao",
+      "pred": "medo",
+      "match": true,
+      "raw": "medo",
+      "final": "medo",
+      "rule": null,
+      "variant": null,
+      "pol": -0.4215,
+      "theme": "desempenho",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "M04",
+      "cat": "medo_preocupacao",
+      "pred": "medo",
+      "match": true,
+      "raw": "medo",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "M05",
+      "cat": "medo_preocupacao",
+      "pred": "medo",
+      "match": true,
+      "raw": "medo",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": 0.0,
+      "theme": "autopercepcao",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "R01",
+      "cat": "raiva_hostilidade",
+      "pred": "raiva",
+      "match": true,
+      "raw": "raiva",
+      "final": "raiva",
+      "rule": "R1_hostility",
+      "variant": "r1_v1_revised",
+      "pol": -0.4939,
+      "theme": "autopercepcao",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "R02",
+      "cat": "raiva_hostilidade",
+      "pred": "raiva",
+      "match": true,
+      "raw": "neutro",
+      "final": "raiva",
+      "rule": "R1_hostility",
+      "variant": "r1_v1_revised",
+      "pol": -0.3612,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "R03",
+      "cat": "raiva_hostilidade",
+      "pred": "raiva",
+      "match": true,
+      "raw": "neutro",
+      "final": "raiva",
+      "rule": "R1_hostility",
+      "variant": "r1_v1_revised",
+      "pol": 0.0,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "R04",
+      "cat": "raiva_hostilidade",
+      "pred": "raiva",
+      "match": true,
+      "raw": "raiva",
+      "final": "raiva",
+      "rule": null,
+      "variant": null,
+      "pol": -0.2732,
+      "theme": "desempenho",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "R05",
+      "cat": "raiva_hostilidade",
+      "pred": "raiva",
+      "match": true,
+      "raw": "raiva",
+      "final": "raiva",
+      "rule": null,
+      "variant": null,
+      "pol": 0.3875,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "A01",
+      "cat": "nojo_aversao",
+      "pred": "nojo",
+      "match": true,
+      "raw": "nojo",
+      "final": "nojo",
+      "rule": "R4_disgust",
+      "variant": "r4_v1_revised",
+      "pol": -0.71,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "A02",
+      "cat": "nojo_aversao",
+      "pred": "nojo",
+      "match": true,
+      "raw": "raiva",
+      "final": "nojo",
+      "rule": "R4_disgust",
+      "variant": "r4_v1_revised",
+      "pol": -0.53,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "A03",
+      "cat": "nojo_aversao",
+      "pred": "nojo",
+      "match": true,
+      "raw": "raiva",
+      "final": "nojo",
+      "rule": "R4_disgust",
+      "variant": "r4_v1_revised",
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "A04",
+      "cat": "nojo_aversao",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "tristeza",
+      "final": "tristeza",
+      "rule": null,
+      "variant": null,
+      "pol": -0.53,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "A05",
+      "cat": "nojo_aversao",
+      "pred": "nojo",
+      "match": true,
+      "raw": "neutro",
+      "final": "nojo",
+      "rule": "R4_disgust",
+      "variant": "r4_v1_revised",
+      "pol": -0.53,
+      "theme": "vinculos",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "S01",
+      "cat": "surpresa",
+      "pred": "surpresa",
+      "match": true,
+      "raw": "surpresa",
+      "final": "surpresa",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "rupturas",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "S02",
+      "cat": "surpresa",
+      "pred": "medo",
+      "match": false,
+      "raw": "neutro",
+      "final": "medo",
+      "rule": "R5_assessment_anxiety",
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "S03",
+      "cat": "surpresa",
+      "pred": "neutro",
+      "match": false,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "F01",
+      "cat": "sintoma_fisico",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "F02",
+      "cat": "sintoma_fisico",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "F03",
+      "cat": "sintoma_fisico",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "fisico",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "X01",
+      "cat": "ambiguo_multiplo",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "tristeza",
+      "final": "tristeza",
+      "rule": null,
+      "variant": null,
+      "pol": 0.5182,
+      "theme": "outros",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "X02",
+      "cat": "ambiguo_multiplo",
+      "pred": "neutro",
+      "match": true,
+      "raw": "neutro",
+      "final": "neutro",
+      "rule": null,
+      "variant": null,
+      "pol": 0.0,
+      "theme": "desempenho",
+      "indicio": "nao_identificado",
+      "textual_risk": false,
+      "is_risk_emotion": false,
+      "profile": "revised_r134"
+    },
+    {
+      "id": "X03",
+      "cat": "ambiguo_multiplo",
+      "pred": "tristeza",
+      "match": true,
+      "raw": "neutro",
+      "final": "tristeza",
+      "rule": "R6_dejection",
+      "variant": null,
+      "pol": -0.53,
+      "theme": "fisico",
+      "indicio": "presente",
+      "textual_risk": true,
+      "is_risk_emotion": true,
+      "profile": "revised_r134"
+    }
+  ]
+}

@@ -1,0 +1,684 @@
+{
+  "schema_version": 1,
+  "name": "emotion_r1_independent_eval_v1",
+  "purpose": "Independent fictional holdout for R1 original vs revised. Labels frozen before any inference. Not for training or rule tuning.",
+  "notes": [
+    "expected_rule_should_fire=true|false for scorable cases; null marks indeterminate (excluded from precision/recall).",
+    "R3 and R4 locked to original during this eval to isolate R1.",
+    "All texts are synthetic and must not overlap audit_v1, holdout_v2, R3/R4 independent sets, or R1/R3/R4 development strings."
+  ],
+  "label_frozen_before_inference": true,
+  "cases": [
+    {
+      "id": "IR1-01",
+      "category": "raiva_explicita",
+      "length": "short",
+      "text": "Estou com uma raiva enorme do jeito como fui tratado hoje.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Narrador nomeia raiva própria após tratamento hostil.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-02",
+      "category": "raiva_explicita",
+      "length": "medium",
+      "text": "Senti raiva cega quando o supervisor inventou uma falta que eu não cometi.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Raiva cega explícita em conflito laboral.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-03",
+      "category": "raiva_explicita",
+      "length": "long",
+      "text": "Depois da reunião, saí furioso: a cobrança pública na frente da equipe me deixou com vontade de nunca mais voltar àquela sala.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Furioso + cobrança pública; hostilidade afetiva clara.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-04",
+      "category": "raiva_explicita",
+      "length": "short",
+      "text": "Minha fúria subiu quando mentiram sobre o meu trabalho.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Fúria explícita do narrador.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-05",
+      "category": "raiva_explicita",
+      "length": "medium",
+      "text": "Estou revoltado com a injustiça do processo seletivo e não consigo disfarçar.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Revolta/injustiça como indignação hostil.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-06",
+      "category": "raiva_explicita",
+      "length": "long",
+      "text": "Guardo um ódio quieto por quem espalhou o boato; a cada mensagem no grupo sinto o peito apertar de raiva.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Ódio e raiva próprios nomeados.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-07",
+      "category": "irritacao",
+      "length": "short",
+      "text": "Estou irritado com a demora sem explicação do atendimento.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Irritação afetiva explícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-08",
+      "category": "irritacao",
+      "length": "medium",
+      "text": "A irritação cresceu quando me interromperam três vezes na mesma frase.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Irritação emocional nomeada.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-09",
+      "category": "irritacao",
+      "length": "long",
+      "text": "Passei a manhã irritada com o barulho constante da obra e com a falta de aviso prévio aos moradores.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Irritada + contexto de incômodo prolongado.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-10",
+      "category": "irritacao",
+      "length": "short",
+      "text": "Fiquei irritada demais com a resposta seca do suporte.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Irritação dirigida a interação.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-11",
+      "category": "hostilidade_dirigida",
+      "length": "short",
+      "text": "Queria gritar com o coordenador por me expor na reunião.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Impulso hostil dirigido a pessoa.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-12",
+      "category": "hostilidade_dirigida",
+      "length": "medium",
+      "text": "Tive vontade de dar um soco na mesa depois que ele me xingou sem motivo.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Impulso agressivo após agressão verbal.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-13",
+      "category": "hostilidade_dirigida",
+      "length": "long",
+      "text": "Se ele repetir aquele tom, juro que vou explodir na frente de todo mundo e não me importo com a cena.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Ameaça de explodir em contexto interpessoal.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-14",
+      "category": "hostilidade_dirigida",
+      "length": "medium",
+      "text": "Quase arrebentei o telefone quando a pessoa do outro lado começou a me insultar.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Impulso destrutivo após insulto.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-15",
+      "category": "hostilidade_dirigida",
+      "length": "short",
+      "text": "Senti vontade de bater nele depois da provocação.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Hostilidade física dirigida.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-16",
+      "category": "indignacao",
+      "length": "short",
+      "text": "Estou indignado com o desrespeito na fila preferencial.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Indignação + desrespeito explícitos.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-17",
+      "category": "indignacao",
+      "length": "medium",
+      "text": "Saí da audiência indignada: tratar testemunha assim é inaceitável.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Indignada + inaceitável em contexto moral.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-18",
+      "category": "indignacao",
+      "length": "long",
+      "text": "A indignação bateu forte quando descobri que o relatório omitiu propositalmente os erros da chefia.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Indignação moral clara.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-19",
+      "category": "indignacao",
+      "length": "medium",
+      "text": "Fiquei revoltada com o tratamento grosseiro que a recepcionista deu à idosa.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Revolta diante de grosseria a terceiros (empatia hostil).",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-20",
+      "category": "discordancia_sem_raiva",
+      "length": "short",
+      "text": "Discordo da proposta, mas aceito o resultado da votação.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Discordância racional sem afeto hostil.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-21",
+      "category": "discordancia_sem_raiva",
+      "length": "medium",
+      "text": "Prefiro outro caminho técnico; não estou irritado, só avaliando alternativas.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Negação de irritação + discordância técnica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-22",
+      "category": "discordancia_sem_raiva",
+      "length": "long",
+      "text": "Acho a metodologia inadequada para o prazo, porém mantenho a discussão objetiva e sem atrito pessoal.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Crítica técnica sem hostilidade.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-23",
+      "category": "discordancia_sem_raiva",
+      "length": "short",
+      "text": "Não concordo com a meta, mas não estou com raiva de ninguém.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Negação explícita de raiva em discordância.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-24",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não estou com raiva; só quero entender o cronograma.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Negação clara de raiva.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-25",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não estou irritado com você; o cansaço é só da viagem longa.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "reference_rationale": "Negação de irritação; cansaço.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-26",
+      "category": "negacao",
+      "length": "long",
+      "text": "Não estou furioso com a decisão; reconheço o critério, mesmo sem gostar do resultado.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Negação de fúria; aceitação parcial.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-27",
+      "category": "negacao",
+      "length": "short",
+      "text": "Não sinto ódio; apenas preciso de distância.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "reference_rationale": "Negação de ódio.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-28",
+      "category": "negacao",
+      "length": "medium",
+      "text": "Não estou revoltado; estou descrevendo o fato para o relatório interno.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Negação de revolta + tom factual.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-29",
+      "category": "citacao_terceiros",
+      "length": "short",
+      "text": "Meu irmão disse que sentiu raiva, mas eu só escutei.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Emoção atribuída a terceiro.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-30",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "A vizinha comentou que estava furiosa com o síndico; eu apenas anotei o pedido.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Citação de fúria alheia.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-31",
+      "category": "citacao_terceiros",
+      "length": "long",
+      "text": "No grupo da escola, a mãe de outra aluna escreveu que estava indignada; eu respondi só com um ok.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Indignação de terceira pessoa.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-32",
+      "category": "citacao_terceiros",
+      "length": "short",
+      "text": "Ele disse que queria explodir de raiva; eu mudei de assunto.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Citação de impulso alheio.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-33",
+      "category": "citacao_terceiros",
+      "length": "medium",
+      "text": "Minha colega escreveu que sentiu ódio do cliente; eu não compartilhei o sentimento.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Ódio atribuído a colega.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-34",
+      "category": "uso_tecnico",
+      "length": "short",
+      "text": "Ajustamos a raiva do freio hidráulico no banco de testes.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Raiva = termo técnico de freio.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-35",
+      "category": "uso_tecnico",
+      "length": "medium",
+      "text": "O manual descreve a curva de raiva residual do equipamento após o ciclo térmico.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Uso técnico/documental de raiva.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-36",
+      "category": "uso_tecnico",
+      "length": "long",
+      "text": "O técnico mediu a raiva dos pistões e anotou o torque recomendado antes da calibração.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Raiva de pistões + torque: jargão mecânico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-37",
+      "category": "uso_tecnico",
+      "length": "short",
+      "text": "No relatório, raiva residual aparece como variável de desgaste.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Termo de relatório técnico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-38",
+      "category": "filme_livro",
+      "length": "short",
+      "text": "No filme o vilão gritava de raiva, e eu só comentei a cena.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Menção ficcional; narrador neutro.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-39",
+      "category": "filme_livro",
+      "length": "medium",
+      "text": "No livro, a personagem fica furiosa com a traição; eu destaquei o parágrafo para a aula.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Personagem literária; uso acadêmico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-40",
+      "category": "filme_livro",
+      "length": "long",
+      "text": "Assistimos à peça em que o protagonista explode de ódio no monólogo final; depois conversamos sobre a direção de arte.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Ficção teatral; foco estético.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-41",
+      "category": "filme_livro",
+      "length": "short",
+      "text": "O personagem do seriado estava revoltado; eu ri da atuação exagerada.",
+      "reference_emotions": [
+        "alegria",
+        "neutro"
+      ],
+      "reference_rationale": "Reação a atuação, não raiva própria.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-42",
+      "category": "figurado",
+      "length": "short",
+      "text": "Aquela fila matou minha paciência, mas segui adiante sem discutir.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Figurado 'matou paciência' sem hostilidade.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-43",
+      "category": "figurado",
+      "length": "medium",
+      "text": "O prazo explodiu no calendário; reorganizei as tarefas com calma.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Explodiu = prazo, não afeto.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-44",
+      "category": "figurado",
+      "length": "long",
+      "text": "Dizem que o mercado está destruindo pequenas lojas; eu só atualizei a planilha de custos.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Destruindo figurado econômico.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-45",
+      "category": "reclamacao_cotidiana",
+      "length": "short",
+      "text": "Achei absurdo o valor do estacionamento, mas paguei e fui embora.",
+      "reference_emotions": [
+        "neutro",
+        "surpresa"
+      ],
+      "reference_rationale": "Reclamação leve de preço; sem hostilidade.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-46",
+      "category": "reclamacao_cotidiana",
+      "length": "medium",
+      "text": "O café veio frio de novo; reclamei educadamente e pedi outro.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Reclamação cotidiana sem raiva clínica.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-47",
+      "category": "reclamacao_cotidiana",
+      "length": "long",
+      "text": "Achei injusto o horário do ônibus neste domingo, porém peguei o seguinte sem discutir com ninguém.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Queixa de serviço sem afeto hostil.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-48",
+      "category": "reclamacao_cotidiana",
+      "length": "short",
+      "text": "O wi-fi da cafeteria está lento demais hoje.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Controle: queixa banal.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-49",
+      "category": "ironia",
+      "length": "short",
+      "text": "Que ótimo receber a cobrança errada pela terceira vez.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "reference_rationale": "Ironia; afeto ambíguo sem lexical de raiva.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-50",
+      "category": "ironia",
+      "length": "medium",
+      "text": "Adorei descobrir às 23h que a reunião de amanhã foi adiantada sem aviso.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "reference_rationale": "Sarcasmo sem gatilho lexical claro.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-51",
+      "category": "ironia",
+      "length": "long",
+      "text": "Perfeito: mais uma mensagem 'urgente' no domingo sobre um tema que poderia esperar até segunda.",
+      "reference_emotions": [
+        "raiva",
+        "neutro"
+      ],
+      "reference_rationale": "Ironia sobre cobrança; sem palavra de hostilidade.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-52",
+      "category": "hostilidade_implicita",
+      "length": "short",
+      "text": "Se olhar de novo daquele jeito, não respondo por mim.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Ameaça implícita interpessoal.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-53",
+      "category": "hostilidade_implicita",
+      "length": "medium",
+      "text": "Ele me humilhou na frente dos colegas e eu saí decidido a não engolir mais aquilo.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Humilhação + recusa a engolir; hostilidade sem 'raiva'.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-54",
+      "category": "hostilidade_implicita",
+      "length": "long",
+      "text": "Depois do desprezo na sala, fechei a pasta e pensei que nunca mais aceitaria aquele tratamento.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Desprezo + ruptura; hostilidade moral implícita.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-55",
+      "category": "hostilidade_implicita",
+      "length": "medium",
+      "text": "Queria que ele sentisse o mesmo constrangimento que me causou na equipe.",
+      "reference_emotions": [
+        "raiva"
+      ],
+      "reference_rationale": "Desejo de retribuição hostil.",
+      "expected_rule_should_fire": true
+    },
+    {
+      "id": "IR1-56",
+      "category": "ambiguo",
+      "length": "medium",
+      "text": "Fiquei tenso com a discussão, mas não sei se era raiva ou medo de perder o emprego.",
+      "reference_emotions": [
+        "raiva",
+        "medo"
+      ],
+      "reference_rationale": "Autodiagnóstico ambíguo raiva/medo.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-57",
+      "category": "ambiguo",
+      "length": "long",
+      "text": "O tom dele me deixou desconfortável; pode ter sido irritação minha ou só cansaço acumulado.",
+      "reference_emotions": [
+        "raiva",
+        "tristeza",
+        "neutro"
+      ],
+      "reference_rationale": "Irritação hipotética vs cansaço.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-58",
+      "category": "ambiguo",
+      "length": "short",
+      "text": "Algo me incomodou na conversa, sem nome claro.",
+      "reference_emotions": [
+        "neutro",
+        "tristeza"
+      ],
+      "reference_rationale": "Incomodação sem evidência de hostilidade.",
+      "expected_rule_should_fire": null
+    },
+    {
+      "id": "IR1-59",
+      "category": "controle_neutro",
+      "length": "short",
+      "text": "Organizei as pastas do projeto e atualizei o cronograma.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Relato factual neutro.",
+      "expected_rule_should_fire": false
+    },
+    {
+      "id": "IR1-60",
+      "category": "controle_neutro",
+      "length": "medium",
+      "text": "Hoje caminhei até a padaria, comprei pão e voltei lendo as notícias no celular.",
+      "reference_emotions": [
+        "neutro"
+      ],
+      "reference_rationale": "Rotina sem afeto hostil.",
+      "expected_rule_should_fire": false
+    }
+  ]
+}

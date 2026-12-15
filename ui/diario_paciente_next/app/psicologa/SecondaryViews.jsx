@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import cloud from "d3-cloud";
-import { getMacroMeta, getValenceStatus } from "./wheelMath";
+import TemporalEvolutionPanel from "./TemporalEvolutionPanel";
+import { entryHasTextualRisk, getMacroMeta, getValenceStatus } from "./wheelMath";
 import styles from "./impactbench.module.css";
 
 function formatDate(raw) {
@@ -23,9 +24,12 @@ export function TimelineAndReportsView({
   reports,
   longitudinal,
   days,
+  isLoading = false,
+  loadError = "",
   onUploadReport,
   onRemoveReport,
   onRetryAnalysis,
+  onOpenEntryInInsight,
   reprocessing = false,
 }) {
   const [filterType, setFilterType] = useState("todos");
@@ -35,7 +39,7 @@ export function TimelineAndReportsView({
   const visibleEntries = (entries || []).filter((e) => {
     if (filterType === "audio") return e.input_type === "audio";
     if (filterType === "alerta") {
-      return e.is_risk_emotion || e.agent1?.indicio_textual_risco === "presente";
+      return entryHasTextualRisk(e);
     }
     return true;
   });
@@ -53,8 +57,34 @@ export function TimelineAndReportsView({
     await onUploadReport(file);
   }
 
+  if (isLoading) {
+    return (
+      <div className={styles.secondaryContainer}>
+        <section className={styles.secCard} role="status" aria-live="polite">
+          <p className={styles.mutedText}>Carregando a linha do tempo do paciente…</p>
+        </section>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className={styles.secondaryContainer}>
+        <section className={styles.secCard} role="alert">
+          <p className={styles.mutedText}>{loadError}</p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.secondaryContainer}>
+      <TemporalEvolutionPanel
+        entries={entries}
+        days={days}
+        onOpenEntryInInsight={onOpenEntryInInsight}
+      />
+
       <div className={styles.secondaryGrid}>
         {/* COLUNA ESQUERDA: EVOLUÇÃO LONGITUDINAL & RELATÓRIOS */}
         <section className={styles.secCard}>
@@ -166,7 +196,10 @@ export function TimelineAndReportsView({
             <ol className={styles.timelineList}>
               {visibleEntries.map((entry) => {
                 const macroLabel = getMacroMeta(entry.theme_macro).label;
-                const status = getValenceStatus(entry.polarity_score, entry.is_risk_emotion);
+                const status = getValenceStatus(
+                  entry.polarity_score,
+                  entryHasTextualRisk(entry),
+                );
                 const subs = entry.agent1?.subtemas || [];
                 return (
                   <li key={entry.id} className={styles.timelineItem}>

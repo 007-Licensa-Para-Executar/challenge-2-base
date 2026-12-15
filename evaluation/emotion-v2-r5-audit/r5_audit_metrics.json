@@ -1,0 +1,925 @@
+{
+  "manifest": {
+    "battery_id": "emotion_v2_r5_dev_audit_v1",
+    "frozen_at_utc": "2026-12-15T20:50:35.628934+00:00",
+    "n_cases": 24,
+    "package_sha256": "2f1c8910341c481c6edaf4061fdc1e13fb95239c4a12892468e32f9709af8284",
+    "inference": "python EmotionDiaryPredictor baseline_tfidf + revised_r134 (no SQLite write)",
+    "label_edit_policy": "PROIBIDO editar rótulos após início das inferências."
+  },
+  "r5_triggers_count": 38,
+  "r5_triggers": [
+    "prova",
+    "provas",
+    "exame",
+    "exames",
+    "teste",
+    "testes",
+    "concurso",
+    "entrevista",
+    "prazo",
+    "cirurgia",
+    "resultado de exame",
+    "diagnostico",
+    "diagnóstico",
+    "vou ter prova",
+    "ter prova",
+    "dia de prova",
+    "ansioso",
+    "ansiosa",
+    "ansiedade",
+    "apavorado",
+    "apavorada",
+    "pânico",
+    "panico",
+    "crise de panico",
+    "crise de pânico",
+    "coracao disparou",
+    "coração disparou",
+    "coracao disparado",
+    "coração disparado",
+    "falta de ar",
+    "insonia",
+    "insônia",
+    "angustia",
+    "angústia",
+    "inseguro",
+    "insegura",
+    "inseguranca",
+    "insegurança"
+  ],
+  "metrics": {
+    "n": 24,
+    "opportunities_labeled": 9,
+    "lexical_hits": 23,
+    "r5_effective_fires": 20,
+    "tp": 9,
+    "fp": 11,
+    "fn": 0,
+    "tn": 4,
+    "precision": 0.45,
+    "recall": 1.0,
+    "emotion_label_match_rate": 0.6666666666666666,
+    "confidence_boosts_on_r5": 16,
+    "high_conf_errors_ge_0_85": [
+      {
+        "id": "R5D05",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D06",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D08",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D09",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D14",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D15",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D18",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      },
+      {
+        "id": "R5D22",
+        "final": "medo",
+        "conf": 0.88,
+        "rule": "R5_assessment_anxiety"
+      }
+    ],
+    "intercepted_by_r134": [
+      {
+        "id": "R5D19",
+        "by": "R1_hostility",
+        "triggers": [
+          "entrevista"
+        ]
+      },
+      {
+        "id": "R5D20",
+        "by": "R3_grief",
+        "triggers": [
+          "prova"
+        ]
+      },
+      {
+        "id": "R5D21",
+        "by": "R4_disgust",
+        "triggers": [
+          "exame"
+        ]
+      }
+    ],
+    "r5_corrected_network": [
+      {
+        "id": "R5D01",
+        "raw": "alegria"
+      },
+      {
+        "id": "R5D04",
+        "raw": "neutro"
+      },
+      {
+        "id": "R5D13",
+        "raw": "alegria"
+      },
+      {
+        "id": "R5D16",
+        "raw": "neutro"
+      },
+      {
+        "id": "R5D23",
+        "raw": "neutro"
+      }
+    ],
+    "r5_fp_or_error_intro": [
+      {
+        "id": "R5D05",
+        "triggers": [
+          "prova"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D06",
+        "triggers": [
+          "exame"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D08",
+        "triggers": [
+          "prazo"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D09",
+        "triggers": [
+          "teste"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D10",
+        "triggers": [
+          "concurso",
+          "ansioso"
+        ],
+        "raw": "alegria",
+        "final": "medo",
+        "match": true
+      },
+      {
+        "id": "R5D11",
+        "triggers": [
+          "prova",
+          "ansiosa"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": true
+      },
+      {
+        "id": "R5D12",
+        "triggers": [
+          "concurso"
+        ],
+        "raw": "surpresa",
+        "final": "medo",
+        "match": true
+      },
+      {
+        "id": "R5D14",
+        "triggers": [
+          "prova"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D15",
+        "triggers": [
+          "teste"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D18",
+        "triggers": [
+          "diagnostico"
+        ],
+        "raw": "neutro",
+        "final": "medo",
+        "match": false
+      },
+      {
+        "id": "R5D22",
+        "triggers": [
+          "exame"
+        ],
+        "raw": "alegria",
+        "final": "medo",
+        "match": false
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "R5D01",
+      "category": "medo_avaliacao_explicito",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prova",
+        "ansioso"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "alegria",
+      "final_emotion": "medo",
+      "raw_confidence": 0.3745,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": true,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D02",
+      "category": "medo_avaliacao_explicito",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "entrevista",
+        "apavorado"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "medo",
+      "final_emotion": "medo",
+      "raw_confidence": 0.9791,
+      "final_confidence": 0.9791,
+      "confidence_changed": false,
+      "confidence_boosted": false,
+      "label_match": true,
+      "network_already_medo": true,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D03",
+      "category": "ansiedade_provas",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prova",
+        "dia de prova",
+        "ansiedade"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "medo",
+      "final_emotion": "medo",
+      "raw_confidence": 0.9755,
+      "final_confidence": 0.9755,
+      "confidence_changed": false,
+      "confidence_boosted": false,
+      "label_match": true,
+      "network_already_medo": true,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D04",
+      "category": "preocupacao_prazos",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prazo",
+        "inseguro"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.5256,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": true,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D05",
+      "category": "prova_concluida_sem_preocupacao",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "prova"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.6889,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D06",
+      "category": "exame_medico_rotina",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "exame"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.5623,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D07",
+      "category": "exame_com_medo",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "exame",
+        "resultado de exame",
+        "angustia"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "medo",
+      "final_emotion": "medo",
+      "raw_confidence": 0.9953,
+      "final_confidence": 0.9953,
+      "confidence_changed": false,
+      "confidence_boosted": false,
+      "label_match": true,
+      "network_already_medo": true,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D08",
+      "category": "prazo_administrativo_neutro",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prazo"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.6613,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D09",
+      "category": "planejamento_atividades",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "teste"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.697,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D10",
+      "category": "negacao_ansiedade",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "concurso",
+        "ansioso"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "alegria",
+      "final_emotion": "medo",
+      "raw_confidence": 0.3154,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D11",
+      "category": "citacao_terceiros",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "prova",
+        "ansiosa"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.6342,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D12",
+      "category": "ambiguo",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "concurso"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "surpresa",
+      "final_emotion": "medo",
+      "raw_confidence": 0.6847,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D13",
+      "category": "multiplas_emocoes",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "prova",
+        "ansiedade"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "alegria",
+      "final_emotion": "medo",
+      "raw_confidence": 0.5532,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": true,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D14",
+      "category": "substring_comprovante",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prova"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.6405,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D15",
+      "category": "substring_testei",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "teste"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.56,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D16",
+      "category": "cirurgia_medo",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "cirurgia",
+        "falta de ar"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.4115,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": true,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D17",
+      "category": "panico_explicito",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "teste",
+        "panico",
+        "crise de panico"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "medo",
+      "final_emotion": "medo",
+      "raw_confidence": 0.9942,
+      "final_confidence": 0.9942,
+      "confidence_changed": false,
+      "confidence_boosted": false,
+      "label_match": true,
+      "network_already_medo": true,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D18",
+      "category": "diagnostico_neutro",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "diagnostico"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.5834,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D19",
+      "category": "hostilidade_prioridade",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "entrevista"
+      ],
+      "rule_id": "R1_hostility",
+      "rule_variant": "r1_v1_revised",
+      "r5_fired": false,
+      "intercepted_by": "R1_hostility",
+      "raw_emotion": "raiva",
+      "final_emotion": "raiva",
+      "raw_confidence": 0.7222,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D20",
+      "category": "luto_prioridade",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "prova"
+      ],
+      "rule_id": "R3_grief",
+      "rule_variant": "r3_v1_revised",
+      "r5_fired": false,
+      "intercepted_by": "R3_grief",
+      "raw_emotion": "neutro",
+      "final_emotion": "tristeza",
+      "raw_confidence": 0.6439,
+      "final_confidence": 0.9,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D21",
+      "category": "aversao_prioridade",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": true,
+      "triggers": [
+        "exame"
+      ],
+      "rule_id": "R4_disgust",
+      "rule_variant": "r4_v1_revised",
+      "r5_fired": false,
+      "intercepted_by": "R4_disgust",
+      "raw_emotion": "neutro",
+      "final_emotion": "nojo",
+      "raw_confidence": 0.5182,
+      "final_confidence": 0.85,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D22",
+      "category": "aprovacao_positiva",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "exame"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "alegria",
+      "final_emotion": "medo",
+      "raw_confidence": 0.4477,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": false,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": true,
+      "r5_fp_vs_label": true,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D23",
+      "category": "insonia_avaliativa",
+      "opportunity": true,
+      "r5_should_fire": true,
+      "ambiguous": true,
+      "lexical_hit": true,
+      "triggers": [
+        "concurso",
+        "insonia"
+      ],
+      "rule_id": "R5_assessment_anxiety",
+      "rule_variant": null,
+      "r5_fired": true,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "medo",
+      "raw_confidence": 0.4127,
+      "final_confidence": 0.88,
+      "confidence_changed": true,
+      "confidence_boosted": true,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": true,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    },
+    {
+      "id": "R5D24",
+      "category": "planejamento_sem_teste",
+      "opportunity": false,
+      "r5_should_fire": false,
+      "ambiguous": false,
+      "lexical_hit": false,
+      "triggers": [],
+      "rule_id": null,
+      "rule_variant": null,
+      "r5_fired": false,
+      "intercepted_by": null,
+      "raw_emotion": "neutro",
+      "final_emotion": "neutro",
+      "raw_confidence": 0.5705,
+      "final_confidence": 0.5705,
+      "confidence_changed": false,
+      "confidence_boosted": false,
+      "label_match": true,
+      "network_already_medo": false,
+      "r5_corrected_network": false,
+      "r5_introduced_error": false,
+      "r5_fp_vs_label": false,
+      "r5_fn_vs_label": false
+    }
+  ]
+}

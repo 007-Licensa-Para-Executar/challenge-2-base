@@ -9,6 +9,7 @@ import {
   polarToCartesian,
   wrapSubtopicLabel,
 } from "./wheelMath";
+import { formatMentionCount } from "./formatCountLabel.js";
 import styles from "./impactbench.module.css";
 
 function sanitizeGradId(raw) {
@@ -243,7 +244,7 @@ export default function ImpactBenchSunburst({
                   style={{ opacity: isDimmed ? 0.22 : 1, cursor: "pointer" }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Subtema ${sub.label} (${sub.parentLabel}): ${sub.mencoes} menções. ${getValenceStatus(sub.polarity, sub.occurrences?.some((item) => entryHasTextualRisk(item.entry))).label}.`}
+                  aria-label={`Subtema ${sub.label} (${sub.parentLabel}): ${formatMentionCount(sub.mencoes)}. ${getValenceStatus(sub.polarity, sub.occurrences?.some((item) => entryHasTextualRisk(item.entry))).label}.`}
                   aria-pressed={isSelected}
                   onClick={() => onSelectSubtopic(sub.parentId, sub.key)}
                   onKeyDown={(e) => {

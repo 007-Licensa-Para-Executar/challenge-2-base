@@ -1,0 +1,165 @@
+{
+  "A_work": {
+    "status": "ok",
+    "n": 1,
+    "answer": "Trechos recuperados (sem síntese por LLM):\n[4af3737f-9e24-4284-a51f-59e805a34403:0:99] No trabalho a cobrança de metas está pesada e não consigo dormir pensando",
+    "quotes": [
+      "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reu"
+    ],
+    "titles": [
+      "Diário do paciente · tema estimado: desempenho · emoção estimada: neutro · polaridade esti"
+    ],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "A_occ": {
+    "status": "ok",
+    "n": 1,
+    "answer": "Trechos recuperados (sem síntese por LLM):\n[4af3737f-9e24-4284-a51f-59e805a34403:0:99] No trabalho a cobrança de metas está pesada e não consigo dormir pensando",
+    "quotes": [
+      "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reu"
+    ],
+    "titles": [
+      "Diário do paciente · tema estimado: desempenho · emoção estimada: neutro · polaridade esti"
+    ],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "C_ant": {
+    "status": "insufficient_evidence",
+    "n": 0,
+    "answer": "Não foram encontrados trechos suficientes para responder.",
+    "quotes": [],
+    "titles": [],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "B_work": {
+    "status": "insufficient_evidence",
+    "n": 0,
+    "answer": "Não foram encontrados trechos suficientes para responder.",
+    "quotes": [],
+    "titles": [],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "B_fam": {
+    "status": "ok",
+    "n": 1,
+    "answer": "Trechos recuperados (sem síntese por LLM):\n[c01d9743-079e-4c06-9f33-23e3accadc99:0:77] Passei a tarde com a família no parque e senti muita alegria com as crian",
+    "quotes": [
+      "Passei a tarde com a família no parque e senti muita alegria com as crianças."
+    ],
+    "titles": [
+      "Diário do paciente · tema estimado: vinculos · emoção estimada: alegria · polaridade estim"
+    ],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "A_fam": {
+    "status": "insufficient_evidence",
+    "n": 0,
+    "answer": "Não foram encontrados trechos suficientes para responder.",
+    "quotes": [],
+    "titles": [],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  },
+  "temporal": {
+    "status": "ok",
+    "n": 1,
+    "answer": "Trechos recuperados (sem síntese por LLM):\n[4af3737f-9e24-4284-a51f-59e805a34403:0:99] No trabalho a cobrança de metas está pesada e não consigo dormir pensando",
+    "quotes": [
+      "No trabalho a cobrança de metas está pesada e não consigo dormir pensando na reu"
+    ],
+    "titles": [
+      "Diário do paciente · tema estimado: desempenho · emoção estimada: neutro · polaridade esti"
+    ],
+    "keys": [
+      "status",
+      "patient_id",
+      "question",
+      "start_at",
+      "end_at",
+      "answer",
+      "evidence",
+      "eligible_records",
+      "theme_counts",
+      "generation_mode",
+      "retriever",
+      "model"
+    ]
+  }
+}

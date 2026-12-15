@@ -81,6 +81,12 @@ htmlcov/
 !/data/split.py
 !/data/fetch_real_dataset.py
 !/data/fetch_goemotions.py
+!/data/emotion_v2_sources.py
+!/data/emotion_v2_audit.py
+!/data/prepare_emotion_v2.py
+!/data/prepare_theme_v2.py
+!/data/synthetic_v2.py
+!/data/taxonomy.py
 !/data/real_diaries.json
 !/data/synthetic/
 /data/synthetic/*
@@ -106,7 +112,13 @@ mlruns.db*
 *.pid
 *.tmp
 *.bak
+*.bak-*
 *.backup
+evaluation/**/backups/
+
+# Builds Next.js de trial isolado (não versionar).
+.next-emotion-v2-trial/
+**/.next-emotion-v2-trial/
 
 # Preferências de editor e arquivos do sistema operacional.
 .vscode/

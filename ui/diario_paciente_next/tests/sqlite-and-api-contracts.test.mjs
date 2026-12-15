@@ -292,6 +292,7 @@ describe("SQLite schema, migrations, FK integrity, and restart persistence", () 
       "agent1_json",
       "analysis_source",
       "analyzed_at",
+      "emotion_provenance_json",
     ]) {
       assert.ok(diaryCols.has(col), `Coluna migrada ausente em diary_entries: ${col}`);
     }
@@ -332,10 +333,69 @@ describe("SQLite schema, migrations, FK integrity, and restart persistence", () 
     const diaries = backendMod.listarDiarios(created.id);
     assert.equal(diaries.length, 1);
     assert.equal(diaries[0].id, saved.id);
+    assert.equal(diaries[0].emotion_provenance, null);
 
     const reports = backendMod.listarRelatoriosPaciente(created.id);
     assert.equal(reports.length, 1);
     assert.equal(reports[0].id, report.id);
+  });
+
+  it("persists and reads emotion_provenance_json without inventing legacy data", async () => {
+    const created = await backendMod.criarPaciente({
+      nome: "Paciente Provenance",
+      email: "provenance@example.com",
+      senha: "SenhaForte123!",
+    });
+    assert.equal(created.ok, true);
+
+    const provenance = {
+      schema_version: 1,
+      model_source: "baseline_tfidf",
+      model_profile: "baseline-tfidf",
+      raw: { emotion: "alegria", confidence: 0.45 },
+      final: { emotion: "tristeza", confidence: 0.35 },
+      heuristics: {
+        applied: true,
+        label_changed: true,
+        confidence_changed: true,
+        rule_id: "R7_negative_polarity_veto",
+        triggers_matched: [],
+        polarity_score_used: -0.42,
+      },
+      sub_emotion: { id: "desanimo", source: "keyword_match" },
+    };
+
+    const withProv = backendMod.salvarDiario({
+      patientId: created.id,
+      text: "Estou preocupado com as cobranças no trabalho.",
+      emotion: {
+        primary_emotion: "tristeza",
+        character: "Tristeza",
+        color_hex: "#64B5F6",
+        emotion_provenance: provenance,
+      },
+    });
+    const legacy = backendMod.salvarDiario({
+      patientId: created.id,
+      text: "Relato legado sem provenance.",
+      emotion: { primary_emotion: "neutro", character: "Equilíbrio", color_hex: "#9E9E9E" },
+    });
+
+    const rows = backendMod.listarDiarios(created.id);
+    const savedProv = rows.find((r) => r.id === withProv.id);
+    const savedLegacy = rows.find((r) => r.id === legacy.id);
+    assert.ok(savedProv);
+    assert.equal(savedProv.emotion_provenance.schema_version, 1);
+    assert.equal(savedProv.emotion_provenance.heuristics.rule_id, "R7_negative_polarity_veto");
+    assert.equal(savedProv.emotion_provenance.raw.emotion, "alegria");
+    assert.equal(savedLegacy.emotion_provenance, null);
+
+    const raw = dbMod
+      .getAuthDatabase()
+      .prepare("SELECT emotion_provenance_json FROM diary_entries WHERE id = ?")
+      .get(withProv.id);
+    assert.ok(raw.emotion_provenance_json.includes("R7_negative_polarity_veto"));
+    assert.ok(!raw.emotion_provenance_json.includes("probabilities"));
   });
 });
 

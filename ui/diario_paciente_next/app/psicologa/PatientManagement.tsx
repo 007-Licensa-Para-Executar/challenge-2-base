@@ -25,6 +25,7 @@ import type {
   UploadedReport,
 } from "./types";
 import type { AnalysisPeriod, SelectedEvidence } from "./patientChatService";
+import { buildMacroLiteratureAskSeed, buildOccurrenceAskSeed } from "./copilotContextSeed.js";
 import { DASHBOARD_THEMES } from "./types";
 import styles from "./patient-management.module.css";
 
@@ -214,7 +215,25 @@ function buildDiaryHistoryItem(entry: ApiPatientDiaryEntry): PatientHistoryItem 
 }
 
 // A lista vem do mesmo banco que recebe os cadastros do portal.
-export default function PatientManagement({ initialSection, integrated, hosted = false }: { initialSection?: string; integrated: boolean; hosted?: boolean }) {
+function buildPsicologaHref(section: SectionId, patientId = "") {
+  const params = new URLSearchParams();
+  if (section && section !== "gestao") params.set("secao", section);
+  if (patientId) params.set("paciente", patientId);
+  const query = params.toString();
+  return query ? `/psicologa?${query}` : "/psicologa";
+}
+
+export default function PatientManagement({
+  initialSection,
+  initialPatientId,
+  integrated,
+  hosted = false,
+}: {
+  initialSection?: string;
+  initialPatientId?: string;
+  integrated: boolean;
+  hosted?: boolean;
+}) {
   const [patients, setPatients] = useState<PortalPatient[]>([]);
   const [psychologistProfile, setPsychologistProfile] = useState(defaultPsychologistProfile);
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
@@ -229,7 +248,8 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   const copilot = useRef<{ showEvidence(occurrence: unknown): void } | null>(null);
   const [chatResults, setChatResults] = useState<HTMLElement | null>(null);
   const contentScroll = useRef<HTMLDivElement>(null);
-  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const preferredPatientFromUrl = String(initialPatientId || "").trim();
+  const [selectedPatientId, setSelectedPatientId] = useState(preferredPatientFromUrl);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -238,7 +258,9 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   const [chatPromptSeed, setChatPromptSeed] = useState<{
     id: number;
     question: string;
-    evidence: SelectedEvidence;
+    evidence?: SelectedEvidence | null;
+    autoSubmit?: boolean;
+    mode?: string;
   } | null>(null);
   const chatPromptSequence = useRef(0);
   const clearChatPromptSeed = useCallback((seedId: number) => {
@@ -251,12 +273,17 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   const [removingReportIds, setRemovingReportIds] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<SectionId>(normalizeSection(initialSection));
   const activePatientIdRef = useRef("");
+  const preferredPatientRef = useRef(preferredPatientFromUrl);
   const detailRequestIdRef = useRef(0);
   const addedReportsDuringLoadRef = useRef<Map<string, ApiPatientReport[]>>(new Map());
   const removedReportIdsDuringLoadRef = useRef<Map<string, Set<string>>>(new Map());
   const selectedPatient = patients.find((patient) => patient.id === selectedPatientId) ?? null;
   const selectedIsDemo = selectedPatient?.isDemo === true;
   activePatientIdRef.current = selectedPatientId;
+
+  useEffect(() => {
+    preferredPatientRef.current = String(initialPatientId || "").trim();
+  }, [initialPatientId]);
 
   useEffect(() => {
     if (!isAccountMenuOpen) return;
@@ -282,9 +309,19 @@ export default function PatientManagement({ initialSection, integrated, hosted =
   useEffect(() => {
     setActiveSection(normalizeSection(initialSection));
   }, [initialSection]);
+
+  useEffect(() => {
+    const fromUrl = String(initialPatientId || "").trim();
+    if (!fromUrl || patients.length === 0) return;
+    if (patients.some((patient) => patient.id === fromUrl)) {
+      setSelectedPatientId((current) => (current === fromUrl ? current : fromUrl));
+    }
+  }, [initialPatientId, patients]);
+
   useEffect(() => {
     if (contentScroll.current) contentScroll.current.scrollTop = 0;
   }, [activeSection, selectedPatientId]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -466,11 +503,17 @@ export default function PatientManagement({ initialSection, integrated, hosted =
               : newPatient;
           }),
         );
-        setSelectedPatientId((currentId) =>
-          portalPatients.some((patient) => patient.id === currentId)
-            ? currentId
-            : portalPatients[0]?.id ?? "",
-        );
+        setSelectedPatientId((currentId) => {
+          if (currentId && portalPatients.some((patient) => patient.id === currentId)) {
+            return currentId;
+          }
+          const preferred = preferredPatientRef.current;
+          if (preferred && portalPatients.some((patient) => patient.id === preferred)) {
+            return preferred;
+          }
+          // ID inválido/ausente: cai no primeiro disponível sem expor dados de outro via URL.
+          return portalPatients[0]?.id ?? "";
+        });
         setLoadError("");
       } catch (error) {
         if (isMounted) {
@@ -672,10 +715,17 @@ export default function PatientManagement({ initialSection, integrated, hosted =
     }
   }
 
+  function navigateSection(section: SectionId, patientId = selectedPatientId) {
+    setActiveSection(section);
+    router.replace(buildPsicologaHref(section, patientId), { scroll: false });
+  }
+
   function handlePatientSelect(patientId: string) {
     setSelectedPatientId(patientId);
+    preferredPatientRef.current = patientId;
     setAnalysisPeriod("all");
     setChatPromptSeed(null);
+    router.replace(buildPsicologaHref(activeSection, patientId), { scroll: false });
   }
 
   function handleAnalysisPeriodChange(period: AnalysisPeriod) {
@@ -684,15 +734,46 @@ export default function PatientManagement({ initialSection, integrated, hosted =
     setChatPromptSeed(null);
   }
 
-  function handleAskAboutEvidence(question: string, evidence: SelectedEvidence) {
+  function handleAskAboutEvidence(
+    question: string,
+    evidence?: SelectedEvidence | null,
+    options?: { preserveDays?: boolean; autoSubmit?: boolean; mode?: string },
+  ) {
     chatPromptSequence.current += 1;
+    const mode = options?.mode || "extractive";
+    setGenerationMode(mode);
     setChatPromptSeed({
       id: chatPromptSequence.current,
       question,
-      evidence,
+      evidence: evidence ?? null,
+      autoSubmit: options?.autoSubmit !== false,
+      mode,
     });
-    setDays(String(analysisPeriod));
-    setActiveSection("rag");
+    if (!options?.preserveDays) {
+      setDays(String(analysisPeriod));
+    }
+    navigateSection("rag");
+  }
+
+  function handleAskCopilotFromInsight(occurrence: unknown, meta?: { days?: string; macroLabel?: string }) {
+    const period = meta?.days ?? days;
+    const seed = buildOccurrenceAskSeed(occurrence as object, {
+      days: period,
+      macroLabel: meta?.macroLabel,
+    });
+    if (!seed.question) return;
+    if (period != null) setDays(String(period));
+    handleAskAboutEvidence(seed.question, seed.evidence, { preserveDays: true, autoSubmit: true, mode: "extractive" });
+  }
+
+  function handleAskLiteratureFromMacro(macroKey: string, meta?: { label?: string }) {
+    const seed = buildMacroLiteratureAskSeed(macroKey, { label: meta?.label });
+    if (!seed.question) return;
+    handleAskAboutEvidence(seed.question, seed.evidence, {
+      preserveDays: true,
+      autoSubmit: seed.autoSubmit,
+      mode: "literature",
+    });
   }
 
   return (
@@ -760,8 +841,13 @@ export default function PatientManagement({ initialSection, integrated, hosted =
               <Link
                 key={section.id}
                 className={activeSection === section.id ? styles.sectionNavLinkActive : styles.sectionNavLink}
-                href={section.id === "gestao" ? "/psicologa" : `/psicologa?secao=${section.id}`}
+                href={buildPsicologaHref(section.id, selectedPatientId)}
                 aria-current={activeSection === section.id ? "page" : undefined}
+                onClick={(event) => {
+                  // Atualiza estado imediatamente; evita flash/perda de contexto em soft nav.
+                  event.preventDefault();
+                  navigateSection(section.id);
+                }}
               >
                 <span>{section.label}</span>
               </Link>
@@ -802,7 +888,7 @@ export default function PatientManagement({ initialSection, integrated, hosted =
             <section className={`${styles.card} ${styles.noPatient}`}>
               <h2>Diários de {selectedPatient.fullName}</h2>
               <p>Veja os diários recebidos e acompanhe o andamento da análise na linha do tempo.</p>
-              <Link href="/psicologa?secao=timeline">Abrir linha do tempo</Link>
+              <Link href={buildPsicologaHref("timeline", selectedPatientId)}>Abrir linha do tempo</Link>
             </section>
           ) : activeSection === "gestao" && selectedPatient?.isDemo ? (
             <section className={`${styles.card} ${styles.noPatient}`}>
@@ -847,6 +933,9 @@ export default function PatientManagement({ initialSection, integrated, hosted =
               analysisRevision={analysisRevision}
               hosted={hosted}
               onShowEvidence={(occurrence: unknown) => copilot.current?.showEvidence(occurrence)}
+              onAskCopilot={handleAskCopilotFromInsight}
+              onAskLiteratureAboutTheme={handleAskLiteratureFromMacro}
+              onRequestInsight={() => navigateSection("insight")}
             />
           ) : (
             <section className={`${styles.card} ${styles.noPatient}`} aria-live="polite">
@@ -875,7 +964,7 @@ export default function PatientManagement({ initialSection, integrated, hosted =
           showShortcuts={activeSection === "rag"}
           promptSeed={chatPromptSeed}
           onPromptSeedConsumed={clearChatPromptSeed}
-          onOpenHistory={() => router.push("/psicologa?secao=timeline")}
+          onOpenHistory={() => navigateSection("timeline")}
           onReprocessed={() => setAnalysisRevision((revision) => revision + 1)}
         />
       </main>

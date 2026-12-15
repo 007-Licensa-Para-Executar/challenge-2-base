@@ -741,12 +741,14 @@ def get_divertidamente_emotion(label_or_name: str | None) -> EmotionDivertidamen
     return NEUTRO_DEF
 
 
-def resolve_sub_emotion(emotion_id: str, text: str | None) -> SubEmotion:
-    """Identifica o sub-sentimento mais específico no texto do relato.
+def resolve_sub_emotion_with_source(
+    emotion_id: str, text: str | None
+) -> tuple[SubEmotion, str]:
+    """Identifica o sub-sentimento e a origem da escolha.
 
-    Analisa palavras-chave contextuais do paciente dentro do subconjunto
-    de 3 sub-sentimentos da emoção identificada pela rede neural.
-    Se não houver termo distintivo ou houver empate, retorna o primeiro (primário).
+    Retorna ``(sub, source)`` onde ``source`` é:
+    - ``keyword_match`` quando há correspondência lexical no texto;
+    - ``default_primary`` quando cai no sub-sentimento padrão da emoção.
     """
     profile = get_divertidamente_emotion(emotion_id)
     sub_list = profile.sub_sentimentos
@@ -754,11 +756,11 @@ def resolve_sub_emotion(emotion_id: str, text: str | None) -> SubEmotion:
         raise ValueError(f"Perfil {profile.id} não possui sub-sentimentos cadastrados.")
 
     if not text:
-        return sub_list[0]
+        return sub_list[0], "default_primary"
 
     clean_text = text.lower().strip()
     if not clean_text:
-        return sub_list[0]
+        return sub_list[0], "default_primary"
 
     norm_text = strip_accents_text(clean_text)
     # Tokenização com e sem acentos
@@ -790,7 +792,20 @@ def resolve_sub_emotion(emotion_id: str, text: str | None) -> SubEmotion:
             best_score = score
             best_sub = sub
 
-    return best_sub
+    if best_score > 0:
+        return best_sub, "keyword_match"
+    return best_sub, "default_primary"
+
+
+def resolve_sub_emotion(emotion_id: str, text: str | None) -> SubEmotion:
+    """Identifica o sub-sentimento mais específico no texto do relato.
+
+    Analisa palavras-chave contextuais do paciente dentro do subconjunto
+    de 3 sub-sentimentos da emoção identificada pela rede neural.
+    Se não houver termo distintivo ou houver empate, retorna o primeiro (primário).
+    """
+    sub, _source = resolve_sub_emotion_with_source(emotion_id, text)
+    return sub
 
 
 def get_all_divertidamente_taxonomy() -> dict[str, Any]:

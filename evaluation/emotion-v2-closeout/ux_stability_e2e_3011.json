@@ -1,0 +1,23 @@
+{
+  "port": 3011,
+  "verdict": "PASS",
+  "isolation": {
+    "AUTH_DATABASE_PATH": "data/auth-emotion-v2-trial.sqlite",
+    "LITERATURE_DB_PATH": "data/literature-emotion-v2-trial.sqlite",
+    "NEXT_DIST_DIR": ".next-emotion-v2-trial",
+    "main_db_pilot_entries": 0
+  },
+  "checks": {
+    "loading_on_patient_switch": true,
+    "no_empty_flash": true,
+    "url_paciente_param": true,
+    "section_nav_preserves_patient": true,
+    "plural_1_mencao": true,
+    "rag_evidence_entry_id": true,
+    "rag_sources_empty_for_diary": true,
+    "timeline_multi_week_buckets": 9
+  },
+  "tests": {
+    "ux-stability": "13/13 with temporal-aggregation"
+  }
+}

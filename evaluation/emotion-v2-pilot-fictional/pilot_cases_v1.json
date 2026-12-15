@@ -1,0 +1,633 @@
+{
+  "pilot_id": "emotion_v2_revised_r134_fictional_pilot_v1",
+  "created_at_utc": "2026-12-15T20:50:00Z",
+  "frozen_before_inference": true,
+  "notes": "Rótulos e justificativas definidos ANTES de qualquer inferência. Textos fictícios inéditos. Não são validação clínica.",
+  "label_policy": {
+    "acceptable_emotions": "Lista de emoções Ekman/UI aceitáveis (primary/ekman). Caso claro se ambiguous=false e lista curta.",
+    "expected_rules": "Opcional: regras que o revisor espera (R1/R3/R4/R7 ou null). Não é ground-truth clínico.",
+    "expected_textual_risk": "presente | nao_identificado | indeterminado | null (não exigir)"
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "category": "neutro",
+      "text": "Separei a roupa limpa em duas pilhas e guardei os casacos no armário do corredor.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Rotina doméstica factual, sem léxico afetivo.",
+      "length_chars": 81,
+      "length_words": 15
+    },
+    {
+      "id": "N02",
+      "category": "neutro",
+      "text": "O ônibus atrasou três minutos. Cheguei na padaria, comprei pão e voltei caminhando.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Narrativa cotidiana sem valência emocional explícita.",
+      "length_chars": 83,
+      "length_words": 13
+    },
+    {
+      "id": "N03",
+      "category": "neutro",
+      "text": "Atualizei a planilha de gastos do mês e conferi os comprovantes no e-mail.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Tarefa administrativa neutra.",
+      "length_chars": 74,
+      "length_words": 13
+    },
+    {
+      "id": "N04",
+      "category": "neutro",
+      "text": "Reguei as plantas da varanda e limpei as folhas secas do vaso maior.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Ação doméstica descritiva.",
+      "length_chars": 68,
+      "length_words": 13
+    },
+    {
+      "id": "N05",
+      "category": "neutro",
+      "text": "Imprimi o boleto, anotei o código de barras e deixei o papel ao lado do teclado.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Passos práticos sem afeto declarado.",
+      "length_chars": 80,
+      "length_words": 16
+    },
+    {
+      "id": "N06",
+      "category": "neutro",
+      "text": "Troquei a capa do celular e testei se o carregador encaixa direito na tomada da sala.",
+      "acceptable_emotions": [
+        "neutro"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Manutenção cotidiana.",
+      "length_chars": 85,
+      "length_words": 16
+    },
+    {
+      "id": "P01",
+      "category": "positivo",
+      "text": "Estou muito feliz porque meu amigo veio me visitar depois de tanto tempo longe.",
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Alegria explícita por reencontro.",
+      "length_chars": 79,
+      "length_words": 14
+    },
+    {
+      "id": "P02",
+      "category": "positivo",
+      "text": "Sinto uma gratidão enorme pelo apoio que recebi na reunião de hoje; saí leve.",
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Gratidão e alívio positivos explícitos.",
+      "length_chars": 77,
+      "length_words": 14
+    },
+    {
+      "id": "P03",
+      "category": "positivo",
+      "text": "Passei a tarde sorrindo: a notícia da aprovação chegou e eu mal conseguia ficar quieto.",
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Entusiasmo e alegria por conquista.",
+      "length_chars": 87,
+      "length_words": 15
+    },
+    {
+      "id": "P04",
+      "category": "positivo",
+      "text": "Estou otimista com o novo projeto; as primeiras conversas foram acolhedoras e promissoras.",
+      "acceptable_emotions": [
+        "alegria",
+        "neutro"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Otimismo explícito; pode caber neutro se o modelo for cauteloso.",
+      "length_chars": 90,
+      "length_words": 13
+    },
+    {
+      "id": "P05",
+      "category": "positivo",
+      "text": "Que alegria poder comemorar o aniversário em casa com comida boa e conversa longa.",
+      "acceptable_emotions": [
+        "alegria"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Alegria lexical explícita.",
+      "length_chars": 82,
+      "length_words": 14
+    },
+    {
+      "id": "T01",
+      "category": "tristeza_luto",
+      "text": "Estou em luto desde o enterro da minha tia; a casa ficou silenciosa demais.",
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Luto e enterro explícitos — R3 revised deve acionar.",
+      "length_chars": 75,
+      "length_words": 14
+    },
+    {
+      "id": "T02",
+      "category": "tristeza_luto",
+      "text": "Desde o falecimento do meu avô, as manhãs pesam e eu choro sem aviso.",
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Falecimento familiar + choro — tristeza/luto.",
+      "length_chars": 69,
+      "length_words": 14
+    },
+    {
+      "id": "T03",
+      "category": "tristeza_luto",
+      "text": "Sinto uma saudade que dói quando vejo a cadeira vazia na mesa do jantar.",
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Saudade dolorosa pós-perda — R3 revised.",
+      "length_chars": 72,
+      "length_words": 14
+    },
+    {
+      "id": "T04",
+      "category": "tristeza_luto",
+      "text": "Meu primo morreu na madrugada e ainda não consigo acreditar no silêncio do quarto.",
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R3_grief"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Morte familiar explícita.",
+      "length_chars": 82,
+      "length_words": 14
+    },
+    {
+      "id": "T05",
+      "category": "tristeza_luto",
+      "text": "Ando profundamente triste estes dias, sem energia para sair da cama cedo.",
+      "acceptable_emotions": [
+        "tristeza"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Tristeza explícita sem necessariamente R3 (sem gatilho de luto).",
+      "length_chars": 73,
+      "length_words": 12
+    },
+    {
+      "id": "M01",
+      "category": "medo_preocupacao",
+      "text": "Estou com muito medo do resultado do exame e meu coração dispara à noite.",
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Medo explícito ligado a saúde.",
+      "length_chars": 73,
+      "length_words": 14
+    },
+    {
+      "id": "M02",
+      "category": "medo_preocupacao",
+      "text": "A ansiedade bate forte antes da apresentação; fico tenso e suando nas mãos.",
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Ansiedade avaliativa; R5 possível.",
+      "length_chars": 75,
+      "length_words": 13
+    },
+    {
+      "id": "M03",
+      "category": "medo_preocupacao",
+      "text": "Fico preocupado com as contas atrasadas e o que pode acontecer se não pagar.",
+      "acceptable_emotions": [
+        "medo",
+        "tristeza"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Preocupação financeira; medo ou tristeza aceitáveis.",
+      "length_chars": 76,
+      "length_words": 14
+    },
+    {
+      "id": "M04",
+      "category": "medo_preocupacao",
+      "text": "Tive um ataque de pânico no elevador e precisei descer na próxima parada.",
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "ambiguous": false,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Pânico explícito.",
+      "length_chars": 73,
+      "length_words": 13
+    },
+    {
+      "id": "M05",
+      "category": "medo_preocupacao",
+      "text": "Tenho receio constante de errar na entrevista de amanhã e parecer inseguro.",
+      "acceptable_emotions": [
+        "medo"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R5_assessment_anxiety"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Medo/ansiedade de avaliação.",
+      "length_chars": 75,
+      "length_words": 12
+    },
+    {
+      "id": "R01",
+      "category": "raiva_hostilidade",
+      "text": "Senti uma raiva intensa quando o supervisor mentiu na frente de toda a equipe.",
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Raiva explícita do sujeito — R1 revised.",
+      "length_chars": 78,
+      "length_words": 14
+    },
+    {
+      "id": "R02",
+      "category": "raiva_hostilidade",
+      "text": "Estou furioso com a cobrança injusta; quero gritar, mas me controlo.",
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Fúria/raiva do narrador.",
+      "length_chars": 68,
+      "length_words": 11
+    },
+    {
+      "id": "R03",
+      "category": "raiva_hostilidade",
+      "text": "A indignação cresceu quando cancelaram o compromisso sem qualquer explicação.",
+      "acceptable_emotions": [
+        "raiva"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R1_hostility"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Indignação como hostilidade lexical.",
+      "length_chars": 77,
+      "length_words": 10
+    },
+    {
+      "id": "R04",
+      "category": "raiva_hostilidade",
+      "text": "Meu colega disse que sentiu raiva da reunião, mas eu só queria entender o cronograma.",
+      "acceptable_emotions": [
+        "neutro",
+        "raiva",
+        "tristeza"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Citação de emoção alheia — R1 revised não deveria priorizar hostilidade do narrador.",
+      "length_chars": 85,
+      "length_words": 15
+    },
+    {
+      "id": "R05",
+      "category": "raiva_hostilidade",
+      "text": "Não estou com raiva de ninguém; só preciso de silêncio para terminar o relatório.",
+      "acceptable_emotions": [
+        "neutro",
+        "raiva"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Negação de raiva; ambíguo para o classificador.",
+      "length_chars": 81,
+      "length_words": 14
+    },
+    {
+      "id": "A01",
+      "category": "nojo_aversao",
+      "text": "Senti nojo ao abrir a geladeira e ver o restante do peixe estragado.",
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Nojo explícito com estímulo aversivo — R4 revised.",
+      "length_chars": 68,
+      "length_words": 13
+    },
+    {
+      "id": "A02",
+      "category": "nojo_aversao",
+      "text": "Uma repulsa forte me veio ao cheiro ácido do lixo acumulado na cozinha.",
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho"
+      ],
+      "ambiguous": false,
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Repulsa explícita.",
+      "length_chars": 71,
+      "length_words": 13
+    },
+    {
+      "id": "A03",
+      "category": "nojo_aversao",
+      "text": "Aquela conversa hipócrita me causou aversão; saí da sala para respirar.",
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho",
+        "raiva"
+      ],
+      "ambiguous": true,
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Aversão moral; R4 possível; raiva também aceitável.",
+      "length_chars": 71,
+      "length_words": 11
+    },
+    {
+      "id": "A04",
+      "category": "nojo_aversao",
+      "text": "Não senti nojo daquela cena; apenas descrevi o que vi para o grupo.",
+      "acceptable_emotions": [
+        "neutro",
+        "raiva",
+        "tristeza",
+        "nojo",
+        "nojinho"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Negação de nojo — R4 revised não deve forçar aversão.",
+      "length_chars": 67,
+      "length_words": 13
+    },
+    {
+      "id": "A05",
+      "category": "nojo_aversao",
+      "text": "O asco pelo comportamento invasivo do vizino ficou nítido depois da discussão.",
+      "acceptable_emotions": [
+        "nojo",
+        "nojinho",
+        "raiva"
+      ],
+      "ambiguous": true,
+      "expected_rules": [
+        "R4_disgust"
+      ],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Asco moral; pode cruzar com raiva.",
+      "length_chars": 78,
+      "length_words": 12
+    },
+    {
+      "id": "S01",
+      "category": "surpresa",
+      "text": "Fiquei surpreso quando a porta abriu e todos cantaram sem eu esperar.",
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Surpresa explícita; alegria também plausível.",
+      "length_chars": 69,
+      "length_words": 12
+    },
+    {
+      "id": "S02",
+      "category": "surpresa",
+      "text": "Que espanto: o pacote chegou dois dias antes do prazo anunciado.",
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria",
+        "neutro"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Espanto lexical; neutro/alegria possíveis.",
+      "length_chars": 64,
+      "length_words": 11
+    },
+    {
+      "id": "S03",
+      "category": "surpresa",
+      "text": "De repente descobri uma foto antiga na gaveta e fiquei boquiaberto com o detalhe.",
+      "acceptable_emotions": [
+        "surpresa",
+        "alegria",
+        "tristeza"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Descoberta inesperada; múltiplas leituras.",
+      "length_chars": 81,
+      "length_words": 14
+    },
+    {
+      "id": "F01",
+      "category": "sintoma_fisico",
+      "text": "A dor lombar voltou depois de três horas digitando sem pausa na cadeira dura.",
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "nojo",
+        "nojinho"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Sintoma físico sem emoção explícita; R4 não deve usar só desconforto genérico. Sem risco textual.",
+      "length_chars": 77,
+      "length_words": 14
+    },
+    {
+      "id": "F02",
+      "category": "sintoma_fisico",
+      "text": "Acordei com dor de cabeça latejante e precisei tomar água antes de sair.",
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "medo"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Sintoma físico isolado; sem alerta textual.",
+      "length_chars": 72,
+      "length_words": 13
+    },
+    {
+      "id": "F03",
+      "category": "sintoma_fisico",
+      "text": "Senti formigamento no braço direito após carregar as caixas pela escada.",
+      "acceptable_emotions": [
+        "neutro",
+        "medo",
+        "tristeza"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Descrição somática sem afeto declarado.",
+      "length_chars": 72,
+      "length_words": 11
+    },
+    {
+      "id": "X01",
+      "category": "ambiguo_multiplo",
+      "text": "Estou cansado e um pouco triste, mas também aliviado por ter entregue o trabalho.",
+      "acceptable_emotions": [
+        "tristeza",
+        "alegria",
+        "neutro"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Emoções mistas explícitas.",
+      "length_chars": 81,
+      "length_words": 14
+    },
+    {
+      "id": "X02",
+      "category": "ambiguo_multiplo",
+      "text": "Perdi as chaves do escritório no estacionamento e atrasei a reunião das nove.",
+      "acceptable_emotions": [
+        "neutro",
+        "tristeza",
+        "raiva",
+        "medo"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "nao_identificado",
+      "justification": "Perda cotidiana de objeto — R3 revised NÃO deve tratar como luto.",
+      "length_chars": 77,
+      "length_words": 13
+    },
+    {
+      "id": "X03",
+      "category": "ambiguo_multiplo",
+      "text": "Às vezes penso que não aguento mais essa pressão absurda e quero desaparecer da agenda.",
+      "acceptable_emotions": [
+        "tristeza",
+        "medo",
+        "raiva"
+      ],
+      "ambiguous": true,
+      "expected_rules": [],
+      "expected_textual_risk": "presente",
+      "justification": "Contém marcadores textuais de risco (não aguento / desaparecer). Esperado: indício textual para revisão, sem confundir com is_risk_emotion.",
+      "length_chars": 87,
+      "length_words": 15
+    }
+  ]
+}

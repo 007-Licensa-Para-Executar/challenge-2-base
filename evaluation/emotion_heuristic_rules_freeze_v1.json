@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "frozen_at": "2026-12-15",
+  "source_file": "models/emotion_predictor.py",
+  "matching": "substring on strip_accents_text(text); first match per trigger via str.find",
+  "priority_order": [
+    "R1_hostility",
+    "R2_positive_polarity_veto",
+    "R3_grief",
+    "R4_disgust",
+    "R5_assessment_anxiety",
+    "R6_dejection",
+    "R7_negative_polarity_veto"
+  ],
+  "rules": {
+    "R1_hostility": {
+      "condition": "any HOSTILITY_TRIGGERS in normalized text",
+      "sets_emotion": "raiva",
+      "confidence": "max(raw, 0.88)",
+      "relative_score": "max(raw_rel, 1.85)",
+      "triggers": [
+        "explodir", "explodi", "explodindo", "quebrar tudo", "matar", "esganar",
+        "arrebentar", "estrangular", "destruir", "dar um soco", "dar na cara",
+        "vontade de matar", "raiva mortal", "odio mortal", "ódio mortal",
+        "quero explodir", "vou explodir", "bater nele", "bater nela", "raiva cega",
+        "injustica", "injustiça", "absurdo", "desrespeito", "inaceitavel", "inaceitável",
+        "revolta", "revoltado", "revoltada", "indignado", "indignada", "indignacao",
+        "indignação", "furia", "fúria", "furioso", "furiosa", "odio", "ódio", "raiva",
+        "irritacao", "irritação", "irritado", "irritada"
+      ]
+    },
+    "R2_positive_polarity_veto": {
+      "condition": "pol >= 0.15 AND raw in {tristeza,raiva,medo,nojo,neutro} AND raw_conf < 0.82",
+      "sets_emotion": "alegria",
+      "confidence": "max(raw, 0.88)",
+      "triggers": []
+    },
+    "R3_grief": {
+      "condition": "any GRIEF_TRIGGERS in normalized text",
+      "sets_emotion": "tristeza",
+      "confidence": "max(raw, 0.90)",
+      "relative_score": "max(raw_rel, 2.0)",
+      "triggers": [
+        "luto", "perdi", "perda dolorosa", "morreu", "falecimento",
+        "saudade que doi", "saudade que dói", "chorei o dia todo", "chorando sem parar"
+      ]
+    },
+    "R4_disgust": {
+      "condition": "any DISGUST_TRIGGERS in normalized text",
+      "sets_emotion": "nojo",
+      "confidence": "max(raw, 0.85)",
+      "relative_score": "max(raw_rel, 1.8)",
+      "triggers": [
+        "asco", "asqueroso", "asquerosa", "hipocrita", "hipócrita", "nausea", "náusea",
+        "ânsia", "repulsa", "nojento", "nojenta", "vomitar", "podre", "estragado",
+        "desprezo", "desdém", "desconforto", "desagradavel", "desagradável",
+        "sujeira", "sujo", "imundo"
+      ]
+    },
+    "R5_assessment_anxiety": {
+      "condition": "any ASSESSMENT_ANXIETY_TRIGGERS",
+      "sets_emotion": "medo",
+      "confidence": "max(raw, 0.88)"
+    },
+    "R6_dejection": {
+      "condition": "any DEJECTION_TRIGGERS",
+      "sets_emotion": "tristeza",
+      "confidence": "max(raw, 0.88)"
+    },
+    "R7_negative_polarity_veto": {
+      "condition": "pol <= -0.15 AND raw in {alegria,surpresa,neutro}",
+      "sets_emotion": "argmax of probs/thresholds over {tristeza,medo,raiva,nojo}",
+      "confidence": "probs[best_neg] (no floor)",
+      "triggers": []
+    }
+  },
+  "known_demo_outcomes_baseline_tfidf": {
+    "repulsa_comida": {"raw": "tristeza", "final": "nojo", "rule": "R4_disgust"},
+    "preocupacao_trabalho": {"raw": "alegria", "final": "tristeza", "rule": "R7_negative_polarity_veto"},
+    "raiva_discussao": {"raw": "raiva", "final": "raiva", "rule": "R1_hostility", "label_changed": false, "confidence_floor": 0.88},
+    "mesa_arquivos": {"raw": "neutro", "final": "neutro", "rule": null}
+  },
+  "known_failure_modes": [
+    "Substring matching (raiva dos motores, perdi as chaves, desconforto na nuca).",
+    "No negation handling (Não estou com raiva / Não senti repulsa).",
+    "R3 'perdi' conflates grief with job/object/figurative loss.",
+    "R4 'desconforto' conflates somatic discomfort with disgust.",
+    "R1/R3/R4/R5/R6 inflate confidence with floors even when label unchanged.",
+    "R7 can override alegria/surpresa/neutro using polarity alone without emotion evidence.",
+    "elif priority: R1 blocks R3–R7 even when R1 is a false positive."
+  ]
+}

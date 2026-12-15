@@ -1,0 +1,35 @@
+{
+  "stage": "emotion_v2_r5_revision_dev",
+  "frozen_at_utc": "2026-12-15T21:35:00Z",
+  "note": "Congelamento pré/pós implementação da R5 revised (opt-in). Não sobrescreve evaluation/emotion-v2-r5-audit/.",
+  "artifacts": {
+    "emotion_predictor_py_sha256": "9c7c6c7bc25b25eeb1aca515f68b1dc42d123b28c258fc9afd11f45e0a18c8cb",
+    "emotion_classifier_baseline_tfidf_sha256": "65fa1f4381feb60e57b211f78da876ebc822852d3fa9d9c626bd14c0de99100b",
+    "theme_v2_balanced_best_theme_mlp_pt_sha256": "7c4d48f716394178af4de705d565ac3f3e88419a7ae47315aad24febf74faeca",
+    "theme_v2_balanced_theme_embedder_joblib_sha256": "bd917b15a410ebe8b0303da7cebc10529fb7704c0cca6829a196e518537c8fad",
+    "r5_dev_cases_v1_json_sha256": "61aa4d833ac6c3ecdc17a981e08549ed7261512fb5ac7c5f90d776b7c1fab01f",
+    "audit_package_sha256_preserved": "2f1c8910341c481c6edaf4061fdc1e13fb95239c4a12892468e32f9709af8284"
+  },
+  "original_r5": {
+    "rule_id": "R5_assessment_anxiety",
+    "matcher": "_match_triggers_with_spans(norm_text, ASSESSMENT_ANXIETY_TRIGGERS)",
+    "basis": "normalized substring (sem word-boundary, sem negação, sem citação)",
+    "rule_variant": null,
+    "effect": "effective_primary=medo; conf=max(raw,0.88); rel=max(raw_rel,1.85)",
+    "order": "R1 → R2 → R3 → R4 → R5 → R6 → R7"
+  },
+  "revised_r5": {
+    "flag": "EMOTION_R5_REVISION=revised",
+    "default": "ausente ou original → comportamento clássico",
+    "invalid": "ValueError explícito",
+    "independent_of": "EMOTION_HEURISTIC_PROFILE / revised_r134",
+    "rule_variant": "r5_v1_revised",
+    "matcher": "match_assessment_anxiety_triggers_revised"
+  },
+  "compare_held_constant": {
+    "tfidf": "dist/emotion-v2/baseline_tfidf/emotion_classifier.joblib",
+    "thresholds": "inalterados",
+    "heuristic_profile": "revised_r134 (R1/R3/R4 revised; R2/R6/R7 original)",
+    "polarity": "mesma analyze_polarity"
+  }
+}

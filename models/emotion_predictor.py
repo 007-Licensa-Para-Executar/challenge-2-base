@@ -943,9 +943,7 @@ def match_assessment_anxiety_triggers_revised(norm_text: str) -> list[dict[str, 
     def _eligible(start: int) -> bool:
         if _clause_negated(norm_text, start):
             return False
-        if _assessment_third_party(norm_text, start):
-            return False
-        return True
+        return not _assessment_third_party(norm_text, start)
 
     for trig in ASSESSMENT_REVISED_STRONG_TRIGGERS:
         for start, end in _word_boundary_spans(norm_text, trig):
@@ -979,14 +977,12 @@ def match_assessment_anxiety_triggers_revised(norm_text: str) -> list[dict[str, 
                 continue
             if trig in ("exame", "exames") and _has_any_token(
                 norm_text, ASSESSMENT_REVISED_ROUTINE_EXAME_CONTEXT
-            ):
-                if not affect_ok:
-                    continue
+            ) and not affect_ok:
+                continue
             if trig in ("prova", "provas"):
                 window = norm_text[max(0, start - 24) : min(len(norm_text), end + 40)]
-                if any(cue in window for cue in ASSESSMENT_REVISED_COMPLETED_PROVA_CUES):
-                    if not affect_ok:
-                        continue
+                if any(cue in window for cue in ASSESSMENT_REVISED_COMPLETED_PROVA_CUES) and not affect_ok:
+                    continue
             if not affect_ok:
                 continue
             _accept(trig, start, end)

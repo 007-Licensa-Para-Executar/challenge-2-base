@@ -293,8 +293,8 @@ def main() -> None:
     deltas = []
     chain_releases = []
     later_rule_emotion_changes = []
-    for cid in by_o:
-        a, b = by_o[cid], by_r[cid]
+    for cid, a in by_o.items():
+        b = by_r[cid]
         if (
             a["rule_id"] != b["rule_id"]
             or a["final_emotion"] != b["final_emotion"]
@@ -406,12 +406,12 @@ def main() -> None:
         f"- recall {m_o['recall']} → {m_r['recall']}",
         f"- final∈ref scored {m_o['final_in_reference_scored']} → {m_r['final_in_reference_scored']}",
         f"- firings {m_o['r1_firings']} → {m_r['r1_firings']}",
-        f"- unequivocal preserved {m_o['unequivocal_hostility_preserved']}/"
+        (f"- unequivocal preserved {m_o['unequivocal_hostility_preserved']}/"
         f"{m_o['unequivocal_hostility_expected']} → "
-        f"{m_r['unequivocal_hostility_preserved']}/{m_r['unequivocal_hostility_expected']}",
-        f"- implicit detected {m_o['implicit_hostility_detected']}/"
+        f"{m_r['unequivocal_hostility_preserved']}/{m_r['unequivocal_hostility_expected']}"),
+        (f"- implicit detected {m_o['implicit_hostility_detected']}/"
         f"{m_o['implicit_hostility_expected']} → "
-        f"{m_r['implicit_hostility_detected']}/{m_r['implicit_hostility_expected']}",
+        f"{m_r['implicit_hostility_detected']}/{m_r['implicit_hostility_expected']}"),
         f"- chain releases: {len(chain_releases)}",
         f"- later-rule emotion changes: {len(later_rule_emotion_changes)}",
         "",

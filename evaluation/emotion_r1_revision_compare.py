@@ -10,11 +10,10 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 from models.emotion_artifacts import resolve_emotion_artifact_paths
 from models.emotion_predictor import EmotionDiaryPredictor
 from models.emotion_taxonomy import strip_accents_text
-
-from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT_PATH = Path(__file__).with_name("emotion_heuristic_audit_v1.json")
@@ -198,12 +197,12 @@ def main() -> None:
     lines = [
         "# R1 revision compare (frozen audit v1; R3/R4 locked original)",
         "",
-        f"- FP {original_metrics['R1_hostility']['false_positives']} → "
-        f"{revised_metrics['R1_hostility']['false_positives']}",
-        f"- FN {original_metrics['R1_hostility']['false_negatives']} → "
-        f"{revised_metrics['R1_hostility']['false_negatives']}",
-        f"- Final-in-ref {original_metrics['R1_hostility']['final_hit_reference']} → "
-        f"{revised_metrics['R1_hostility']['final_hit_reference']}",
+        (f"- FP {original_metrics['R1_hostility']['false_positives']} → "
+        f"{revised_metrics['R1_hostility']['false_positives']}"),
+        (f"- FN {original_metrics['R1_hostility']['false_negatives']} → "
+        f"{revised_metrics['R1_hostility']['false_negatives']}"),
+        (f"- Final-in-ref {original_metrics['R1_hostility']['final_hit_reference']} → "
+        f"{revised_metrics['R1_hostility']['final_hit_reference']}"),
         f"- Later-rule releases after R1 abstain: {len(later_rule_releases)}",
         f"- Non-R1 drift: {len(non_r1_drift)}",
         "",

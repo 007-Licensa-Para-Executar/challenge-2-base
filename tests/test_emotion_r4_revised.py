@@ -6,6 +6,7 @@ test_emotion_heuristic_audit_freeze.py, which continues to characterize original
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from models.emotion_artifacts import resolve_emotion_artifact_paths
@@ -18,7 +19,6 @@ from models.emotion_predictor import (
     match_disgust_triggers_revised,
     resolve_r4_revision,
 )
-import numpy as np
 
 
 class _StubPipeline:

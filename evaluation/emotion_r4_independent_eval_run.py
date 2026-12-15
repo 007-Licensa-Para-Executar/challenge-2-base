@@ -214,8 +214,8 @@ def main() -> None:
     by_o = {r["id"]: r for r in original_rows}
     by_r = {r["id"]: r for r in revised_rows}
     deltas = []
-    for cid in by_o:
-        a, b = by_o[cid], by_r[cid]
+    for cid, a in by_o.items():
+        b = by_r[cid]
         if (
             a["rule_id"] != b["rule_id"]
             or a["final_emotion"] != b["final_emotion"]
@@ -287,8 +287,8 @@ def main() -> None:
         "",
         "## Metrics",
         "",
-        f"| metric | original | revised |",
-        f"|---|---:|---:|",
+        "| metric | original | revised |",
+        "|---|---:|---:|",
         f"| FP | {m_o['fp']} | {m_r['fp']} |",
         f"| FN | {m_o['fn']} | {m_r['fn']} |",
         f"| precision | {m_o['precision']} | {m_r['precision']} |",

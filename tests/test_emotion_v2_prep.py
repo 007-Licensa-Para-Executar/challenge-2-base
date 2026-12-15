@@ -12,9 +12,8 @@ from data.emotion_v2_sources import assert_download_allowed, get_source, provena
 from data.fetch_goemotions import EKMAN_LABELS
 from data.prepare_emotion_v2 import (
     HOLDOUT_PATH,
-    PREPARED_DIR,
-    assign_primary,
     assert_holdout_disjoint,
+    assign_primary,
     build_synthetic_corpus,
     deduplicate_multilabel,
     drop_invalid_rows,

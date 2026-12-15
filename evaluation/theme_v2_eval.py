@@ -36,7 +36,7 @@ def _normalize(text: str) -> str:
 def _load_rows(path: Path) -> list[dict[str, Any]]:
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
-        raise ValueError(f"Esperado lista JSON em {path}")
+        raise TypeError(f"Esperado lista JSON em {path}")
     for row in rows:
         if "texto" not in row or "macro_tema" not in row:
             raise ValueError(f"Linha inválida em {path}: {row.get('id')}")
@@ -87,7 +87,7 @@ def _predict_rows(
         high_conf_errors = wrong & (conf >= 0.95)
         return {
             "policy": name,
-            "n": int(len(rows)),
+            "n": len(rows),
             "accuracy": float(np.mean(y_pred == y_true)),
             "macro_f1": float(
                 f1_score(

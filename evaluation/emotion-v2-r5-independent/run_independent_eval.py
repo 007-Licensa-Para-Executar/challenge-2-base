@@ -11,13 +11,13 @@ import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from models.emotion_predictor import (  # noqa: E402
+from models.emotion_predictor import (
     RULE_ASSESSMENT_ANXIETY,
     EmotionDiaryPredictor,
     resolve_heuristic_revisions,
@@ -135,7 +135,7 @@ def main() -> None:
             continue
         try:
             blob = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
             continue
         stack = [blob]
         while stack:
@@ -154,7 +154,7 @@ def main() -> None:
     pred_sha = sha256_file(ROOT / "models/emotion_predictor.py")
     freeze = {
         "stage": "emotion_v2_r5_independent_eval_v1",
-        "frozen_at_utc": datetime.now(timezone.utc).isoformat(),
+        "frozen_at_utc": datetime.now(UTC).isoformat(),
         "cases_path": str(CASES_PATH.relative_to(ROOT)),
         "cases_sha256": cases_sha,
         "n_cases": 60,
@@ -200,13 +200,13 @@ def main() -> None:
         json.dumps(freeze, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    common = dict(
-        model_path=MODEL,
-        allow_contingency_fallback=False,
-        model_profile="baseline-tfidf",
-        validate_pipeline=True,
-        heuristic_profile="revised_r134",
-    )
+    common = {
+        "model_path": MODEL,
+        "allow_contingency_fallback": False,
+        "model_profile": "baseline-tfidf",
+        "validate_pipeline": True,
+        "heuristic_profile": "revised_r134",
+    }
     # Confirm profile still leaves R5 original unless overridden
     probe = EmotionDiaryPredictor(**common, r5_revision="original")
     assert probe.r5_revision == "original"

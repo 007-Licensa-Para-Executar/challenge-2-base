@@ -47,10 +47,9 @@ def passes_hard_constraints(metrics: dict[str, float]) -> tuple[bool, list[str]]
         failures.append("neutro_primary_accuracy_below_floor")
     lo, hi = HARD_CONSTRAINTS["abstention_rate_range"]
     abst = metrics.get("abstention_rate", 0.0)
-    if abst < lo or abst > hi:
-        # max_prob (sem abstenção) usa abstention_rate=0 → ainda permitido se política ≠ abstentiva
-        if metrics.get("primary_policy") != "max_prob" and (abst < lo or abst > hi):
-            failures.append("abstention_rate_out_of_range")
+    # max_prob (sem abstenção) usa abstention_rate=0 → ainda permitido se política ≠ abstentiva
+    if (abst < lo or abst > hi) and metrics.get("primary_policy") != "max_prob":
+        failures.append("abstention_rate_out_of_range")
     if metrics.get("mean_confidence_on_primary_errors", 0.0) > HARD_CONSTRAINTS[
         "max_mean_confidence_on_primary_errors"
     ]:

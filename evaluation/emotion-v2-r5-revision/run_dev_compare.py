@@ -10,13 +10,13 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from models.emotion_predictor import (  # noqa: E402
+from models.emotion_predictor import (
     RULE_ASSESSMENT_ANXIETY,
     EmotionDiaryPredictor,
 )
@@ -96,7 +96,7 @@ def main() -> None:
     model_path = ROOT / "dist/emotion-v2/baseline_tfidf/emotion_classifier.joblib"
 
     freeze = {
-        "frozen_at_utc": datetime.now(timezone.utc).isoformat(),
+        "frozen_at_utc": datetime.now(UTC).isoformat(),
         "predictor_sha256_at_freeze_start": None,  # filled by FREEZE.json separately
         "emotion_classifier_sha256": sha256_file(model_path),
         "theme_v2_balanced_mlp_sha256": sha256_file(
@@ -116,13 +116,13 @@ def main() -> None:
         },
     }
 
-    common = dict(
-        model_path=model_path,
-        allow_contingency_fallback=False,
-        model_profile="baseline-tfidf",
-        validate_pipeline=True,
-        heuristic_profile="revised_r134",
-    )
+    common = {
+        "model_path": model_path,
+        "allow_contingency_fallback": False,
+        "model_profile": "baseline-tfidf",
+        "validate_pipeline": True,
+        "heuristic_profile": "revised_r134",
+    }
     pred_a = EmotionDiaryPredictor(**common, r5_revision="original")
     pred_b = EmotionDiaryPredictor(**common, r5_revision="revised")
 

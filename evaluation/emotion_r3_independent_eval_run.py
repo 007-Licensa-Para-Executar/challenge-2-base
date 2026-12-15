@@ -258,8 +258,8 @@ def main() -> None:
     by_o = {r["id"]: r for r in original_rows}
     by_r = {r["id"]: r for r in revised_rows}
     deltas = []
-    for cid in by_o:
-        a, b = by_o[cid], by_r[cid]
+    for cid, a in by_o.items():
+        b = by_r[cid]
         if (
             a["rule_id"] != b["rule_id"]
             or a["final_emotion"] != b["final_emotion"]

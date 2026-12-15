@@ -164,11 +164,11 @@ def audit_real_labels(
 
     # Sinais multi-classe grosseiros (palavras de mais de um domínio).
     domain_kw = {
-        "autopercepcao": re.compile(r"vergonha|incapaz|autocr[ií]tica|fraude|insegur", re.I),
-        "vinculos": re.compile(r"m[aã]e|pai|namor|fam[ií]lia|amig|briga|ci[uú]me", re.I),
-        "desempenho": re.compile(r"trabalh|prazo|prova|chefe|meta|faculdade|d[ií]vida", re.I),
-        "fisico": re.compile(r"sono|ins[oô]nia|dor|taquicardia|est[oô]mago|cansa[cç]o", re.I),
-        "rupturas": re.compile(r"luto|morreu|falec|vel[oó]rio|saudade d", re.I),
+        "autopercepcao": re.compile(r"vergonha|incapaz|autocr[ií]tica|fraude|insegur", re.IGNORECASE),
+        "vinculos": re.compile(r"m[aã]e|pai|namor|fam[ií]lia|amig|briga|ci[uú]me", re.IGNORECASE),
+        "desempenho": re.compile(r"trabalh|prazo|prova|chefe|meta|faculdade|d[ií]vida", re.IGNORECASE),
+        "fisico": re.compile(r"sono|ins[oô]nia|dor|taquicardia|est[oô]mago|cansa[cç]o", re.IGNORECASE),
+        "rupturas": re.compile(r"luto|morreu|falec|vel[oó]rio|saudade d", re.IGNORECASE),
     }
     for row in rows:
         hits = [cls for cls, rx in domain_kw.items() if rx.search(row["texto"])]

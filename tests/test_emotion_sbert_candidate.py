@@ -12,8 +12,8 @@ import torch
 
 from evaluation.emotion_v2_selection import (
     PRIMARY_POLICIES,
-    selection_score,
     passes_hard_constraints,
+    selection_score,
 )
 from models.emotion_net import EKMAN_LABELS
 from models.emotion_sbert import (
@@ -39,10 +39,10 @@ class FakeE5Embedder:
     def embedding_dim(self) -> int:
         return 384
 
-    def fit(self, texts=None):  # noqa: ANN001
+    def fit(self, texts=None):
         return self
 
-    def transform(self, texts, normalize=None):  # noqa: ANN001
+    def transform(self, texts, normalize=None):
         rows = []
         for t in texts:
             raw = (self.text_prefix + (t or "")).encode("utf-8")
@@ -54,7 +54,7 @@ class FakeE5Embedder:
             rows.append(v)
         return np.stack(rows, axis=0) if rows else np.zeros((0, 384), dtype=np.float32)
 
-    def get_params(self, deep=True):  # noqa: ANN001
+    def get_params(self, deep=True):
         return {
             "embedder": "fake",
             "model_name": self.model_name,
@@ -115,7 +115,7 @@ def test_pos_weight_and_thresholds():
 
 
 def test_train_infer_persist_roundtrip(tmp_path: Path):
-    texts, Y, primaries = _tiny_xy()
+    texts, Y, _primaries = _tiny_xy()
     pipe = EmotionSbertPipeline(
         embedder=FakeE5Embedder(),  # type: ignore[arg-type]
         head_kind="mlp",
@@ -239,7 +239,7 @@ def test_prepared_splits_no_leakage_and_baseline_intact():
     if not (root / "train.csv").exists():
         pytest.skip("splits preparados ausentes")
     dfs = {n: pd.read_csv(root / f"{n}.csv") for n in ("train", "validation", "test")}
-    for n, df in dfs.items():
+    for df in dfs.values():
         assert list(EKMAN_LABELS) == [c for c in EKMAN_LABELS if c in df.columns]
         assert (df[EKMAN_LABELS].sum(axis=1) >= 1).all()
     ids = {n: set(dfs[n]["id"].astype(str)) for n in dfs}

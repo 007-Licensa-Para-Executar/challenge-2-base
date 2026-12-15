@@ -14,8 +14,8 @@ from typing import Any, Literal
 import joblib
 import numpy as np
 import torch
-import torch.nn as nn
 from sklearn.metrics import f1_score, precision_recall_curve
+from torch import nn
 
 from models.emotion_net import CLINICAL_PRIORITY, EKMAN_LABELS
 from models.sbert_embedder import DEFAULT_MODEL, SBERTEmbedder
@@ -267,17 +267,17 @@ class EmotionSbertPipeline:
         else:
             raise ValueError(f"primary_policy desconhecida: {self.primary_policy}")
 
+        # shortcut: floor extra só para políticas abstentivas; upgrade se calibração melhorar
         if (
             not abstained
             and primary is not None
             and confidence < self.abstain_min_max_prob
             and self.primary_policy != "max_prob"
+            and not active
         ):
-            # shortcut: floor extra só para políticas abstentivas; upgrade se calibração melhorar
-            if not active:
-                abstained = True
-                reason = "confidence_below_floor"
-                primary = None
+            abstained = True
+            reason = "confidence_below_floor"
+            primary = None
 
         return PrimaryDecision(
             primary_emotion=primary,

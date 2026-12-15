@@ -7,7 +7,6 @@ import pytest
 from agents.extractor.dashboard_cli import _compute_hybrid_polarity, _has_textual_risk
 from agents.extractor.sentiment import analyze_polarity
 
-
 CASES = [
     (
         "neutro",

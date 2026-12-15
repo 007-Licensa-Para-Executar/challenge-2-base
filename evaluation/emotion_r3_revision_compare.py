@@ -10,11 +10,10 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 from models.emotion_artifacts import resolve_emotion_artifact_paths
 from models.emotion_predictor import EmotionDiaryPredictor
 from models.emotion_taxonomy import strip_accents_text
-
-from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT_PATH = Path(__file__).with_name("emotion_heuristic_audit_v1.json")
@@ -180,8 +179,8 @@ def main() -> None:
         "",
         f"- FP {original_metrics['R3_grief']['false_positives']} → {revised_metrics['R3_grief']['false_positives']}",
         f"- FN {original_metrics['R3_grief']['false_negatives']} → {revised_metrics['R3_grief']['false_negatives']}",
-        f"- Final-in-ref {original_metrics['R3_grief']['final_hit_reference']} → "
-        f"{revised_metrics['R3_grief']['final_hit_reference']}",
+        (f"- Final-in-ref {original_metrics['R3_grief']['final_hit_reference']} → "
+        f"{revised_metrics['R3_grief']['final_hit_reference']}"),
         f"- Non-R3 drift: {len(non_r3_drift)}",
         "",
         "## Deltas",

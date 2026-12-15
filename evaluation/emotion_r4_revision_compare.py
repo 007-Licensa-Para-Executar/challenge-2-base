@@ -11,11 +11,10 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 from models.emotion_artifacts import resolve_emotion_artifact_paths
 from models.emotion_predictor import EmotionDiaryPredictor
 from models.emotion_taxonomy import strip_accents_text
-
-from evaluation.emotion_heuristic_audit_run import FOCUS, _fp_fn, _judge
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT_PATH = Path(__file__).with_name("emotion_heuristic_audit_v1.json")
@@ -203,17 +202,17 @@ def main() -> None:
         "",
         f"- Cases: {len(cases)}",
         f"- Model: baseline_tfidf / {paths.selected}",
-        f"- Flag: `EMOTION_R4_REVISION` / `r4_revision` constructor arg",
+        "- Flag: `EMOTION_R4_REVISION` / `r4_revision` constructor arg",
         "",
         "## R4 metrics",
         "",
-        f"- FP original → revised: {original_metrics['R4_disgust']['false_positives']} → "
-        f"{revised_metrics['R4_disgust']['false_positives']}",
-        f"- FN original → revised: {original_metrics['R4_disgust']['false_negatives']} → "
-        f"{revised_metrics['R4_disgust']['false_negatives']}",
-        f"- Final-in-reference original → revised: "
+        (f"- FP original → revised: {original_metrics['R4_disgust']['false_positives']} → "
+        f"{revised_metrics['R4_disgust']['false_positives']}"),
+        (f"- FN original → revised: {original_metrics['R4_disgust']['false_negatives']} → "
+        f"{revised_metrics['R4_disgust']['false_negatives']}"),
+        (f"- Final-in-reference original → revised: "
         f"{original_metrics['R4_disgust']['final_hit_reference']} → "
-        f"{revised_metrics['R4_disgust']['final_hit_reference']}",
+        f"{revised_metrics['R4_disgust']['final_hit_reference']}"),
         f"- Non-R4 focus drift: {len(non_r4_drift)}",
         "",
         "## R4 case deltas",

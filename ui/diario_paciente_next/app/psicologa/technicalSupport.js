@@ -8,7 +8,7 @@ const SERVICE_ERRORS = {
   retrieval_unavailable: "Não foi possível recuperar trechos dos diários ou relatórios.",
 };
 
-export const PATIENT_RECORDS_MESSAGE = "Este modo não consulta relatos do paciente. Selecione Trechos citados para pesquisar o histórico.";
+export const PATIENT_RECORDS_MESSAGE = "Para consultar os relatos do paciente ou executar um comando do copiloto, use Trechos citados.";
 export const TECHNICAL_MODE_LABEL = "Apoio técnico com IA";
 
 const GENERIC_NAME_PARTS = new Set(["exemplo", "demo", "caso", "ficticio", "sintetico"]);
@@ -29,7 +29,7 @@ export function asksSelectedPatientRecords(question, patientName) {
   const text = fold(prompt);
   const parts = fold(rawName).split(/\s+/).filter((part) => part.length >= 3 && !GENERIC_NAME_PARTS.has(part));
   const mentioned = parts.some((part) => new RegExp(`\\b${escapeRegExp(part)}\\b`, "u").test(text));
-  const asksRecords = /\b(?:falou|relatou|escreveu|registrou|relatos|diario|diarios|historico)\b/u.test(text);
+  const asksRecords = /\b(?:falou|relatou|escreveu|registrou|relatos|diario|diarios|historico|queixas|pontos de dor)\b/u.test(text);
   return mentioned && asksRecords;
 }
 

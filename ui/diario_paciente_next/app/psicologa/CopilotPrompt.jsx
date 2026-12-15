@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import SavedAnswers from "./SavedAnswers.jsx";
 import styles from "./impactbench.module.css";
 import {
   PATIENT_RECORDS_MESSAGE,
@@ -44,16 +45,14 @@ const LEGACY_SHORTCUTS = {
 
 export default function CopilotPrompt({
   ref, integrated, patient, days, onDaysChange, showPeriod, mode, onModeChange,
-  resultsTarget, onOpenHistory, onReprocessed, promptSeed, onPromptSeedConsumed,
+  resultsTarget, showShortcuts, onOpenHistory, onReprocessed, promptSeed, onPromptSeedConsumed,
 }) {
   const [question, setQuestion] = useState("");
   const [selectedEvidence, setSelectedEvidence] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-  const [responseExpanded, setResponseExpanded] = useState(true);
-  const [panelExpanded, setPanelExpanded] = useState(false);
-  const [proposal, setProposal] = useState(null);
-  const [error, setError] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [expanded, setExpanded] = useState(true);
+  const [showJump, setShowJump] = useState(false);
   const [tools, setTools] = useState([]);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
@@ -61,20 +60,46 @@ export default function CopilotPrompt({
   const requestRef = useRef(null);
   const inputRef = useRef(null);
   const responseId = useId();
-  const panelId = useId();
-  const panelResultsId = useId();
+  const composerId = useId();
+  const messageSequence = useRef(0);
+  const followLatest = useRef(false);
+  const focusComposer = useRef(false);
+  const scrollPanel = resultsTarget?.parentElement;
+
+  function jumpToLatest() {
+    followLatest.current = true;
+    if (scrollPanel) scrollPanel.scrollTop = scrollPanel.scrollHeight;
+    setShowJump(false);
+  }
+
+  useEffect(() => {
+    if (!scrollPanel || !expanded) return;
+    function trackScroll() {
+      followLatest.current = scrollPanel.scrollHeight - scrollPanel.clientHeight - scrollPanel.scrollTop <= 32;
+      setShowJump(!followLatest.current);
+    }
+    scrollPanel.addEventListener("scroll", trackScroll);
+    return () => scrollPanel.removeEventListener("scroll", trackScroll);
+  }, [scrollPanel, expanded]);
+
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    if (focusComposer.current) {
+      focusComposer.current = false;
+      inputRef.current?.focus({ preventScroll: true });
+    }
+    if (messages.length && followLatest.current && scrollPanel) {
+      scrollPanel.scrollTop = scrollPanel.scrollHeight;
+    }
+  }, [expanded, messages, scrollPanel]);
 
   useEffect(() => {
     if (!promptSeed) return;
+    setExpanded(true);
     setQuestion(promptSeed.question);
     setSelectedEvidence(promptSeed.evidence);
-    setPanelExpanded(true);
     onPromptSeedConsumed?.(promptSeed.id);
   }, [promptSeed, onPromptSeedConsumed]);
-
-  useEffect(() => {
-    if (resultsTarget) setPanelExpanded(true);
-  }, [resultsTarget]);
 
   useEffect(() => {
     const catalogueRequest = new AbortController();
@@ -86,29 +111,40 @@ export default function CopilotPrompt({
       .catch(() => {});
     return () => {
       catalogueRequest.abort();
-      requestRef.current?.abort();
+      requestRef.current?.controller.abort();
     };
   }, []);
 
   function cancelRequest() {
-    requestRef.current?.abort();
+    if (requestRef.current) {
+      requestRef.current.controller.abort();
+      finishMessage(requestRef.current.id, { status: "cancelled", answer: "Consulta cancelada." });
+    }
     requestRef.current = null;
     setLoading(false);
+  }
+
+  function finishMessage(id, result) {
+    setMessages((current) => current.map((message) => message.id === id ? { ...message, result } : message));
   }
 
   async function submit(text, { confirmed = false, evidence, generationMode = mode } = {}) {
     const prompt = text.trim();
     if (!prompt || (generationMode !== "ollama" && !patient?.id)) return;
-    if (generationMode === "ollama" && asksSelectedPatientRecords(prompt, patient?.name)) {
-      requestRef.current?.abort();
-      requestRef.current = null;
-      setQuestion("");
+    cancelRequest();
+    const id = ++messageSequence.current;
+    followLatest.current = true;
+    setShowJump(false);
+    setExpanded(true);
+    setMessages((current) => [...current, { id, prompt, result: null }]);
+    if (generationMode === "ollama" && patient?.id
+        && (prompt.startsWith("/") || asksSelectedPatientRecords(prompt, patient.name))) {
+      setQuestion(prompt);
       setSelectedEvidence(null);
-      setLoading(false);
-      setResponseExpanded(true);
-      setResult({
+      finishMessage(id, {
         status: "records_not_consulted",
         answer: PATIENT_RECORDS_MESSAGE,
+        suggested_mode: "extractive",
         generation_mode: "ollama",
         support_type: "technical_psychology",
         evidence: [],
@@ -119,15 +155,11 @@ export default function CopilotPrompt({
       ? {}
       : evidence ?? (selectedEvidence ? { selectedEvidence } : {});
     setSelectedEvidence(null);
-    requestRef.current?.abort();
     const request = new AbortController();
-    requestRef.current = request;
+    requestRef.current = { controller: request, id };
     setQuestion("");
     setActiveSuggestion(-1);
     setSuggestionsDismissed(false);
-    setResult(null);
-    setProposal(null);
-    setError("");
     setLoading(true);
     try {
       const requestBody = technicalRequestBody({
@@ -142,17 +174,18 @@ export default function CopilotPrompt({
       const data = await response.json();
       if (request.signal.aborted) return;
       if (!response.ok) throw new Error(data.message || "Falha ao consultar o copiloto.");
-      if (data.status === "confirmation") {
-        setProposal(data);
+      if (data.action === "limpar") {
+        setMessages([]);
       } else if (data.action === "historico") {
+        setMessages((current) => current.filter((message) => message.id !== id));
         onOpenHistory();
-      } else if (data.action !== "limpar") {
-        setResponseExpanded(true);
-        setResult(data);
+      } else {
+        if (data.suggested_mode === "ollama") setQuestion((current) => current || prompt);
+        finishMessage(id, data);
         if (confirmed && data.status === "ok") onReprocessed();
       }
     } catch (err) {
-      if (!request.signal.aborted) setError(err.message);
+      if (!request.signal.aborted) finishMessage(id, { status: "error", answer: err.message });
     } finally {
       if (!request.signal.aborted) {
         requestRef.current = null;
@@ -172,7 +205,7 @@ export default function CopilotPrompt({
           !Number.isInteger(primarySpan.start_char) ||
           !Number.isInteger(primarySpan.end_char))
       ) return;
-      inputRef.current?.focus();
+      changeResponseMode("extractive");
       const evidence = entry.protected
         ? {
             selectedEvidence: {
@@ -198,18 +231,13 @@ export default function CopilotPrompt({
 
   function changeResponseMode(nextMode) {
     if (nextMode === mode) return;
-    requestRef.current?.abort();
-    requestRef.current = null;
-    setLoading(false);
+    cancelRequest();
     setSelectedEvidence(null);
-    setResult(null);
-    setProposal(null);
-    setError("");
     onModeChange(nextMode);
   }
 
   const canSubmit = mode === "ollama" || Boolean(patient);
-  const commandPrefix = mode !== "ollama" && question.startsWith("/") && !/\s/.test(question);
+  const commandPrefix = Boolean(patient?.id) && question.startsWith("/") && !/\s/.test(question);
   const suggestions = commandPrefix
     ? tools.filter(({ command }) => command.startsWith(question.toLowerCase()))
     : [];
@@ -218,6 +246,7 @@ export default function CopilotPrompt({
   const incompleteCommand = question === "/" || (suggestions.length > 0 && !exactCommand);
 
   function completeCommand(command) {
+    if (mode === "ollama") changeResponseMode("extractive");
     setQuestion(command + " ");
     setActiveSuggestion(-1);
     setSuggestionsDismissed(false);
@@ -243,92 +272,102 @@ export default function CopilotPrompt({
       completeCommand(suggestions[activeSuggestion < 0 ? 0 : activeSuggestion].command);
     }
   }
-  const responses = (
-      <div className={resultsTarget ? undefined : styles.copilotResponses} aria-live="polite">
-        {loading && <p role="status">Consultando…</p>}
-        {error && <p role="alert" className={styles.ragErr}>{error}</p>}
-        {proposal && (
-          <div role="group" aria-label="Confirmar reprocessamento">
-            <p>{proposal.answer}</p>
+  function renderAnswer(result, onSuggestedMode) {
+    return (
+      <div className={styles.ragFullResult}>
+        <div className={styles.ragResultMeta}>
+          <span className={styles.macroPill}>
+            {responseStatusLabel(result.status)}
+          </span>
+          {Number.isInteger(result.eligible_records) && <span>Registros elegíveis: {result.eligible_records}</span>}
+          {Number.isInteger(result.analyzed_records) && (
+            <span>Analisados: {result.analyzed_records} de {result.eligible_records}</span>
+          )}
+          {result.generation_mode && <span>
+            {result.support_type === "technical_psychology" || result.generation_mode === "ollama"
+              ? TECHNICAL_MODE_LABEL
+              : "Trechos citados"}
+          </span>}
+        </div>
+        {result.warnings?.map((warning) => (
+          <p key={warning} className={styles.ragWarning} role="note">{warning}</p>
+        ))}
+        <div className={styles.ragAnswerBanner}>
+          <strong>{result.support_type === "technical_psychology"
+            ? "Resposta de apoio técnico"
+            : "Resposta do copiloto"}</strong>
+          <p>{visibleCopilotAnswer(result)}</p>
+          {onSuggestedMode && result.suggested_mode && result.suggested_mode !== mode && (
             <div className={styles.ragQuickChips}>
-              <button type="button" onClick={() => submit(`/reprocessar ${proposal.record_id}`, { confirmed: true })}>
-                Confirmar
-              </button>
-              <button type="button" onClick={() => {
-                setProposal(null);
-                setResponseExpanded(true);
-                setResult({ status: "cancelled", answer: "Reprocessamento cancelado." });
-              }}>
-                Cancelar
+              <button type="button" onClick={() => onSuggestedMode(result.suggested_mode)}>
+                {result.suggested_mode === "extractive"
+                  ? "Usar Trechos citados"
+                  : "Usar Apoio técnico com IA"}
               </button>
             </div>
+          )}
+        </div>
+        {result.tools && (
+          <ul>{result.tools.map(({ command, description }) => (
+            <li key={command}><code>{command}</code> · {description}</li>
+          ))}</ul>
+        )}
+        {result.sources?.map((source) => (
+          <article key={source.chunk_id} className={styles.ragEvCard}>
+            <blockquote>{source.quote_text}</blockquote>
+            <a href={source.source_url} target="_blank" rel="noreferrer">{source.title}</a>
+          </article>
+        ))}
+        {result.generation_mode !== "ollama" && result.evidence?.length > 0 && (
+          <div className={styles.ragEvidenceCards}>
+            {result.evidence.map((ev) => (
+              <article key={ev.chunk_id} className={styles.ragEvCard}>
+                <blockquote>“{ev.quote}”</blockquote>
+                <footer>
+                  <span>{ev.source_title}</span>
+                  <time>{formatDate(ev.recorded_at)}</time>
+                  {ev.representation_id && <span>Diário {ev.record_id} · trecho {ev.start_char}–{ev.end_char}</span>}
+                  {!ev.entry_id && <span>Relevância {Number(ev.score).toFixed(2)}</span>}
+                </footer>
+              </article>
+            ))}
           </div>
         )}
-        {result && (
-          <>
-            <div className={styles.copilotResponseBar}>
-              <button type="button" aria-expanded={responseExpanded} aria-controls={responseId}
-                onClick={() => setResponseExpanded((expanded) => !expanded)}>
-                {responseExpanded ? "Recolher resposta" : "Mostrar última resposta"}
-              </button>
-            </div>
-            <div id={responseId} hidden={!responseExpanded}>
-              <div className={styles.ragFullResult}>
-                <div className={styles.ragResultMeta}>
-                  <span className={styles.macroPill}>
-                    {responseStatusLabel(result.status)}
-                  </span>
-                  {Number.isInteger(result.eligible_records) && <span>Registros elegíveis: {result.eligible_records}</span>}
-                  {Number.isInteger(result.analyzed_records) && (
-                    <span>Analisados: {result.analyzed_records} de {result.eligible_records}</span>
-                  )}
-                  {result.generation_mode && <span>
-                    {result.support_type === "technical_psychology" || result.generation_mode === "ollama"
-                      ? TECHNICAL_MODE_LABEL
-                      : "Trechos citados"}
-                  </span>}
-                </div>
-                {result.warnings?.map((warning) => (
-                  <p key={warning} className={styles.ragWarning} role="note">{warning}</p>
-                ))}
-                <div className={styles.ragAnswerBanner}>
-                  <strong>{result.support_type === "technical_psychology"
-                    ? "Resposta de apoio técnico"
-                    : "Resposta do copiloto"}</strong>
-                  <p>{visibleCopilotAnswer(result)}</p>
-                </div>
-                {result.tools && (
-                  <ul>{result.tools.map(({ command, description }) => (
-                    <li key={command}><code>{command}</code> · {description}</li>
-                  ))}</ul>
-                )}
-                {result.sources?.map((source) => (
-                  <article key={source.chunk_id} className={styles.ragEvCard}>
-                    <blockquote>{source.quote_text}</blockquote>
-                    <a href={source.source_url} target="_blank" rel="noreferrer">{source.title}</a>
-                  </article>
-                ))}
-                {mode !== "ollama" && result.evidence?.length > 0 && (
-                  <div className={styles.ragEvidenceCards}>
-                    {result.evidence.map((ev) => (
-                      <article key={ev.chunk_id} className={styles.ragEvCard}>
-                        <blockquote>“{ev.quote}”</blockquote>
-                        <footer>
-                          <span>{ev.source_title}</span>
-                          <time>{formatDate(ev.recorded_at)}</time>
-                          {ev.representation_id && <span>Diário {ev.record_id} · trecho {ev.start_char}–{ev.end_char}</span>}
-                          {!ev.entry_id && <span>Relevância {Number(ev.score).toFixed(2)}</span>}
-                        </footer>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
-        )}
       </div>
-  );
+    );
+  }
+
+  const responses = messages.map((message) => {
+    const { id, prompt, result } = message;
+    const latest = messages.at(-1) === message;
+    return (
+      <article className={styles.copilotMessage} key={id}>
+        <p className={styles.copilotQuestion}>{prompt}</p>
+        {!result ? <p role="status">Consultando…</p> : result.status === "confirmation" ? (
+          <div role="group" aria-label="Confirmar reprocessamento">
+            <p>{result.answer}</p>
+            {latest && (
+              <div className={styles.ragQuickChips}>
+                <button type="button" onClick={() => {
+                  finishMessage(id, { status: "confirmed", answer: "Reprocessamento confirmado." });
+                  void submit(`/reprocessar ${result.record_id}`, { confirmed: true, generationMode: "extractive" });
+                }}>Confirmar</button>
+                <button type="button" onClick={() => finishMessage(id, {
+                  status: "cancelled", answer: "Reprocessamento cancelado.",
+                })}>Cancelar</button>
+              </div>
+            )}
+          </div>
+        ) : (
+          renderAnswer(result, latest && (nextMode => {
+            changeResponseMode(nextMode);
+            setQuestion((current) => current || prompt);
+            inputRef.current?.focus();
+          }))
+        )}
+      </article>
+    );
+  });
   const shortcuts = integrated ? [
     ...(days === "all" && Object.hasOwn(DEMO_SHORTCUTS, patient?.id)
       ? DEMO_SHORTCUTS[patient.id] : []),
@@ -339,66 +378,59 @@ export default function CopilotPrompt({
   const visibleShortcuts = mode === "ollama" ? [] : shortcuts;
 
   return (
-    <section className={`${styles.secCard} ${styles.copilotDock}`} aria-label="Copiloto">
-      <button
-        className={[styles.copilotLauncher, panelExpanded ? styles.copilotLauncherExpanded : ""].filter(Boolean).join(" ")}
-        type="button"
-        aria-label={panelExpanded ? "Recolher painel do copiloto" : "Expandir painel do copiloto"}
-        title={panelExpanded ? "Recolher copiloto" : "Abrir copiloto"}
-        aria-expanded={panelExpanded}
-        aria-controls={resultsTarget ? `${panelId} ${panelResultsId}` : panelId}
-        onClick={() => setPanelExpanded((expanded) => !expanded)}
-      >
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.3A7.5 7.5 0 1 1 20 11.5Z" />
-          <path d="M9 11.5h.01M12.5 11.5h.01M16 11.5h.01" />
-        </svg>
-        <span>Copiloto</span>
-        <svg className={styles.copilotLauncherChevron} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d={panelExpanded ? "m6 14 6-6 6 6" : "m6 9 6 6 6-6"} />
-        </svg>
+    <section className={expanded ? `${styles.secCard} ${styles.copilotDock}` : styles.copilotDockClosed} aria-label="Copiloto">
+      {resultsTarget && createPortal(
+        <section id={responseId} className={`${styles.secCard} ${styles.copilotConversation}`}
+          aria-label="Conversa do copiloto" hidden={!expanded || (!showShortcuts && !messages.length && !integrated)}>
+          {showShortcuts && (
+            <>
+              <div className={styles.secCardHead}>
+                <div>
+                  <span className={styles.provenanceTag}>
+                    {mode === "ollama" ? "APOIO TÉCNICO" : "COPILOTO RAG"}
+                  </span>
+                  <h2>{mode === "ollama"
+                    ? "Apoio técnico em psicologia"
+                      : patient ? `Consulta assistida sobre relatos de ${patient.name}` : "Selecione um paciente para consultar os relatos"}</h2>
+                  {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
+                </div>
+              </div>
+              {patient && visibleShortcuts.length > 0 && (
+                <div className={styles.ragQuickChips}>
+                  {visibleShortcuts.map(({ label, prompt }) => (
+                    <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {integrated && (mode === "ollama" || patient?.id) && (
+            <SavedAnswers
+              key={`${mode}:${mode === "extractive" ? patient?.id : ""}`}
+              mode={mode}
+              patientId={mode === "extractive" ? patient?.id : ""}
+              latestResult={messages.at(-1)?.result}
+              renderAnswer={renderAnswer}
+            />
+          )}
+          <div aria-live="polite">{responses}</div>
+        </section>, resultsTarget,
+      )}
+      <button className={styles.copilotToggle} type="button"
+        aria-label={expanded ? "Recolher Copiloto" : "Expandir Copiloto"}
+        aria-expanded={expanded} aria-controls={`${composerId} ${responseId}`}
+        title={expanded ? "Recolher Copiloto" : "Expandir Copiloto"}
+        onClick={() => {
+          focusComposer.current = !expanded;
+          setExpanded(!expanded);
+        }}>
+        <span aria-hidden="true">{expanded ? "⌄" : "⌃"}</span>
       </button>
-
-      <div id={panelId} className={styles.copilotPanelBody} hidden={!panelExpanded}>
-        {resultsTarget ? createPortal(
-          <section id={panelResultsId} className={styles.secCard} hidden={!panelExpanded} aria-label="Respostas do copiloto">
-            <div className={styles.secCardHead}>
-              <div>
-                <span className={styles.provenanceTag}>
-                  {mode === "ollama" ? "APOIO TÉCNICO" : "COPILOTO RAG"}
-                </span>
-                <h2>{mode === "ollama"
-                  ? "Apoio técnico em psicologia"
-                  : `Consulta assistida sobre relatos de ${patient?.name}`}</h2>
-                {mode === "ollama" && <p>Dúvidas gerais; não inclua informações identificáveis de pacientes.</p>}
-              </div>
-            </div>
-            {visibleShortcuts.length > 0 && (
-              <div className={styles.ragQuickChips}>
-                {visibleShortcuts.map(({ label, prompt }) => (
-                  <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-            {responses}
-          </section>, resultsTarget,
-        ) : (
-          <>
-            {responses}
-            {!integrated && visibleShortcuts.length > 0 && (
-              <div className={styles.ragQuickChips}>
-                {visibleShortcuts.map(({ label, prompt }) => (
-                  <button key={prompt} type="button" disabled={loading} onClick={() => submit(prompt)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+      <div id={composerId} hidden={!expanded}>
         <div className={styles.copilotControls}>
+          {mode === "extractive" && <strong>{patient?.name ?? "Selecione um paciente"}</strong>}
           {showPeriod && mode !== "ollama" && <label>
             Período{" "}
             <select value={days} onChange={(event) => onDaysChange(event.target.value)}>
@@ -420,6 +452,11 @@ export default function CopilotPrompt({
               ))}
             </div>
           </fieldset>
+          {showJump && messages.length > 0 && (
+            <div className={styles.copilotResponseBar}>
+              <button type="button" onClick={jumpToLatest}>Ir para a última mensagem</button>
+            </div>
+          )}
         </div>
         {slashMenu && (
           <div className={styles.ragQuickChips} id={suggestionsId} role="listbox"

@@ -8,6 +8,7 @@ import { integrationEnabled, integrationPatient, localDemo } from "../../../lib/
 import { runDashboardCli, runIntegration, runOrchestratorCli } from "../../../lib/dashboardBridge.js";
 import { DEMO_PATIENT_ID, getDemoPatientEntries, isDemoPatientId } from "../../../lib/demoPatient.js";
 import { requirePsicologaAuth } from "../_auth.js";
+import { archiveCopilotAnswer } from "./_history.js";
 
 export const runtime = "nodejs";
 
@@ -154,6 +155,7 @@ export async function POST(request) {
         { question },
         150000,
       );
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId: "", days: "all", result });
       return Response.json(result, { headers: noStore });
     }
 
@@ -196,6 +198,7 @@ export async function POST(request) {
         },
         generationMode === "ollama" ? 150000 : 45000,
       );
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId, days, result });
       return Response.json(result, { headers: noStore });
     }
 
@@ -210,6 +213,7 @@ export async function POST(request) {
         start_char: body.startChar, end_char: body.endChar,
         confirmed: body.confirmed === true,
       });
+      await archiveCopilotAnswer(request, { mode: generationMode, patientId, days, result });
       return Response.json(result, { headers: NO_STORE_HEADERS });
     }
 

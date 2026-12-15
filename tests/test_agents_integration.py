@@ -77,6 +77,13 @@ def test_wheel_chat_and_revision_share_exact_stored_evidence(tmp_path, monkeypat
         "patient": "patient_bruno", "question": "Quais são as principais queixas de Ana?",
     }, directory=tmp_path)
     assert other_summary["status"] == "clarification"
+    recent_concerns = {"question": "Quais são os pontos de dor recentes da Ana?"}
+    assert cli.dispatch(
+        "chat", {**recent_concerns, "patient": "patient_ana"}, directory=tmp_path,
+    )["evidence"][0]["quote"] == literal
+    assert cli.dispatch(
+        "chat", {**recent_concerns, "patient": "patient_bruno"}, directory=tmp_path,
+    )["status"] == "clarification"
     command = {"patient": "patient_ana", "question": "/reprocessar ref1"}
     assert cli.dispatch("chat", command, directory=tmp_path)["status"] == "confirmation"
     natural_reprocess = {**command, "question": "Reprocesse o diário ref1.", "confirmed": True}
@@ -203,6 +210,10 @@ def test_catalogue_lists_only_callable_slash_commands():
     ("Procure artigos sobre agentes conversacionais.", "literatura"),
     ("Reprocesse o diário ana_07.", "reprocessar"),
     ("Limpe a conversa e abra o histórico.", "esclarecer"),
+    ("Quais queixas são mais recorrentes?", "resumo"),
+    ("Quais assuntos aparecem com mais frequência?", "temas"),
+    ("O que se repete nos relatos?", "temas"),
+    ("O que você pode fazer?", "ajuda"),
 ])
 def test_common_natural_commands_are_resolved_without_a_model(text, tool, monkeypatch):
     def unexpected_model_call(**_kwargs):
